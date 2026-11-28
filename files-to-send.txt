@@ -1,0 +1,6 @@
+src/locales/ar/tools.json
+src/locales/en/tools.json
+src/features/settings/export-file.ts
+src/features/souk/screens/SoukBrowserScreen.tsx
+app/(features)/calculator.tsx
+app/(features)/guide.tsx
