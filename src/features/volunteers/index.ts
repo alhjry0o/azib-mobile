@@ -25,7 +25,10 @@ export { useTaskBoard } from './hooks/use-task-board';
 export type { VolunteerTaskApi, VolunteerTaskPayload } from './hooks/use-volunteer-task';
 export { useVolunteerTask } from './hooks/use-volunteer-task';
 export { VolunteerScaffold } from './components/VolunteerScaffold';
-export { AvailabilityGrid } from './components/AvailabilityGrid';
+
+// The data TYPE `AvailabilityGrid` is already exported from './state'.
+// The UI component keeps a distinct public name (MediaUploadField precedent).
+export { AvailabilityGrid as AvailabilityGridField } from './components/AvailabilityGrid';
 export { TaskStatusBadge } from './components/TaskStatusBadge';
 export { TaskCard } from './components/TaskCard';
 export { VolunteerRegisterScreen } from './screens/VolunteerRegisterScreen';
