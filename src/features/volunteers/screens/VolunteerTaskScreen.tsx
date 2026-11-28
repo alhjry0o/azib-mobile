@@ -110,8 +110,13 @@ export function VolunteerTaskScreen() {
                 value={report}
                 onChangeText={setReport}
                 minHeight={110}
-                errorText={detail.reportError ? t(detail.reportError) : undefined}
               />
+              {detail.reportError ? (
+            <Text variant="caption" color="accent" testID="volunteer-task-report-error">
+              {t(detail.reportError)}
+            </Text>
+          ) : null}
+              
               <Button
                 fullWidth
                 loading={detail.busy}
