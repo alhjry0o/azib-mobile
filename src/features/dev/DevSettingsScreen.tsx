@@ -291,6 +291,13 @@ export function DevSettingsScreen() {
         />
         <ListItem
           variant="card"
+          title={t('marketplace:volunteers.dev.title')}
+          leading={<Icon name="userCheck" size={20} />}
+          onPress={() => router.push(href(ROUTES.devJobs))}
+          testID="dev-jobs-link"
+        />
+        <ListItem
+          variant="card"
           title={t('common:shell.dev.links.integrations')}
           leading={<Icon name="info" size={20} />}
           onPress={() => router.push(href(ROUTES.devIntegrations))}
