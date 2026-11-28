@@ -42,10 +42,18 @@ export {
   validateTaskRating,
   validateTaskReport,
 } from './rating';
-export type { TaskSource, TaskView, TaskViewFilters } from './task-view';
+export type {
+  TaskSource,
+  TaskView,
+  TaskViewFilters,
+  VolunteerTaskPartyView,
+} from './task-view';
 export {
   DEFAULT_TASK_FILTERS,
   ambassadorTaskToView,
   filterTaskViews,
+  toVolunteerTaskPartyView,
   volunteerTaskToView,
 } from './task-view';
+export type { VolunteerSkillKey } from './skill-label';
+export { VOLUNTEER_SKILL_KEYS, skillLabelKey } from './skill-label';
