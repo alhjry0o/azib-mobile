@@ -1,7 +1,7 @@
 // Deep-link allowlist for the azib:// scheme (P05 → P13).
 // Query strings and fragments are dropped entirely: no sensitive data in links.
-// Dynamic assistance/programs/weddings/partners/souk/jobs paths are allowed by
-// prefix; the screens themselves enforce auth + ownership (RLS in P18).
+// Dynamic assistance/programs/weddings/partners/souk/jobs/volunteers paths are
+// allowed by prefix; the screens enforce auth + ownership (RLS in P18).
 import { stripGroups } from './routing';
 
 export type DeepLinkResolution =
@@ -38,6 +38,8 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/jobs/new',
   '/jobs/saved',
   '/jobs/applications',
+  '/volunteers',
+  '/volunteers/register',
   '/account',
   '/profile',
   '/profile/edit',
@@ -70,7 +72,6 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/legal/eligibility',
   '/legal/weddings-withdrawal',
   '/legal/souk',
-  '/volunteers',
   '/learn',
   '/calculator',
   '/guide',
@@ -85,6 +86,7 @@ const ALLOWED_PREFIXES: readonly string[] = [
   '/partners/',
   '/souk/',
   '/jobs/',
+  '/volunteers/',
 ];
 const GUARDED_PREFIXES: readonly string[] = ['/onboarding', '/staff', '/dev', '/gallery'];
 
