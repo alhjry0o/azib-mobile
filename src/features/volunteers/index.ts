@@ -14,3 +14,20 @@ export {
   declineTask,
   reviewTask,
 } from './services/task-service';
+export type {
+  VolunteerProfileApi,
+  VolunteerProfileForm,
+  VolunteerProfileView,
+} from './hooks/use-volunteer-profile';
+export { EMPTY_VOLUNTEER_FORM, useVolunteerProfile } from './hooks/use-volunteer-profile';
+export type { TaskBoardApi } from './hooks/use-task-board';
+export { useTaskBoard } from './hooks/use-task-board';
+export type { VolunteerTaskApi, VolunteerTaskPayload } from './hooks/use-volunteer-task';
+export { useVolunteerTask } from './hooks/use-volunteer-task';
+export { VolunteerScaffold } from './components/VolunteerScaffold';
+export { AvailabilityGrid } from './components/AvailabilityGrid';
+export { TaskStatusBadge } from './components/TaskStatusBadge';
+export { TaskCard } from './components/TaskCard';
+export { VolunteerRegisterScreen } from './screens/VolunteerRegisterScreen';
+export { TaskBoardScreen } from './screens/TaskBoardScreen';
+export { VolunteerTaskScreen } from './screens/VolunteerTaskScreen';
