@@ -229,6 +229,10 @@
       "accepted": "Accepted",
       "rejected": "Rejected"
     },
+    "kinds": {
+      "nominate_partner": "Partner nomination",
+      "activity_photos": "Activity verification photos"
+    },
     "taskNominate": "Nominate a new partner in your region",
     "photos": "Activity verification photos",
     "submitTask": "Submit task"
@@ -268,7 +272,7 @@
     "validityWindow": "The end date must be after the start date.",
     "reportReason": "Choose a report reason.",
     "reportDetail": "Describe the report in at least 10 characters.",
-    "businessName": "Enter the business name (at least 3 characters).",
+    "businessName": "Enter the business name (at least 2 characters).",
     "description": "Describe the business in at least 10 characters.",
     "phone": "Enter a valid Yemeni contact number.",
     "documents": "Attach at least one verification document.",
@@ -355,10 +359,9 @@
       "subtitle": "The benefit requests you submitted and their statuses.",
       "empty": "No requests",
       "emptyDescription": "Browse Souk Khair and submit a benefit request on a suitable item.",
-      "cancel": "Cancel request",
-      "coordinationNote": "Coordination, chat, contact disclosure and code handover ship in the next part of P12."
+      "cancel": "Cancel request"
     },
-        "coordination": {
+    "coordination": {
       "title": "Coordination",
       "subtitle": "Limited text chat after the request is accepted, with contact disclosure by mutual consent.",
       "safeTitle": "Safe meeting guidelines",
@@ -422,31 +425,6 @@
       "submit": "Submit report",
       "received": "Your report was received and will be reviewed by the responsible team. Your identity is not shown to the item owner."
     },
-    "dev": {
-      "title": "Souk simulator",
-      "subtitle": "Internal tool to review items, requests and reports through the same services. No automated decision in the user path.",
-      "notDemo": "This simulator works in demo mode only.",
-      "itemsTitle": "Items",
-      "itemsEmpty": "No items. Add a donation from the composer screen.",
-      "requestsTitle": "Requests on the selected item",
-      "requestsEmpty": "No requests on this item.",
-      "reportsTitle": "Reports",
-      "reportsEmpty": "No reports.",
-      "approveItem": "Approve item",
-      "rejectItem": "Reject item",
-      "rejectReason": "The item violates Souk Khair conditions.",
-      "expireItem": "Expire item",
-      "acceptRequest": "Accept request",
-      "rejectRequest": "Reject request",
-      "resolveReport": "Close report",
-      "reportStatus": {
-        "open": "Open",
-        "reviewing": "Reviewing",
-        "resolved": "Resolved",
-        "dismissed": "Dismissed"
-      },
-      "applied": "Decision applied and recorded in the audit trail."
-    }, 
     "categories": {
       "furniture": "Furniture",
       "appliances": "Appliances",
@@ -529,13 +507,32 @@
       "notice": "Every item here is demo data and does not represent real people or real offers.",
       "inKindOnly": "In-kind only"
     },
+    "dev": {
+      "title": "Souk simulator",
+      "subtitle": "Internal tool to review items, requests and reports through the same services. No automated decision in the user path.",
+      "notDemo": "This simulator works in demo mode only.",
+      "itemsTitle": "Items",
+      "itemsEmpty": "No items. Add a donation from the composer screen.",
+      "requestsTitle": "Requests on the selected item",
+      "requestsEmpty": "No requests on this item.",
+      "reportsTitle": "Reports",
+      "reportsEmpty": "No reports.",
+      "approveItem": "Approve item",
+      "rejectItem": "Reject item",
+      "rejectReason": "The item violates Souk Khair conditions.",
+      "expireItem": "Expire item",
+      "acceptRequest": "Accept request",
+      "rejectRequest": "Reject request",
+      "resolveReport": "Close report",
+      "reportStatus": {
+        "open": "Open",
+        "reviewing": "Reviewing",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "applied": "Decision applied and recorded in the audit trail."
+    },
     "errors": {
-      "invalidItem": "The item data is invalid. Review the fields.",
-      "invalidRequest": "The request data is invalid.",
-      "invalidMessage": "The message is invalid.",
-      "messageNotFound": "Message not found.",
-      "reportNotFound": "Report not found.",
-      "invalidReport": "The report data is invalid.", 
       "itemNotFound": "Item not found.",
       "notItemDonor": "This item is not yours.",
       "itemNotAvailable": "The item is not available for requests.",
@@ -543,12 +540,14 @@
       "contactInDescription": "The title or description contains a contact number or a link. Remove it and try again.",
       "noResaleConsent": "Accepting the no-resale condition is required.",
       "tooManyImages": "You exceeded the maximum number of images.",
+      "invalidItem": "The item data is invalid. Review the fields.",
       "ownItem": "You cannot request your own item.",
       "activeRequestLimit": "You reached the active request limit. Cancel one or wait.",
       "duplicateRequest": "You already have an active request on this item.",
       "requestRateLimited": "You reached the request submission limit. Try later.",
       "requestNotFound": "Request not found.",
       "requestNotAccepted": "The request is not accepted yet.",
+      "invalidRequest": "The request data is invalid.",
       "notAParty": "You are not a party to this request.",
       "handoverNotReady": "Handover is not ready for confirmation.",
       "handoverCodeMismatch": "The handover code is incorrect.",
@@ -557,10 +556,176 @@
       "ratingNoteTooLong": "The rating note is too long.",
       "chatContentBlocked": "The message contains disallowed content.",
       "chatRateLimited": "Please slow down before sending another message.",
+      "invalidMessage": "The message is invalid.",
+      "messageNotFound": "Message not found.",
+      "reportNotFound": "Report not found.",
+      "invalidReport": "The report data is invalid.",
       "invalidTransition": "This status cannot be reached from the current one.",
       "reasonRequired": "A reason is required.",
       "noPermission": "You do not have permission for this action.",
       "noSession": "Sign-in is required for this action."
+    }
+  },
+  "volunteers": {
+    "title": "Volunteers",
+    "subtitle": "A volunteer network with tasks and reports, under strict privacy boundaries.",
+    "register": {
+      "title": "Volunteer registration",
+      "subtitle": "Set your regions, skills, availability and help types.",
+      "existing": "Your current profile",
+      "skill": "Primary skill",
+      "skills": "Additional skills",
+      "skillsHelp": "Separate skills with a comma.",
+      "regions": "Volunteering regions",
+      "helpTypes": "Help types",
+      "availability": "Availability grid",
+      "availabilityHelp": "7 days × 3 slots. Tap the cells where you are available.",
+      "note": "Note (optional)",
+      "submit": "Save volunteer profile",
+      "privacyNote": "Volunteers never reach financial requests, documents or beneficiary data. Their tasks are field-only.",
+      "updated": "Volunteer profile updated."
+    },
+    "skills": {
+      "translation": "Translation",
+      "teaching": "Teaching & training",
+      "logistics": "Coordination & transport",
+      "design": "Design",
+      "other": "Other skill"
+    },
+    "kinds": {
+      "donation_delivery": "Donation delivery",
+      "wedding_coordination": "Wedding coordination",
+      "partner_visits": "Partner visits"
+    },
+    "helpTypes": {
+      "donation_delivery": "Delivering in-kind donations",
+      "wedding_coordination": "Coordinating group weddings",
+      "partner_visits": "Field visits to partners"
+    },
+    "tasks": {
+      "delivery": "Deliver an in-kind donation to a family",
+      "wedding": "Coordinate a group wedding in your region",
+      "partnerVisit": "Field visit to a partner and activity check"
+    },
+    "availability": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "day1": "Sat",
+      "day2": "Sun",
+      "day3": "Mon",
+      "day4": "Tue",
+      "day5": "Wed",
+      "day6": "Thu",
+      "day7": "Fri",
+      "selected": "Selected slots: {{count}}"
+    },
+    "board": {
+      "title": "Task board",
+      "subtitle": "Volunteer tasks and ambassador tasks in one place. Each domain keeps its own logic.",
+      "region": "Region",
+      "all": "All",
+      "source": "Source",
+      "sourceVolunteer": "Volunteer",
+      "sourceAmbassador": "Ambassador",
+      "actionableOnly": "Actionable only",
+      "clearFilters": "Clear filters",
+      "accept": "Accept task",
+      "decline": "Decline task",
+      "open": "Open task",
+      "ambassadorHint": "Ambassador tasks are managed on the ambassadors screen and are never migrated into the volunteer domain.",
+      "empty": "No tasks",
+      "emptyDescription": "Register a volunteer profile, then the responsible team assigns tasks in your regions.",
+      "errorTitle": "Could not load tasks",
+      "errorDescription": "Something went wrong while fetching your tasks. Please retry.",
+      "notConnected": "Task board not connected",
+      "notConnectedDescription": "Backend wiring activates in P18. Demo mode is available now."
+    },
+    "task": {
+      "title": "Task",
+      "subtitle": "Accept the task from the board, then complete it with a written report.",
+      "report": "Completion report",
+      "reportHelp": "At least 20 characters: what was done, when, and any operational note.",
+      "reportSaved": "Recorded report",
+      "submit": "Complete task with report",
+      "acceptFirst": "Accept the task from the board first to be able to complete it.",
+      "acceptedAt": "Accepted on: {{date}}",
+      "completedAt": "Completed on: {{date}}",
+      "declined": "The task does not fit my current availability.",
+      "ratingPrivateNote": "Execution quality rating is staff-internal only; it is never shown to you and never scores people morally.",
+      "notFound": "Task not found",
+      "notFoundDescription": "We could not find this task. It may have been cancelled or the link is invalid.",
+      "notAssignee": "This task is not yours",
+      "notAssigneeDescription": "Task details are available to the assigned volunteer only."
+    },
+    "status": {
+      "assigned": "Assigned",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "completed": "Completed",
+      "reviewed": "Reviewed",
+      "cancelled": "Cancelled"
+    },
+    "rating": {
+      "title": "Execution quality rating",
+      "help": "Two independent axes from 1 to 5. No moral rating and no behaviour score.",
+      "timeliness": "Timeliness",
+      "completion": "Completion",
+      "note": "Note (optional)",
+      "submit": "Save rating",
+      "summary": "Timeliness: {{timeliness}} · Completion: {{completion}}",
+      "privateNote": "The rating is staff-private and never shown publicly.",
+      "staffOnly": "Reading ratings is available to authorized staff only."
+    },
+    "dev": {
+      "title": "Jobs & volunteers simulator",
+      "subtitle": "Internal tool to review jobs, assign volunteer tasks and review them through the same services.",
+      "notDemo": "This simulator works in demo mode only.",
+      "jobsTitle": "Jobs",
+      "jobsEmpty": "No jobs. Publish one from the composer screen.",
+      "volunteersTitle": "Volunteers",
+      "volunteersEmpty": "No volunteers. Register a profile from the registration screen.",
+      "tasksTitle": "Volunteer tasks",
+      "tasksEmpty": "No tasks. Select a volunteer and assign a task.",
+      "reportsTitle": "Job reports",
+      "reportsEmpty": "No reports.",
+      "approveJob": "Approve job",
+      "rejectJob": "Reject job",
+      "rejectReason": "The job violates the publishing terms.",
+      "expireJob": "Expire job",
+      "assignTask": "Assign a task",
+      "cancelTask": "Cancel task",
+      "cancelReason": "The task was cancelled by the responsible team.",
+      "reviewTask": "Review task",
+      "resolveReport": "Close report",
+      "applied": "Decision applied and recorded in the audit trail."
+    },
+    "validation": {
+      "skill": "Choose the primary skill.",
+      "regions": "Choose at least one region.",
+      "helpTypes": "Choose at least one help type.",
+      "report": "Write the completion report in at least 20 characters.",
+      "rating": "The rating must be between 1 and 5."
+    },
+    "demo": {
+      "badge": "Demo task",
+      "notice": "Every task here is demo data and does not represent real people or real assignments."
+    },
+    "errors": {
+      "taskNotFound": "Task not found.",
+      "notAssigned": "This task is not assigned to you.",
+      "taskReportRequired": "A completion report of at least 20 characters is required.",
+      "taskReportTooLong": "The completion report is too long (1000 characters max).",
+      "invalidRating": "The rating must be between 1 and 5.",
+      "ratingNoteTooLong": "The rating note is too long.",
+      "invalidTask": "The task data is invalid.",
+      "invalidVolunteer": "The volunteer profile data is invalid. Review the fields.",
+      "noPermission": "You do not have permission for this action.",
+      "reasonRequired": "A reason is required.",
+      "invalidTransition": "This status cannot be reached from the current one.",
+      "noSession": "Sign-in is required for this action.",
+      "jobNotFound": "Job not found.",
+      "reportNotFound": "Report not found."
     }
   }
 }
