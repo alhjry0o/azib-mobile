@@ -83,8 +83,6 @@ export const ROUTES = {
     coordination: (requestId: string): string => `/souk/coordination/${requestId}`,
     handover: (requestId: string): string => `/souk/handover/${requestId}`,
   },
-  // P13.2: Jobs is NOT a tab, so the (features) placeholder was removed and
-  // app/jobs owns /jobs with a real index (ADR-0029/0061 pattern).
   jobs: {
     root: '/jobs',
     new: '/jobs/new',
@@ -94,6 +92,13 @@ export const ROUTES = {
     apply: (id: string): string => `/jobs/${id}/apply`,
     applicants: (id: string): string => `/jobs/${id}/applicants`,
     report: (id: string): string => `/jobs/${id}/report`,
+  },
+  // P13.3: Volunteers is NOT a tab, so the (features) placeholder was removed
+  // and app/volunteers owns /volunteers with a real index (ADR-0029/0061).
+  volunteers: {
+    root: '/volunteers',
+    register: '/volunteers/register',
+    task: (taskId: string): string => `/volunteers/tasks/${taskId}`,
   },
   settings: {
     root: '/settings',
@@ -121,7 +126,7 @@ export const ROUTES = {
     assistance: '/assistance',
     souk: '/souk',
     jobs: '/jobs',
-    volunteers: '/(features)/volunteers',
+    volunteers: '/volunteers',
     learn: '/(features)/learn',
     calculator: '/(features)/calculator',
     guide: '/(features)/guide',
@@ -136,6 +141,7 @@ export const ROUTES = {
   devFinance: '/(dev)/finance',
   devPartners: '/(dev)/partners',
   devSouk: '/(dev)/souk',
+  devJobs: '/(dev)/jobs',
   gallery: '/(dev)/gallery',
   maintenance: '/maintenance',
   notFound: '/+not-found',
