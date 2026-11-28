@@ -107,7 +107,7 @@ describe('VolunteerTaskScreen', () => {
     await fireEvent.changeText(screen.getByTestId('volunteer-task-report'), 'too short');
     await fireEvent.press(screen.getByTestId('volunteer-task-submit'));
     await waitFor(() => {
-      expect(screen.getByTestId('volunteer-task-report-field')).toBeTruthy();
+      expect(screen.getByTestId('volunteer-task-report-error')).toBeTruthy();
     });
     const before = await container!.repositories.volunteerTasks.getById(mockTaskId);
     if (before.ok && before.value) expect(before.value.status).toBe('accepted');
