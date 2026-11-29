@@ -30,3 +30,12 @@ export { createMockSearchRepository } from './search';
 export { createMockAuditRepository } from './audit';
 export { createMockSettingsRepository } from './settings';
 export { createMockCrudRepository, type CrudFactoryOptions } from './crud-factory';
+export type {
+  PersistedCrudRepository,
+  PersistedFactoryOptions,
+} from './persisted-factory';
+export { createPersistedMockRepository } from './persisted-factory';
+export type { MockBudgetPlanOptions } from './budget-plan';
+export { BUDGET_PLAN_STORAGE_KEY, createMockBudgetPlanRepository } from './budget-plan';
+export type { MockChecklistOptions } from './checklist';
+export { CHECKLIST_STORAGE_KEY, createMockChecklistRepository } from './checklist';
