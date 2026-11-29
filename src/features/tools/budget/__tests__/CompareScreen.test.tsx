@@ -10,6 +10,7 @@ import { sessionQueryKey } from '@/features/shell/use-session';
 import { useProviderContainer, type ProviderContainer } from '@/providers';
 import { useAuthStore } from '@/stores';
 import { CompareScreen } from '../screens/CompareScreen';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 let container: ProviderContainer | null = null;
 
@@ -33,6 +34,7 @@ function clientWithSession() {
 
 describe('CompareScreen', () => {
   beforeEach(async () => {
+    await AsyncStorage.clear();
     container = null;
     await resetShellStores();
     await act(() => {
