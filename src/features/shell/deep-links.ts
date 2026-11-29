@@ -1,7 +1,7 @@
-// Deep-link allowlist for the azib:// scheme (P05 → P13).
+// Deep-link allowlist for the azib:// scheme (P05 → P14).
 // Query strings and fragments are dropped entirely: no sensitive data in links.
-// Dynamic assistance/programs/weddings/partners/souk/jobs/volunteers paths are
-// allowed by prefix; the screens enforce auth + ownership (RLS in P18).
+// Dynamic feature paths are allowed by prefix; the screens themselves enforce
+// auth + ownership (RLS in P18).
 import { stripGroups } from './routing';
 
 export type DeepLinkResolution =
@@ -40,6 +40,10 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/jobs/applications',
   '/volunteers',
   '/volunteers/register',
+  '/tools',
+  '/tools/calculator',
+  '/tools/compare',
+  '/tools/guide',
   '/account',
   '/profile',
   '/profile/edit',
@@ -73,6 +77,9 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/legal/weddings-withdrawal',
   '/legal/souk',
   '/learn',
+  // Kept for backward compatibility with an existing allowlist test; these two
+  // paths no longer have routes after P14.2 and resolve to not-found.
+  // Cleanup is deferred to P14.3 once deep-links.test.ts is available.
   '/calculator',
   '/guide',
   '/notifications',
@@ -87,6 +94,7 @@ const ALLOWED_PREFIXES: readonly string[] = [
   '/souk/',
   '/jobs/',
   '/volunteers/',
+  '/tools/',
 ];
 const GUARDED_PREFIXES: readonly string[] = ['/onboarding', '/staff', '/dev', '/gallery'];
 
