@@ -1,4 +1,188 @@
 {
   "title": "Tools",
-  "notConnectedYet": "Tools will be built in P14."
+  "notConnectedYet": "Tools will be built in P14.",
+  "hub": {
+    "title": "Planning tools",
+    "subtitle": "An advisory cost calculator and a preparation guide with interactive lists. Works offline and stays on your device.",
+    "calculator": "Wedding cost calculator",
+    "calculatorHint": "Line items, savings plans and saved-option comparison",
+    "guide": "Preparation guide",
+    "guideHint": "Essentials, furniture and appliance lists with switchable states",
+    "notConnected": "Tools not connected",
+    "notConnectedDescription": "Backend wiring activates in P18. Your tools work locally in demo mode."
+  },
+  "estimate": {
+    "banner": "Every number is an estimate you enter yourself — not built-in prices and not a binding offer.",
+    "note": "The platform embeds no prices and brokers no payment."
+  },
+  "budget": {
+    "categories": {
+      "mahr": "Mahr",
+      "housing": "Housing",
+      "furniture": "Furniture",
+      "appliances": "Appliances",
+      "clothing": "Clothing",
+      "gold": "Gold",
+      "ceremony": "Ceremony",
+      "photography": "Photography",
+      "hospitality": "Hospitality",
+      "extra": "Extra expenses"
+    },
+    "plans": {
+      "title": "My saved plans",
+      "subtitle": "Create more than one plan and compare them. Each plan is private and stored on your device.",
+      "create": "Create plan",
+      "nameLabel": "Plan name",
+      "namePlaceholder": "e.g. Budget option",
+      "nameRequired": "Enter a plan name.",
+      "open": "Open plan",
+      "delete": "Delete plan",
+      "deleteConfirmTitle": "Delete plan",
+      "deleteConfirmDescription": "The plan “{{name}}” and its items will be removed from your device. This cannot be undone.",
+      "deleteConfirm": "Delete permanently",
+      "deleteFailed": "The action could not be completed. Please try again.",
+      "empty": "No plans yet",
+      "emptyDescription": "Create a first plan to start estimating costs and a savings schedule.",
+      "errorTitle": "Could not load plans",
+      "errorDescription": "Something went wrong reading your local plans. Please retry.",
+      "total": "Total: {{amount}} YER",
+      "saved": "Saved: {{amount}} YER",
+      "remaining": "Remaining: {{amount}} YER",
+      "compare": "Compare plans"
+    },
+    "editor": {
+      "title": "Plan details",
+      "subtitle": "Add items manually, set what you have saved and a target date, then try a scenario before committing.",
+      "totals": "Summary",
+      "byCategory": "By category",
+      "lines": "Line items",
+      "addLine": "Add item",
+      "category": "Category",
+      "label": "Item name",
+      "amount": "Amount (YER)",
+      "remove": "Remove item",
+      "savedAmount": "Currently saved (YER)",
+      "targetDate": "Target date",
+      "clearDate": "Clear target date",
+      "savings": "Savings plan",
+      "months": "Months available: {{count}}",
+      "monthly": "Monthly amount: {{amount}} YER",
+      "reachesGoal": "This plan covers the remainder",
+      "noTarget": "Set a target date to compute the monthly amount.",
+      "scenario": "What-if scenario",
+      "scenarioHint": "Try changing one item's amount and see the difference. The scenario is not saved to your plan.",
+      "difference": "Difference from the original plan: {{amount}} YER",
+      "resetScenario": "Reset scenario",
+      "empty": "No items yet",
+      "emptyDescription": "Add a first item with an estimated amount to see the rings and bars.",
+      "labelRequired": "Enter the item name.",
+      "amountRequired": "Enter an amount greater than zero.",
+      "saveFailed": "The change could not be saved. Review the values and try again.",
+      "notOwner": "This plan is not yours",
+      "notOwnerDescription": "Plans are private to their owner and are never shown to another user."
+    },
+    "compare": {
+      "title": "Compare plans",
+      "subtitle": "Pick two or three plans to see them side by side.",
+      "hint": "Three plans maximum. Differences are whole YER integers.",
+      "needTwo": "Select at least two plans to compare.",
+      "clear": "Clear selection",
+      "spread": "Largest gap between plans: {{amount}} YER",
+      "versusFirst": "Difference from first: {{amount}} YER",
+      "empty": "No plans to compare",
+      "emptyDescription": "Create at least two plans from the plans screen.",
+      "selected": "Selected"
+    },
+    "money": {
+      "preview": "In YER: {{amount}}"
+    }
+  },
+  "guide": {
+    "templates": {
+      "essentials": "Essentials",
+      "furniture": "Furniture",
+      "appliances": "Appliances",
+      "kitchen": "Kitchen",
+      "bedroom": "Bedroom",
+      "bathroom": "Bathroom",
+      "homeSupplies": "Home supplies"
+    },
+    "itemState": {
+      "needed": "Needed",
+      "purchased": "Purchased",
+      "available": "Available",
+      "optional": "Can be skipped"
+    },
+    "items": {
+      "ess": {
+        "idDocs": "Official documents",
+        "contract": "Marriage contract",
+        "housingPlan": "Housing plan",
+        "budgetAgreement": "Budget agreement",
+        "transport": "Transport arrangement",
+        "emergencyFund": "Emergency reserve"
+      },
+      "fur": {
+        "bed": "Bed",
+        "wardrobe": "Wardrobe",
+        "sofa": "Seating",
+        "table": "Table",
+        "chairs": "Chairs",
+        "shelves": "Shelves"
+      },
+      "app": {
+        "fridge": "Fridge",
+        "stove": "Oven and stove",
+        "washer": "Washing machine",
+        "waterHeater": "Water heater",
+        "fan": "Fan",
+        "blender": "Blender"
+      },
+      "kit": {
+        "pots": "Pots and pans",
+        "plates": "Plates",
+        "cutlery": "Cutlery",
+        "glasses": "Cups and glasses",
+        "storage": "Storage containers",
+        "bin": "Waste bin"
+      },
+      "bed": {
+        "mattress": "Mattress",
+        "sheets": "Sheets",
+        "pillows": "Pillows",
+        "blankets": "Blankets",
+        "curtains": "Curtains",
+        "lighting": "Lighting"
+      },
+      "bath": {
+        "towels": "Towels",
+        "mirror": "Mirror",
+        "shelf": "Bathroom shelf",
+        "bucket": "Bucket",
+        "brush": "Cleaning brush",
+        "mat": "Bath mat"
+      },
+      "home": {
+        "cleaning": "Cleaning supplies",
+        "laundry": "Laundry supplies",
+        "iron": "Iron",
+        "tools": "Hand tools",
+        "firstAid": "First-aid kit",
+        "extension": "Power extension"
+      }
+    },
+    "home": {
+      "title": "Preparation guide",
+      "subtitle": "Start from a template, then switch each item's state to track progress.",
+      "start": "Start a list",
+      "progress": "Progress: {{percent}}%",
+      "itemsCount": "{{done}} of {{total}} done",
+      "empty": "No lists yet",
+      "emptyDescription": "Pick a template above to create your own preparation list.",
+      "errorTitle": "Could not load lists",
+      "errorDescription": "Something went wrong reading your local lists. Please retry.",
+      "createFailed": "The action could not be completed. Please try again.",
+      "detailNote": "Custom items, budget links and export activate in the next part."
+    }
+  }
 }
