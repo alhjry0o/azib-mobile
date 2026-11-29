@@ -10,6 +10,7 @@ import { sessionQueryKey } from '@/features/shell/use-session';
 import { useProviderContainer, type ProviderContainer } from '@/providers';
 import { useAuthStore } from '@/stores';
 import { PlanEditorScreen } from '../screens/PlanEditorScreen';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 let mockPlanId = '';
 let container: ProviderContainer | null = null;
@@ -90,6 +91,7 @@ async function seed(ownerId: string): Promise<string> {
 
 describe('PlanEditorScreen', () => {
   beforeEach(async () => {
+    await AsyncStorage.clear();
     mockPlanId = '';
     container = null;
     await resetShellStores();
