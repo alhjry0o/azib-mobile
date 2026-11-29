@@ -62,7 +62,10 @@ export function usePlanCompare(): PlanCompareApi {
     },
   });
 
-  const options = query.data?.ok ? query.data.value : [];
+  const options = useMemo(
+    () => (query.data?.ok ? query.data.value : []),
+    [query.data],
+  );
 
   const toggle = useCallback((planId: string) => {
     setSelected((prev) => {
