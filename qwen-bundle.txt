@@ -1,0 +1,347 @@
+===============================================
+### FILE: src/locales/ar/tools.json
+===============================================
+
+```
+{
+  "title": "الأدوات",
+  "notConnectedYet": "الأدوات ستُبنى في P14."
+}
+```
+
+===============================================
+### FILE: src/locales/en/tools.json
+===============================================
+
+```
+{
+  "title": "Tools",
+  "notConnectedYet": "Tools will be built in P14."
+}
+```
+
+===============================================
+### FILE: src/features/settings/export-file.ts
+===============================================
+
+```
+// ALL expo-file-system / expo-sharing calls live here.
+// Native: write the JSON into the app document directory, then open the share
+// sheet when available. Web: Blob download (no native module needed).
+import { Platform } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { toAppError } from '@/core/errors';
+import type { Result } from '@/core/result';
+
+export interface SavedExport {
+  readonly uri: string;
+  readonly shared: boolean;
+}
+
+function downloadOnWeb(fileName: string, json: string): Result<SavedExport> {
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    return { ok: true, value: { uri: fileName, shared: true } };
+  } catch (caught) {
+    return { ok: false, error: toAppError(caught) };
+  }
+}
+
+export async function saveAndShareExport(
+  fileName: string,
+  json: string,
+): Promise<Result<SavedExport>> {
+  if (Platform.OS === 'web') return downloadOnWeb(fileName, json);
+  try {
+    const file = new File(Paths.document, fileName);
+    file.create({ overwrite: true });
+    await file.write(json);
+    const uri = file.uri;
+    const available = await Sharing.isAvailableAsync();
+    if (!available) return { ok: true, value: { uri, shared: false } };
+    await Sharing.shareAsync(uri, {
+      mimeType: 'application/json',
+      dialogTitle: fileName,
+      UTI: 'public.json',
+    });
+    return { ok: true, value: { uri, shared: true } };
+  } catch (caught) {
+    return { ok: false, error: toAppError(caught) };
+  }
+}
+```
+
+===============================================
+### FILE: src/features/souk/screens/SoukBrowserScreen.tsx
+===============================================
+
+```
+import { useMemo } from 'react';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
+import {
+  Banner,
+  Button,
+  Chip,
+  ErrorState, 
+  NotConnectedState,
+  Screen,
+  Search,
+  Select,
+  Skeleton,
+  Text,
+} from '@/components/ui';
+import { ROUTES, href } from '@/constants/routes';
+import { childrenOf } from '@/features/profile/locations';
+import { useProviderContainer } from '@/providers';
+import { useTheme } from '@/theme';
+import { GiftEmptyState } from '../components/GiftEmptyState';
+import { SoukItemCard } from '../components/SoukItemCard';
+import { useSoukBrowser } from '../hooks/use-souk-browser';
+import { SOUK_CATEGORIES, hasActiveSoukFilters } from '../state/filters';
+
+export function SoukBrowserScreen() {
+  const theme = useTheme();
+  const router = useRouter();
+  const { t } = useTranslation();
+  const container = useProviderContainer();
+  const browser = useSoukBrowser();
+
+  const governorates = useMemo(
+    () => childrenOf(null).map((g) => ({ value: g.id, label: t(g.nameKey) })),
+    [t],
+  );
+
+  if (container.mode !== 'demo') {
+    return (
+      <Screen testID="souk-screen" style={{ justifyContent: 'center' }}>
+        <NotConnectedState
+          title={t('marketplace:souk.browser.notConnected')}
+          description={t('marketplace:souk.browser.notConnectedDescription')}
+          onRetry={browser.refetch}
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen
+      scroll
+      testID="souk-screen"
+      contentStyle={{ gap: theme.spacing[4], paddingBottom: theme.spacing[12] }}
+    >
+      <Text variant="h1" style={{ marginTop: theme.spacing[4] }}>
+        {t('marketplace:souk.browser.title')}
+      </Text>
+      <Text variant="body" color="secondary">
+        {t('marketplace:souk.browser.subtitle')}
+      </Text>
+      <Banner
+        variant="info"
+        message={t('marketplace:souk.browser.noPriceNote')}
+        testID="souk-no-price-note"
+      />
+
+      <Button
+        fullWidth
+        leftIcon="plus"
+        label={t('marketplace:souk.composer.title')}
+        onPress={() => router.push(href(ROUTES.souk.new))}
+        testID="souk-open-composer"
+      />
+      <Button
+        variant="secondary"
+        fullWidth
+        leftIcon="gift"
+        label={t('marketplace:souk.mine.title')}
+        onPress={() => router.push(href(ROUTES.souk.mine))}
+        testID="souk-open-mine"
+      />
+      <Button
+        variant="ghost"
+        fullWidth
+        leftIcon="heart"
+        label={t('marketplace:souk.requests.title')}
+        onPress={() => router.push(href(ROUTES.souk.requests))}
+        testID="souk-open-requests"
+      />
+
+      <Search
+        testID="souk-search"
+        placeholder={t('marketplace:souk.browser.searchPlaceholder')}
+        value={browser.filters.text}
+        onChangeText={(text) => browser.setFilters({ ...browser.filters, text })}
+        onClear={() => browser.setFilters({ ...browser.filters, text: '' })}
+      />
+      <Select
+        testID="souk-region"
+        label={t('marketplace:souk.browser.region')}
+        value={browser.filters.governorateId}
+        options={governorates}
+        onChange={(value) => browser.setFilters({ ...browser.filters, governorateId: value })}
+      />
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: theme.spacing[2] }}
+        testID="souk-categories"
+      >
+        <Chip
+          label={t('marketplace:souk.browser.allCategories')}
+          selected={browser.filters.category === null}
+          onPress={() => browser.setFilters({ ...browser.filters, category: null })}
+          testID="souk-category-all"
+        />
+        {SOUK_CATEGORIES.map((category) => (
+          <Chip
+            key={category}
+            label={t(`marketplace:souk.categories.${category}`)}
+            selected={browser.filters.category === category}
+            onPress={() => browser.setFilters({ ...browser.filters, category })}
+            testID={`souk-category-${category}`}
+          />
+        ))}
+      </ScrollView>
+
+      {hasActiveSoukFilters(browser.filters) ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          label={t('marketplace:souk.browser.clearFilters')}
+          onPress={browser.clearFilters}
+          testID="souk-clear-filters"
+        />
+      ) : null}
+
+      {browser.isLoading ? <Skeleton variant="rect" height={120} /> : null}
+      {browser.error ? (
+        <ErrorState
+          title={t('marketplace:souk.browser.errorTitle')}
+          description={t('marketplace:souk.browser.errorDescription')}
+          onRetry={browser.refetch}
+          testID="souk-error"
+        />
+      ) : null}
+      {!browser.isLoading && !browser.error && browser.rows.length === 0 ? (
+        <GiftEmptyState
+          title={t('marketplace:souk.browser.empty')}
+          description={t('marketplace:souk.browser.emptyDescription')}
+          actionLabel={t('marketplace:souk.composer.title')}
+          onAction={() => router.push(href(ROUTES.souk.new))}
+          testID="souk-empty"
+        />
+      ) : null}
+
+      <View style={{ gap: theme.spacing[3] }}>
+        {browser.rows.map((item) => (
+          <SoukItemCard key={item.id} item={item} />
+        ))}
+      </View>
+      <Text variant="caption" color="secondary" align="center">
+        {t('marketplace:souk.demo.notice')}
+      </Text>
+    </Screen>
+  );
+}
+```
+
+===============================================
+### FILE: app/(features)/calculator.tsx
+===============================================
+
+```
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { RoutePlaceholder } from '@/components/shell';
+import { ROUTES, href } from '@/constants/routes';
+
+export default function CalculatorScreen() {
+  const router = useRouter();
+  const { t } = useTranslation();
+  return (
+    <RoutePlaceholder
+      icon="creditCard"
+      title={t('common:shell.features.calculator.title')}
+      description={t('common:shell.features.calculator.description')}
+      phase="P14"
+      action={{
+        label: t('common:shell.placeholder.backHome'),
+        onPress: () => router.replace(href(ROUTES.tabs.home)),
+      }}
+      testID="calculator-screen"
+    />
+  );
+}
+```
+
+===============================================
+### FILE: app/(features)/guide.tsx
+===============================================
+
+```
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { RoutePlaceholder } from '@/components/shell';
+import { ROUTES, href } from '@/constants/routes';
+
+export default function GuideScreen() {
+  const router = useRouter();
+  const { t } = useTranslation();
+  return (
+    <RoutePlaceholder
+      icon="sparkles"
+      title={t('common:shell.features.guide.title')}
+      description={t('common:shell.features.guide.description')}
+      phase="P14"
+      action={{
+        label: t('common:shell.placeholder.backHome'),
+        onPress: () => router.replace(href(ROUTES.tabs.home)),
+      }}
+      testID="guide-screen"
+    />
+  );
+}
+```
+
+===============================================
+### FILE: tsconfig.json
+===============================================
+
+```
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "types": ["jest", "node"],
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "web-build", ".expo", "coverage"]
+}
+```
+
+===============================================
+### FILE: src/features/partners/screens/PartnerBrowserScreen.tsx  (MISSING - not found)
+===============================================
+
