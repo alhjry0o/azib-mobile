@@ -85,7 +85,7 @@ describe('DecisionScreen', () => {
   it('shows reasons and never shows scores', async () => {
     const client = createTestQueryClient();
     client.setQueryData(sessionQueryKey('demo'), { ok: true, value: makeDemoSession() });
-    await render(
+    const view = await render(
       <ShellProviders client={client}>
         <Probe />
         <DecisionScreen />
