@@ -10,6 +10,7 @@ import { sessionQueryKey } from '@/features/shell/use-session';
 import { useProviderContainer, type ProviderContainer } from '@/providers';
 import { useAuthStore } from '@/stores';
 import { PlansScreen } from '../screens/PlansScreen';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const mockPush = jest.fn();
 let container: ProviderContainer | null = null;
@@ -34,6 +35,7 @@ function clientWithSession() {
 
 describe('PlansScreen', () => {
   beforeEach(async () => {
+    await AsyncStorage.clear();
     mockPush.mockClear();
     container = null;
     await resetShellStores();
