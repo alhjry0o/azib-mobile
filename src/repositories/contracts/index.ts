@@ -247,3 +247,19 @@ export type {
   SendChatMessageInput,
   WeddingChatRepository,
 } from './wedding-chat';
+export type {
+  BudgetLine,
+  BudgetPlan,
+  BudgetPlanRepository,
+  CreateBudgetPlanInput,
+  PlanCategory,
+  UpdateBudgetPlanInput,
+} from './budget-plan';
+export type {
+  Checklist,
+  ChecklistItem,
+  ChecklistItemState,
+  ChecklistRepository,
+  CreateChecklistInput,
+  UpdateChecklistInput,
+} from './checklist';
