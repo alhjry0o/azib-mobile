@@ -8,6 +8,7 @@
 // a storage rejection is surfaced as an AppError, never swallowed.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ZodType } from 'zod';
+import type { MockRepositoryOptions } from './profile';
 import { AppError, toAppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
 import type { BaseEntity, CrudRepository, ListQuery, PagedResult } from '../types';
@@ -29,7 +30,7 @@ export interface PersistedFactoryOptions<T extends BaseEntity, TCreate, TUpdate>
   readonly buildEntity: (args: { id: string; input: TCreate; nowIso: string }) => T;
   readonly applyUpdate: (args: { existing: T; patch: TUpdate; nowIso: string }) => T;
   readonly delayMs?: number;
-  readonly forceErrorKind?: 'Network' | 'Unknown' | 'Validation' | null;
+  readonly forceErrorKind?: MockRepositoryOptions['forceErrorKind'];
 }
 
 export function createPersistedMockRepository<T extends BaseEntity, TCreate, TUpdate>(
