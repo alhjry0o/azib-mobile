@@ -4,6 +4,8 @@ import type {
   AmbassadorRepository,
   ApplicationRepository,
   AuditRepository,
+  BudgetPlanRepository,
+  ChecklistRepository,
   ContentRepository,
   DisbursementRepository,
   DonationRepository,
@@ -36,6 +38,8 @@ import {
   createMockAmbassadorRepository,
   createMockApplicationRepository,
   createMockAuditRepository,
+  createMockBudgetPlanRepository,
+  createMockChecklistRepository,
   createMockContentRepository,
   createMockDisbursementRepository,
   createMockDonationRepository,
@@ -95,6 +99,8 @@ export interface RepositoryContainer {
   readonly jobEngagement: JobEngagementRepository;
   readonly volunteers: VolunteerRepository;
   readonly volunteerTasks: VolunteerTaskRepository;
+  readonly budgetPlans: BudgetPlanRepository;
+  readonly checklists: ChecklistRepository;
   readonly content: ContentRepository;
   readonly notifications: NotificationRepository;
   readonly search: SearchRepository;
@@ -151,6 +157,8 @@ function buildRepositories(
     jobEngagement: createMockJobEngagementRepository(mockOptions),
     volunteers: createMockVolunteerRepository(mockOptions),
     volunteerTasks: createMockVolunteerTaskRepository(mockOptions),
+    budgetPlans: createMockBudgetPlanRepository(mockOptions),
+    checklists: createMockChecklistRepository(mockOptions),
     content: createMockContentRepository(mockOptions),
     notifications: createMockNotificationRepository(mockOptions),
     search: createMockSearchRepository(searchProvider),
