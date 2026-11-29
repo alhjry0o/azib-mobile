@@ -45,7 +45,7 @@ describe('DecisionScreen', () => {
   it('shows a pending state when no decision exists', async () => {
     const client = createTestQueryClient();
     client.setQueryData(sessionQueryKey('demo'), { ok: true, value: makeDemoSession() });
-    await render(
+    const view = await render(
       <ShellProviders client={client}>
         <Probe />
         <DecisionScreen />
@@ -71,6 +71,12 @@ describe('DecisionScreen', () => {
     await act(async () => {
       await client.invalidateQueries();
     });
+    await view.rerender(
+      <ShellProviders client={client}>
+        <Probe />
+        <DecisionScreen />
+      </ShellProviders>,
+    );
     await waitFor(() => {
       expect(screen.getByTestId('decision-pending')).toBeTruthy();
     });
@@ -126,6 +132,12 @@ describe('DecisionScreen', () => {
     await act(async () => {
       await client.invalidateQueries();
     });
+    await view.rerender(
+      <ShellProviders client={client}>
+        <Probe />
+        <DecisionScreen />
+      </ShellProviders>,
+    );
     await waitFor(() => {
       expect(screen.getByTestId('decision-outcome')).toBeTruthy();
     });
