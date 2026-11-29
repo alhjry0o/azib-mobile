@@ -1,0 +1,10 @@
+export type { PlanCategoryValue } from './categories';
+export { PLAN_CATEGORIES, isPlanCategory, planCategoryLabelKey } from './categories';
+export type { BudgetTotals } from './engine';
+export { computeTotals, isSafeAmount, makeCustomLine } from './engine';
+export type { SavingsInput, SavingsPlan } from './savings';
+export { calendarMonthsBetween, computeSavingsPlan } from './savings';
+export type { ScenarioDelta, ScenarioResult } from './scenarios';
+export { applyScenario, compareScenario } from './scenarios';
+export type { CompareEntry, CompareResult, CompareRow } from './compare';
+export { MAX_COMPARE, MIN_COMPARE, comparePlans } from './compare';
