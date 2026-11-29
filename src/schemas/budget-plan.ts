@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CurrencySchema, DataOriginSchema, IdSchema, IsoDateSchema } from './common';
+import { DataOriginSchema, IdSchema, IsoDateSchema } from './common';
 
 export const PlanCategorySchema = z.enum([
   'mahr',
@@ -41,7 +41,7 @@ export const BudgetPlanSchema = z.object({
   lines: LinesSchema.max(60),
   savedAmount: AmountSchema,
   targetDate: IsoDateSchema.nullable(),
-  currency: CurrencySchema,
+  currency: z.literal('YER'),
   createdAt: IsoDateSchema,
   updatedAt: IsoDateSchema,
   dataOrigin: DataOriginSchema,
