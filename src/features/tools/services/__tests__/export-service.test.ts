@@ -6,7 +6,6 @@ import {
   exportPlanJson,
   type PlanExportPayload,
 } from '../export-service';
-import { saveAndShareTextFile } from '@/features/settings/export-file';
 
 const mockSave = jest.fn(async (_fileName: string, _content: string, _options?: unknown) => ({
   ok: true as const,
@@ -78,7 +77,6 @@ describe('plan export builders', () => {
     const call = mockSave.mock.calls[0];
     expect(call?.[0]).toBe('azib-plan-plan-1.json');
     expect((call?.[2] as { mimeType: string }).mimeType).toBe('application/json');
-    expect(saveAndShareTextFile).toBeDefined();
   });
 
   it('writes CSV locally with the CSV mime type', async () => {
