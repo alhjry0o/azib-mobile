@@ -4,11 +4,7 @@ import type { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
 import type { SoukItem } from '@/repositories/contracts/souk';
 import { useProviderContainer } from '@/providers';
-import {
-  DEFAULT_SOUK_FILTERS,
-  filterItems,
-  type SoukFilters,
-} from '../state/filters';
+import { DEFAULT_SOUK_FILTERS, filterItems, type SoukFilters } from '../state/filters';
 import { toPublicItemView, type PublicSoukItemView } from '../state/public-view';
 
 export interface SoukBrowserApi {
@@ -23,9 +19,12 @@ export interface SoukBrowserApi {
 }
 
 /** Public surface: only the projection leaves this hook. */
-export function useSoukBrowser(): SoukBrowserApi {
+export function useSoukBrowser(initialText?: string): SoukBrowserApi {
   const container = useProviderContainer();
-  const [filters, setFilters] = useState<SoukFilters>(DEFAULT_SOUK_FILTERS);
+  const [filters, setFilters] = useState<SoukFilters>(() => ({
+    ...DEFAULT_SOUK_FILTERS,
+    text: initialText ?? '',
+  }));
 
   const query = useQuery({
     queryKey: ['souk', 'browser', container.mode],
