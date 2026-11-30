@@ -36,8 +36,8 @@ describe('resolveDeepLink', () => {
       'azib://jobs',
       'azib://volunteers',
       'azib://learn',
-      'azib://calculator',
-      'azib://guide',
+      'azib://tools/calculator',
+      'azib://tools/guide',
       'azib://notifications',
       'azib://search',
       'azib://sign-in',
@@ -58,5 +58,10 @@ describe('resolveDeepLink', () => {
   it('rejects unknown paths', () => {
     const result = resolveDeepLink('azib://secret-admin-panel');
     expect(result.kind).toBe('not-found');
+  });
+
+  it('no longer allows the removed (features) calculator and guide paths', () => {
+    expect(resolveDeepLink('azib://calculator').kind).toBe('not-found');
+    expect(resolveDeepLink('azib://guide').kind).toBe('not-found');
   });
 });
