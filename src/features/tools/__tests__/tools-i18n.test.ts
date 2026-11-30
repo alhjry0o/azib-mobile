@@ -183,7 +183,7 @@ describe('tools i18n coverage (existence, not just format)', () => {
   it('states the PDF web limitation and the pending device verification', () => {
     expect(hasKey(arTools, 'tools:budget.export.pdfWebUnsupported')).toBe(true);
     expect(hasKey(enTools, 'tools:budget.export.pdfWebUnsupported')).toBe(true);
-    expect(String((enTools.budget.export as Record<string, string>).pdfDeviceNote)).toContain(
+    expect(String((enTools.budget.export as unknown as Record<string, string>).pdfDeviceNote)).toContain(
       'Android',
     );
   });
