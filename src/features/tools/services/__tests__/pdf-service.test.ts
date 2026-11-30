@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { buildPlanHtml, exportPlanPdf, resetPdfFontCache } from '../pdf-service';
 
 const mockDownloadAsync = jest.fn(async () => undefined);
-const mockFromModule = jest.fn(() => ({
+const mockFromModule = jest.fn((_id: number) => ({
   downloadAsync: mockDownloadAsync,
   localUri: 'file://cairo.ttf',
 }));
@@ -20,7 +20,9 @@ jest.mock('expo-asset', () => ({
 }));
 jest.mock('expo-file-system', () => ({
   File: class {
-    constructor(_uri: string) {}
+    constructor(_uri: string) {
+      void _uri;
+    }
     async base64(): Promise<string> {
       return mockBase64();
     }
