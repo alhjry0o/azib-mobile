@@ -5,7 +5,13 @@ import type { Result } from '@/core/result';
 import type { Checklist } from '@/repositories/contracts/checklist';
 import { useProviderContainer } from '@/providers';
 import { useAuth } from '@/features/auth';
-import { createFromTemplate, cycleItemState } from '../services/checklist-service';
+import {
+  addCustomItem,
+  createFromTemplate,
+  cycleItemState,
+  linkItemToBudgetLine,
+  removeChecklistItem,
+} from '../services/checklist-service';
 import { computeProgress, type ProgressResult } from '../state/progress';
 
 export interface ChecklistRow {
@@ -25,6 +31,9 @@ export interface ChecklistsApi {
   setActiveId(id: string | null): void;
   create(templateKey: string): Promise<Result<Checklist>>;
   cycle(checklistId: string, itemId: string): Promise<Result<Checklist>>;
+  addCustom(checklistId: string, label: string): Promise<Result<Checklist>>;
+  removeItem(checklistId: string, itemId: string): Promise<Result<Checklist>>;
+  link(checklistId: string, itemId: string, lineId: string | null): Promise<Result<Checklist>>;
   refetch: () => void;
 }
 
@@ -38,6 +47,13 @@ export function useChecklists(): ChecklistsApi {
   const [actionError, setActionError] = useState<AppError | null>(null);
 
   const deps = useMemo(() => ({ checklists: container.repositories.checklists }), [container]);
+  const linkDeps = useMemo(
+    () => ({
+      checklists: container.repositories.checklists,
+      plans: container.repositories.budgetPlans,
+    }),
+    [container],
+  );
 
   const query = useQuery({
     queryKey: ['tools', 'checklists', container.mode, userId],
@@ -57,7 +73,7 @@ export function useChecklists(): ChecklistsApi {
     },
   });
 
-  const rows = query.data?.ok ? query.data.value : [];
+  const rows = useMemo(() => (query.data?.ok ? query.data.value : []), [query.data]);
   const active = rows.find((row) => row.checklist.id === activeId) ?? null;
 
   const run = useCallback(
@@ -88,6 +104,24 @@ export function useChecklists(): ChecklistsApi {
     [run, deps, userId],
   );
 
+  const addCustom = useCallback(
+    (checklistId: string, label: string) =>
+      run(() => addCustomItem(deps, checklistId, userId ?? '', label)),
+    [run, deps, userId],
+  );
+
+  const removeItem = useCallback(
+    (checklistId: string, itemId: string) =>
+      run(() => removeChecklistItem(deps, checklistId, userId ?? '', itemId)),
+    [run, deps, userId],
+  );
+
+  const link = useCallback(
+    (checklistId: string, itemId: string, lineId: string | null) =>
+      run(() => linkItemToBudgetLine(linkDeps, checklistId, userId ?? '', itemId, lineId)),
+    [run, linkDeps, userId],
+  );
+
   const refetch = useCallback(() => {
     void query.refetch();
   }, [query]);
@@ -104,6 +138,9 @@ export function useChecklists(): ChecklistsApi {
     setActiveId,
     create,
     cycle,
+    addCustom,
+    removeItem,
+    link,
     refetch,
   };
 }
