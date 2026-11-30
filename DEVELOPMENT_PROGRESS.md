@@ -22,14 +22,14 @@
 | P10 | Group Weddings | Done | 2026-11-16 | 3 أجزاء · 1270 / 207 · ADR-0040…0050. |
 | P11 | Partners + Ambassadors | Done | 2026-11-26 | 3 أجزاء · 1396 / 231 · ADR-0051…0060. |
 | P12 | Souk Al Khair | Done | 2026-11-26 | 3 أجزاء · 1503 / 252 · ADR-0061…0073. |
-| P13 | **Jobs & Volunteer Network** | **Done** | **2026-11-26** | 3 أجزاء · **274/274 suites · 1605/1605 tests** · lint/typecheck نظيفان · doctor 20/20 · CI أخضر (بتقرير المالك) · ADR-0074…0086. |
-| P14 | Calculator + Guide | Not Started | — | إرشادي فقط · **+5 رقع صغيرة مُعادة الجدولة** (#65/#66/#67/#87/#88). |
-| P15 | Education + Charter + Impact | Not Started | — | **محجوب** حتى حد الإحصاءات؛ يوحّد الأثر وعرض الخصم. |
-| P16 | Notifications + Search | Not Started | — | مصدر شارة Dock وإشعارات سوق خير والوظائف. |
+| P13 | Jobs & Volunteer Network | Done | 2026-11-26 | 3 أجزاء · 1605 / 274 · ADR-0074…0086. |
+| P14 | **Wedding Budget Calculator & Preparation Guide** | **Done** | **2026-11-26** | 3 أجزاء (الأخير بتسليمين) · **291/291 suites · 1709/1709 tests** · lint/typecheck نظيفان · doctor 20/20 · CI أخضر · ADR-0087…0098. **معيار PDF مفتوح (#94).** |
+| P15 | Education + Charter + Impact | **Blocked** | — | **محجوبة بـ#8 و#1/#2** — لا بدء قبل اعتماد بشري. |
+| P16 | Notifications + Search | Not Started | — | مصدر شارة Dock وإشعارات السوق والوظائف. |
 | P17 | Staff Console | Not Started | — | طوابير الإشراف + لوحة الشركاء/الوظائف + Maker/Checker. |
-| P18 | Supabase | Not Started | — | RLS للتقديمات/السير/مهام التطوع + تخزين دائم + عرض الملفات. |
-| P19 | Security | Not Started | — | يستهلك `THREAT_MODEL.md` (محدَّث بـP13). |
-| P20 | Offline / Perf / A11y | Not Started | — | تحقق الأجهزة المؤجل (P05–P13). |
+| P18 | Supabase | Not Started | — | RLS لكل النطاقات + تخزين دائم + مزامنة الخطط. |
+| P19 | Security | Not Started | — | يستهلك `THREAT_MODEL.md` (محدَّث بـP14). |
+| P20 | Offline / Perf / A11y | Not Started | — | تحقق الأجهزة المؤجل (P05–P14). |
 | P21 | Testing | Not Started | — | Playwright + pgTAP + ترقية اختبارات المحاكي. |
 | P22 | GitHub Actions | Not Started | — | الفاحص أُضيف في P05؛ Doctor ثُبّت في P12. |
 | P23 | Docs | Not Started | — | يُستكمل README. |
@@ -49,7 +49,7 @@
 
 ### P03
 - [x] `Result` · `AppError` · `logger` مع redaction · `env` بـZod.
-- [x] i18next + 14 namespace · 12 contracts/mocks/NotConnected · 16 repos + Contract tests · seed.
+- [x] i18next + 15 namespace · 12 contracts/mocks/NotConnected · 16 repos + Contract tests · seed.
 
 ### P04
 - [x] Tokens + ThemeProvider + 4 hooks + 17 زوج WCAG AA · 42 مكوّناً + Gallery + `DESIGN_SYSTEM.md`.
@@ -78,117 +78,116 @@
 ### P12
 - [x] تمديد Souk + 3 مستودعات · لا سعر · الكشف التدريجي · التسليم المزدوج · مكافحة التسليع · المحاكي · 1503 / 252.
 
+### P13
+- [x] تمديد Job/Volunteer + 3 مستودعات · ناشر خفيف · الراتب غير المتحقق · السيرة الخاصة · شبكة التوفر · المحاكي · 1605 / 274.
+
 ---
 
-## قائمة تحقق P13 (تفصيل)
+## قائمة تحقق P14 (تفصيل)
 
-### P13.1 — النواة النقية (11 suites · +71 اختباراً)
-- [x] قراءة `crud.contract.ts` + `job.test.ts` + `volunteer.test.ts` أولاً.
-- [x] **ترخية `Job.partnerId`** إلى `string \| null` اختياري في العقد والمخطط + `publisherId`/`publisherName`/`publisherTermsAcceptedAt`.
-- [x] **إثبات عدم كسر العقد:** `validCreate{titleKey,partnerId}` يمرّ · `invalidCreate{titleKey:'',partnerId:''}` مرفوض (`IdSchema.min(1)` يرفض `''` رغم nullable/optional) · `validUpdate{status:'open'}` صالح.
-- [x] `JobStatus` → 6 قيم؛ `VolunteerStatus` بقي `active`/`inactive` والافتراض `active` لم يُمسّ.
-- [x] **الحالة الابتدائية للوظيفة `draft` محفوظة**؛ `status?: JobStatus` أُضيف للإنشاء، والـseed يمرّر `open` عبر `populator` معدّل ⇒ المتصفح لا يفرغ.
-- [x] **3 مستودعات جديدة**: `JobApplicationRepository` (تقديمات + طوابع + سحب) · `JobEngagementRepository` (حفظ + بلاغات) · `VolunteerTaskRepository` (إسnad/قبول/إنهاء/تقييم) ⇒ **30**.
-- [x] `state/job-machine.ts`: 6 حالات · **9 انتقالات** · `isClientWritableJobStatus` يرفض `expired`.
-- [x] `state/application-machine.ts`: 6 حالات · **10 انتقالات** · فصل الفاعل · `buildTimeline` من طوابع حقيقية فقط · السحب يحرر مقعداً.
-- [x] `volunteers/state/task-machine.ts`: 6 حالات · **6 انتقالات** · النهائية مغلقة.
-- [x] `volunteers/state/availability.ts`: **7×3 = 21** خلية · `cellIndex`/`daySlotOf`/`toggleCell`/`countAvailable`/`normalizeAvailability` نقية بلا `Date`.
-- [x] `volunteers/state/permissions.ts`: `VOLUNTEER_FORBIDDEN` صريحة · `canViewTaskRatings` deny-by-default.
-- [x] `volunteers/state/rating.ts`: محورين 1..5 + ملاحظة ≤300 · `validateTaskReport` (≥20 ≤1000) · `readTaskRatingForStaff`.
-- [x] `volunteers/state/task-view.ts`: `volunteerTaskToView`/`ambassadorTaskToView`/`filterTaskViews` + `toVolunteerTaskPartyView` **يحجب الدرجتين والملاحظة والمُقيِّم**.
-- [x] `volunteers/state/skill-label.ts`: `skillLabelKey` ي映射 `volunteer.skills.*` إلى `marketplace:volunteers.skills.*` برفض افتراضي.
-- [x] `jobs/state/{permissions,expiry,limits,filters,public-view,error-keys}.ts` · **`JOB_CV_LIMITS` مستقل**.
-- [x] `jobs/services/{cv,job,application,engagement}-service.ts` · `volunteers/services/{registration,task}-service.ts`.
-- [x] **`VolunteerDeps` = `{volunteers,tasks,audit}` فقط** — لا `applications`/`partnerVerifications`/`jobApplications`.
-- [x] seed: تمديد jobs/volunteers + `job-network.ts` مستقل + `populator` يمرّر الوظيفة كاملة.
-- [x] اختبارات: الآلات الثلاث استقصائياً · الصلاحيات · الانتهاء · الفلاتر · الشبكة · التقييم · الإسقاط · المخططات · المستودعات الثلاثة.
+### P14.1 — النواة النقية (6 suites · +57 اختباراً)
+- [x] **مستودعان جديدان**: `BudgetPlanRepository` · `ChecklistRepository` ⇒ **32** (الحاوية والبراميل إضافة فقط).
+- [x] **مصنع مثبَّت على AsyncStorage** لهذين المستودعين فقط: تحميل كسول · **كتابة قبل الالتزام بالذاكرة** · عزل per-owner عبر `listByOwner` · بدء فارغ عند تلف Payload · إسقاط سجل يفشل تحققه · رفض الكتابة يُ surfaced لا يُبتلع.
+- [x] `schemas/budget-plan.ts` · `schemas/checklist.ts` · `schemas/index.ts` **21 سطراً**.
+- [x] `engine.ts`: `isSafeAmount` · `computeTotals` (`remaining = max(0, total − saved)`, `savedPercent`, `byCategory`, `TOTAL_OVERFLOW`) · `makeCustomLine`.
+- [x] `savings.ts`: `calendarMonthsBetween` (UTC، حد أدنى 1) · `computeSavingsPlan` بـ`Math.ceil` و`reachesGoal`.
+- [x] `scenarios.ts`: `applyScenario` نقية · `compareScenario` بفرق موقّع.
+- [x] `compare.ts`: 2–3 خطط · `spread`/`versusFirst` صحيحة · رفض 1 أو 4.
+- [x] `item-state.ts`: 4 حالات بدورة معلنة · `countsTowardProgress` يستبعد `optional`.
+- [x] `progress.ts`: مقام بلا `optional` · صفر ⇒ 0% · لا يتجاوز 100%.
+- [x] **7 قوالب `.ts`** + `types.ts` + `index.ts` بمفاتيح i18n فقط، مجمّدة، بلا أسعار.
+- [x] اختبارات بجداول: 1,000,000/250,000 · 750,000÷12 · 750,000÷7 ⇒ 107,143 · 1e9÷3 ⇒ 333,333,334 · 999,999,999÷3 · أصفار · overflow · تقدم 63%.
+- [x] اختبارات المستودعين: عقد CRUD + **بقاء بعد إعادة إنشاء المستودع** + عزل مستخدمين + تلف + أخطاء مفروضة.
 
-### P13.2 — الوظائف (6 suites · +16 اختباراً)
-- [x] hooks: limits · browser · detail · composer · application (apply + my-applications) · applicants · saved · report.
-- [x] components: `JobScaffold` · `JobBadges` (4) · `SalaryNote` · `ApplicationTimeline` · `JobCard`.
-- [x] screens: Browser · Detail · Composer · Apply · MyApplications · Applicants · Saved · Report.
-- [x] **`jobRequireReview` مفتاح في `system_settings` ومشتق داخل `publishJob`** — لا علم يمرّره المستدعي (توقيع 6→5، وكل المستدعين حُدّثوا).
-- [x] **الإسقاط العام:** `toPublicJobView` فقط؛ لا `publisherId` ولا حقل `verified`؛ **الراتب موسوم في البطاقة والتفاصيل والفلتر**.
-- [x] التقديم + السيرة عبر خط P08 · **`hasCv` فقط في القوائم** ومعرّف الملف بنداء صريح مفحوص.
-- [x] **قائمة المتقدمين في مسار صاحب الوظيفة** — لا في المحاكي.
-- [x] حفظ/إلغاء حفظ · بلاغ بسبب وتفصيل ≥10 + تدقيق.
-- [x] **حذف `app/(features)/jobs.tsx`** + `app/jobs/` بـ`index.tsx` + المسارات/Allowlist + نصوص `jobs:*`.
-- [x] **`grep -rn "(features)/jobs" src/ app/` ⇒ لا نتائج** قبل الدفع — منع دورة CI فاشلة (سابقة P12.2).
+### P14.2 — الحاسبة والدليل (6 suites · +17 اختباراً)
+- [x] hooks: `use-budget-plans` · `use-budget-plan` · `use-plan-compare` · `use-checklists`.
+- [x] `plan-service` / `checklist-service`: **الملكية قبل أي كتابة** · حدود آمنة · `ChecklistLinkDeps` لاحقاً.
+- [x] components: `ToolsScaffold` · `EstimateNotice` · `MoneyInput` (معاينة ريال بـtestID) · `CategoryBars` (SVG بتسمية مباشرة).
+- [x] screens: `ToolsHome` · `Plans` · `PlanEditor` · `Compare` · `GuideHome`.
+- [x] **تنبيه التقدير في كل سطح** · حلقة `RingProgress` مُعادة الاستخدام · أعمدة SVG.
+- [x] خطط متعددة (إنشاء/فتح/حذف بتأكيد) · سيناريو غير محفوظ · مقارنة جنباً إلى جنب.
+- [x] دليل حقيقي: قالب ⇒ قائمة ⇒ تبدّل حالة ⇒ تقدم (لا مفاتيح خام).
+- [x] **حذف `app/(features)/{calculator,guide}.tsx`** + `app/tools/` بـ`index.tsx` + المسارات/Allowlist.
+- [x] **ملفا `tools.json` كاملان** + **فحص وجود كل مفتاح** (لا الصيغة فقط).
+- [x] `grep` نص المسارين قبل الدفع ⇒ لا نتائج.
 
-### P13.3 — المتطوعون والمحاكي (5 suites · +15 اختباراً)
-- [x] hooks: `use-volunteer-profile` · `use-task-board` · `use-volunteer-task`.
-- [x] components: `VolunteerScaffold` · `AvailabilityGrid` (يُصدَّر كـ`AvailabilityGridField`) · `TaskStatusBadge` · `TaskCard`.
-- [x] screens: `VolunteerRegisterScreen` · `TaskBoardScreen` · `VolunteerTaskScreen`.
-- [x] **لوحة موحّدة** تقرأ `volunteerTasks.listByVolunteer` + `ambassadors.listTasks` — **بلا ترحيل ولا حذف**.
-- [x] قبول/رفض من مسار المستخدم · **إنهاء بتقرير ≥20** مع رسالة خطأ مرئية بـtestID صريح.
-- [x] **التقييم لا يصل للمتطوع** — محجوب عند حدود الـhook ومُختبَر.
-- [x] `features/dev/DevJobsScreen.tsx` **يُسند ويراجع بمحورين** عبر نفس الخدمات + `app/(dev)/jobs.tsx` + رابط من إعدادات المطور.
-- [x] **حذف `app/(features)/volunteers.tsx`** + `app/volunteers/` بـ`index.tsx` + المسارات/Allowlist.
-- [x] **المفاتيح الناقصة أُضيفت:** `ambassador.kinds.*` · `volunteers.kinds.*` · `volunteers.tasks.*` · `volunteers.skills.*` · `TASK_REPORT_REQUIRED`/`TOO_LONG`.
-- [x] **ملفا الترجمة كاملان** (لا كتل) · **`grep -rn "(features)/volunteers"` ⇒ لا نتائج**.
+### P14.3 — التصدير والربط وPDF (5 suites · +30 اختباراً على تسليمين)
+- [x] **تمديد وحدة التصدير بالخيار (ب)** في `features/settings/export-file.ts`: `saveAndShareTextFile` + `shareExistingFile` + helper ويب جديد يقبل `mimeType`؛ **`saveAndShareExport`/`downloadOnWeb` حرفيان**؛ **`Paths.document`** مصحّح.
+- [x] `export-service`: `buildPlanJson` (وسم تقدير + إجماليات) · `buildPlanCsv` (تهريب فواصل/اقتباسات) · `exportBaseName` · تصدير محلي بلا شبكة.
+- [x] عناصر مخصصة + حذف عنصر + **ربط ببند يملكه المستخدم** + إزالة الربط.
+- [x] **`q` داخلي فقط** في `SoukBrowserScreen` و`PartnerBrowserScreen` (+`initialText` اختياري في الـhookين).
+- [x] **`pdf-service`**: وحدة حدودية واحدة لـ`expo-print` · `Asset.fromModule` → `downloadAsync` → `localUri` → `new File(uri).base64()` · `@font-face` data-URI بوزنين · `dir="rtl"` `lang="ar"` · `esc()` لتهريب HTML · ذاكرة خط مرة واحدة + تصفير عند الفشل · `printToFileAsync` ⇒ `shareExistingFile` بـPDF mime/UTI.
+- [x] **حارس الويب قبل أي تحميل خط أو طباعة** ⇒ `PDF_WEB_UNSUPPORTED` بمفتاح مخصص وtestID.
+- [x] زر PDF في المحرر + **وسم «يحتاج تحققاً على جهاز Android» دائم**.
+- [x] **تنظيف Allowlist**: حُذف `/calculator` و`/guide`، واستُبدل الحرفيان في `deep-links.test.ts`، **وأُضيف اختبار يثبت `not-found`**.
+- [x] مفاتيح PDF جديدة في ar/en ومُدرجة في القائمة اليدوية للفحص.
 
 ### النتيجة النهائية
-- [x] **274/274 test suites · 1605/1605 tests · lint وtypecheck نظيفان · expo-doctor 20/20 · CI أخضر** (بتقرير المالك 2026-11-26).
-- [x] صفر انحدار في P03–P13.2 (1590 اختباراً).
-- [x] **الإجمالي التراكمي لـP13: +22 suite · +102 اختباراً.**
+- [x] **291/291 test suites · 1709/1709 tests · lint وtypecheck نظيفان · expo-doctor 20/20 · CI أخضر** (بتقرير المالك 2026-11-26).
+- [x] صفر انحدار في P03–P14.3 السابق (1694 اختباراً).
+- [x] **الإجمالي التراكمي لـP14: +17 suite · +104 اختبارات.**
+- [ ] **معيار PDF في HRD P14 §4 لم يُغلق** — لم يُتحقق على جهاز Android (#94).
 
-### إصلاحات P13
-- [x] **P13.1 (CI):** `jobExpiryFrom` مستوردة من الوحدة الخطأ (`limits` بدل `expiry`) ⇒ `TS2305` · أثر ترخية `partnerId` على `SeedJob` (`Omit`) ⇒ `TS18049` في `seed.test.ts` ⇒ `(j.partnerId ?? '')` · استيراد مكرر في `public-view`.
-- [x] **P13.2:** لا أخطاء CI — **الفحص الاستباقي لنص المسار منعها**. تصحيحان لغويان في `ar/jobs.json` طُبّقا قبل الرفع.
-- [x] **P13.3 (قبل الرفع):** testID `volunteer-task-report-field` غير مرسوم ⇒ حُذف `errorText` وأُضيف `<Text testID="volunteer-task-report-error">` بنمط المشروع، والاختبار حُدّث.
-- [x] **P13.3 (CI):** `import/export` ×2 — تصادم اسم بين **النوع** `AvailabilityGrid` (عبر `export * from './state'`) و**المكوّن** `AvailabilityGrid` ⇒ `export { AvailabilityGrid as AvailabilityGridField }`. صفر انحدار؛ طبقة النطاق لم تُمسّ.
+### إصلاحات P14
+- [x] **P14.1 (CI):** `CurrencySchema` ⇒ `z.literal('YER')` · `forceErrorKind` ضيّق ⇒ `MockRepositoryOptions['forceErrorKind']` · **`schemas/index.ts` أُسقطت منه 4 وحدات** ⇒ `TS2724` على `ApplicationPayloadSchema`؛ أُعيدت القائمة (19 + 2 = 21).
+- [x] **P14.2 (قبل الرفع):** `format.currency` **غير موجود** ⇒ `format.number` في 5 ملفات/15 موضعاً + إضافة الوحدة إلى 7 مفاتيح · `Icon name="check"` غير متحقق ⇒ `checkCircle`.
+- [x] **P14.2 (CI):** `[]` خارج `useMemo` في `use-plan-compare` (تحذير ESLint حقيقي) · **تسرّب AsyncStorage بين الاختبارات** ⇒ `await AsyncStorage.clear()` أول سطر في 4 ملفات · **هشاشة توقيت في `DecisionScreen.test`** ⇒ `await view.rerender(...)` صريح.
+- [x] **P14.3 (قبل الرفع):** `ok: false as const` لا يطابق نوع الموك ⇒ cast على `ok` نفسه · cast على كائن غير متجانس ⇒ `as unknown as Record<…>` · **استشهادي بملف لم يُرسل** كدليل على الوزنين ⇒ تحقق المالك مباشرة على `index.d.ts`.
+- [x] **P14.3 (CI):** `TS2554` — `mockFromModule` بلا معاملات ويُنادى بـ`id` ⇒ `jest.fn((_id: number) => …)` · `no-useless-constructor` ⇒ جسم `void _uri;`.
+
+---
+
+## التزاما الصيانة المنفصلان (P14)
+
+- [x] **الأول:** `npx expo install expo-print` ⇒ `~58.0.9` · `npx expo-doctor` ⇒ 20/20 · **لا تعديل على `app.config.ts`** · دفع `package.json` + `lock` بلا ملف ميزة.
+- [x] **الثاني:** `npx expo install expo-asset` ⇒ `~58.0.21` (إعلان تبعية موجودة transitively — **صدق لا وزن جديد**) · doctor 20/20 · دفع منفصل.
+- [x] **`ci.yml` لم يُمسّ** في أي منهما، ولا `continue-on-error` على أي بوابة.
 
 ---
 
 ## الدروس المُلزِمة (تراكمية — تُطبَّق في كل مرحلة قادمة)
 
-### البراميل والاستيرادات
-- [ ] **`export *` + تصدير صريح قد يُنتجان تصادم اسم بين نوع وقيمة.** عند إضافة مكوّن إلى برميل ميزة، افحص أسماء الأنواع المُصدَّرة عبر `export * from './state'` — خصوصاً أسماء الأشكال (`Grid`/`View`/`Row`). الحل: اسم مستعار للمكوّن بسابقة `*Field`.
-- [ ] **لا استيراد مكرر من نفس المسار** — راجع كل كتل الملف لا الأولى فقط.
-- [ ] مكوّنات الميزة بمسارها النسبي · كل تعليمة استيراد بمسار كامل · كل الاستيرادات أعلى الملف.
-- [ ] **الوحدة الصحيحة للدالة:** تحقّق من موضع التصدير قبل الاستيراد (`jobExpiryFrom` في `expiry` لا `limits`).
-- [ ] **فشل حلّ نفس المسار من عدة مستهلكين = ملف غائب/مُسمّى خطأً**.
+### الموكات والاختبارات
+- [ ] **موك `jest.fn` يجب أن يقبل نفس معاملات المستدعي** — تعريفه بلا معاملات ثم مناداته بوسيط = `TS2554`.
+- [ ] **constructor فارغ بمعامل غير مستخدم = تحذير lint** ⇒ أعطه جسماً (`void _uri;`) ولا تحذف المعامل إن كان المستدعي يمرّره.
+- [ ] **`as never` يوضع على الحقل المخالف نفسه** (`ok`) لا على حقل آخر.
+- [ ] **cast على كائن غير متجانس يمرّ عبر `unknown`** (`as unknown as Record<…>`).
+- [ ] **الموك المثبَّت على AsyncStorage يفرض `await AsyncStorage.clear()` أول سطر في `beforeEach`**؛ `resetShellStores()` لا يمسح مفاتيح المستودعات.
+- [ ] **كل اختبار شاشة يغيّر متغيّر وحدة يجب أن يستدعي `await view.rerender(...)`** — الاعتماد على `invalidateQueries` عرضي وحساس للحمل.
+- [ ] **إضافة `useLocalSearchParams` إلى شاشة قائمة تستلزم تحديث موك `expo-router` في اختبارها** وإلا انهارت المجموعة كلها.
+- [ ] `await render/fireEvent/unmount` · الساعة المحقونة توافق ساعة التخزين · fixture نصي مميّز · **لا توكيد شكلي**.
 
-### الاختبارات
-- [ ] **اختبار يؤكد testID لا ترسمه الشاشة = فشل مؤكد.** عرض الخطأ يحتاج testID صريحاً بنمط المشروع، لا `errorText` وحده.
-- [ ] **عند نقل مسار: `grep` عن نصّه الحرفي في `src/` و`app/` قبل الدفع** — منع دورة فاشلة مرتين متتاليتين.
-- [ ] **ترخية حقل تنتشر إلى الأنواع المشتقة** (`Omit`/`Pick`) ⇒ افحص اختبارات البذرة والمستهلكين.
-- [ ] `await render/fireEvent/unmount` · **`rerender`** بعد متغيّر خارجي · لا `act` حول fireEvent.
-- [ ] **الساعة المحقونة توافق ساعة التخزين** · fixture نصي مميّز · موكات بمعاملات صريحة.
-- [ ] **لا توكيد شكلي** — أنشئ كيانات فعلية واضغط الأزرار وتحقّق من الحالة.
-- [ ] `invalidateQueries({queryKey:[feature]})` مقيّد · `setQueryData` للجلسة قبل render.
+### الأنواع والبراميل
+- [ ] **البراميل تُعدَّل بإضافة سطر + مقارنة صريحة قبل/بعد**؛ **typecheck يكشف المفقود المُستهلك فقط**.
+- [ ] **لا `[]`/`{}` خارج `useMemo` إن كان سيُستخدم كـdep** — ESLint يمسكه.
+- [ ] اسم مستعار `*Field` عند تصادم نوع/مكوّن · لا استيراد مكرر · مكوّنات الميزة بمسارها النسبي.
+- [ ] `AppError.*` فقط · `const snapshot` بعد الحارس · لا فكّ تغليف مزدوج.
+
+### التحقق والصدق
+- [ ] **لا تستشهد بملف لم يُرسل كدليل** — اطلب أمر تحقق.
+- [ ] **تحقّق من واجهة المنسّق قبل الاستخدام:** المتاح `number`/`percent`/`date` فقط؛ الوحدة من نص i18n.
+- [ ] **الأيقونات بمسارها المُثبت:** `checkCircle` نعم، `check` غير متحقق.
+- [ ] **كل رسالة خطأ لها testID ترسمه الشاشة فعلاً** — `errorText` وحده لا يكفي.
+- [ ] **`grep` نص المسار قبل الدفع** · **ملف الترجمة كاملاً** · `locales/*.json` خارج فاحص العربية ⇒ مراجعة بشرية.
+- [ ] **لا تُجدول رقعة في مرحلة لا تمسّ ملفاتها** — تحقّق من الجدول قبل إغلاق كل مرحلة.
+- [ ] **CI أخضر ≠ سلوك صحيح** · **لا تُضعف بوابة CI لتحصل على الأخضر**.
 
 ### الخصوصية والنطاق
-- [ ] **صغّر البيانات عند حدود الـhook لا في الواجهة** (`hasCv` بدل `cvFileId`؛ حجب الدرجتين والملاحظة والمُقيِّم).
-- [ ] **التقييم الداخلي لا يُسقَط لأي طرف** · **الإجراء الخاص بالمستخدم في مساره** لا في المحاكي.
-- [ ] **المحاكي يجب أن يغطي إجراءات الفريق** (إسناد/مراجعة) وإلا لا تكتمل الرحلة.
-- [ ] **deny-list + غياب القدرة في التبعيات** (`Object.keys(deps)` مُختبَر).
-- [ ] كل مسار بلا `RequireAuth` يُسقط إسقاطاً عاماً.
-
-### الصحة والترجمة
-- [ ] **الآلة قبل الكتابة** · `const snapshot` بعد الحارس · لا فكّ تغليف مزدوج · `AppError.*` فقط.
-- [ ] لا `ok:true/value:null` لمورد غائب · **العلم التشغيلي يُشتق في الخدمة** لا يُمرّره المستدعي.
-- [ ] **namespace غير موجود ⇒ مفاتيح خام:** مُخرِط نقي برفض افتراضي (`skillLabelKey`).
-- [ ] **`locales/*.json` خارج فاحص العربية** ⇒ مراجعة بشرية لكل قيمة + **إخراج الملف كاملاً**.
-- [ ] `EmptyState` بلا `illustration` مخصص · مرساة فريدة عند تكرار سطر الحارس.
-
-### العملية
-- [ ] **لا تُجدول رقعة في مرحلة لا تمسّ ملفاتها** — تحقّق من الجدول قبل إغلاق كل مرحلة (#92).
-- [ ] **CI أخضر ≠ سلوك صحيح** · **لا تُضعف بوابة CI لتحصل على الأخضر**.
-- [ ] لا تعديل على عقود المستودعات إلا إضافةً/ترخية آمنة وبموافقة (ADR)؛ ولا مساس بـContract Tests.
+- [ ] الملكية/الآلة قبل الكتابة · تصغير البيانات عند حدود الـhook · التقييم الداخلي لا يُسقَط لأي طرف.
+- [ ] كل مسار بلا `RequireAuth` يُسقط إسقاطاً عاماً · الإجراء الخاص بالمستخدم في مساره لا في المحاكي.
+- [ ] لا أسعار مضمّنة · لا ادعاء مالي · لا شبكة في التصدير المحلي.
 
 ---
 
-## مؤجلات P13 (في PROJECT_CONTEXT §8)
-- [ ] **#65/#66/#67 أُعيدت جدولتها إلى P14** (لم تُنفَّذ في P13).
-- [ ] **#87** التحقق من مفاتيح اقتراحات ميزانية العرس ⇒ P14.
-- [ ] **#88** خرائط أخطاء `DevJobsScreen` ⇒ P14/P17.
+## مؤجلات P14 (في PROJECT_CONTEXT §8)
+- [ ] **#94** تحقق PDF على جهاز Android ⇒ **يحجب معيار HRD P14 §4**.
+- [ ] **#96** وسم سقوف 60/120 أو نقلها للإعدادات ⇒ المالك (#16).
+- [ ] **#97** `resetPdfFontCache` خارج البرميل العام · **#98** `href()` في `CompareScreen` · **#99** تقييد الإبطال.
+- [ ] **#100** تشفير الخطط المحلية أو نقلها للخادم ⇒ P18/P19.
+- [ ] **#65/#66/#67/#71/#87/#88** ⇒ حزمة رقع اختيارية غير محجوبة (§9).
+- [ ] **#33/#34/#35** ⇒ حزمة رقع الحساب · **#37/#24** ⇒ التزام صيانة منفصل.
 - [ ] **#80** ترقية اختبارات `DevSoukScreen` ⇒ P17/P21.
-- [ ] **#89** اعتماد قيم P13 التشغيلية ⇒ المالك (#15).
-- [ ] **#90/#91** حفظ دائم + RLS + عرض الملفات ⇒ P18.
-- [ ] **#37** إعلان `zod` · **#24** ضم الفاحص لـ`lint` ⇒ بموافقة على تعديل `package.json`.
-- [ ] **#33/#34/#58/#64/#68/#71/#76/#78–#85** كما هي.
-- [ ] تحقق الأجهزة (رفع السيرة/EXIF/RTL) ⇒ P20/P21 (#26, #28).
+- [ ] تحقق الأجهزة (PDF/الخط/RTL/رفع/EXIF) ⇒ P20/P21 (#26, #28).
 
 ---
 
@@ -196,18 +195,19 @@
 
 | # | القرار | يحجب |
 |---|--------|------|
-| 1 | حدود الاستحقاق ونطاقات الدخل | P15 · اعتماد المحرك |
-| 2 | سلّم النطاقات (الأوزان محسومة) | اعتماد المحرك |
+| 1 | حدود الاستحقاق ونطاقات الدخل | **P15** · اعتماد المحرك |
+| 2 | سلّم النطاقات (الأوزان محسومة) | **P15** · اعتماد المحرك |
 | 3 | مدة الاعتراض | P17 |
 | 4 | سياسة الانسحاب (30 يوماً مؤقتة) | الاعتماد النهائي |
 | 5 | الاستثناء من مساعدة واحدة | P17 |
-| 6 | فئة خصومات الشركاء (`beneficiaries` مؤقتة) | الاعتماد النهائي · P15 |
-| 7 | الاحتفاظ + الحذف + الدردشة + مستندات الشركاء + دردشة السوق + **السير ومهام التطوع** | P19 / P23 |
-| 8 | الحد الأدنى لإخفاء الإحصاءات | P15 / P17 |
+| 6 | فئة خصومات الشركاء (`beneficiaries` مؤقتة) | الاعتماد النهائي |
+| 7 | الاحتفاظ + الحذف + الدردشة + المستندات + السير + **خطط الأدوات** | P19 / P23 |
+| 8 | الحد الأدنى لإخفاء الإحصاءات | **P15** / P17 |
 | 9 | مراجعة قانونية لنصوص Legal | الإطلاق |
 | 10 | سياسة عرض النقاط وموافقة النشر | P15 / P17 |
 | 11 | سياسة المزوّد المرخّص | P18 · تبرع حقيقي |
-| 12 | إعادة توزيع الحصص المخصصة بعد الانسحاب | إتمام `custom` |
-| 13 | مدة إعادة التحقق الدورية للشركاء (365 يوماً مؤقتة) | الاعتماد النهائي |
+| 12 | إعادة توزيع الحصص المخصصة | إتمام `custom` |
+| 13 | مدة إعادة التحقق الدورية (365 يوماً مؤقتة) | الاعتماد النهائي |
 | 14 | قيم سوق خير التشغيلية | الاعتماد النهائي |
-| 15 | **قيم P13 التشغيلية** (انتهاء/تقديمات/معدلات/سيرة/شبكة/تقييم/تقرير/مراجعة) | الاعتماد النهائي |
+| 15 | قيم P13 التشغيلية | الاعتماد النهائي |
+| 16 | **سقوف مخططات الأدوات (60 بنداً / 120 عنصراً)** | الاعتماد النهائي |
