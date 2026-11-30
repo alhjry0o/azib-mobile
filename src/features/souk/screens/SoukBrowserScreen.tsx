@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import {
   Banner,
   Button,
   Chip,
-  ErrorState, 
+  ErrorState,
   NotConnectedState,
   Screen,
   Search,
@@ -28,7 +28,10 @@ export function SoukBrowserScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const container = useProviderContainer();
-  const browser = useSoukBrowser();
+  // Internal navigation only (e.g. from the preparation guide). External deep
+  // links drop the query string entirely, so q never arrives from outside.
+  const params = useLocalSearchParams<{ q?: string }>();
+  const browser = useSoukBrowser(params.q);
 
   const governorates = useMemo(
     () => childrenOf(null).map((g) => ({ value: g.id, label: t(g.nameKey) })),
@@ -64,7 +67,6 @@ export function SoukBrowserScreen() {
         message={t('marketplace:souk.browser.noPriceNote')}
         testID="souk-no-price-note"
       />
-
       <Button
         fullWidth
         leftIcon="plus"
@@ -88,7 +90,6 @@ export function SoukBrowserScreen() {
         onPress={() => router.push(href(ROUTES.souk.requests))}
         testID="souk-open-requests"
       />
-
       <Search
         testID="souk-search"
         placeholder={t('marketplace:souk.browser.searchPlaceholder')}
@@ -103,7 +104,6 @@ export function SoukBrowserScreen() {
         options={governorates}
         onChange={(value) => browser.setFilters({ ...browser.filters, governorateId: value })}
       />
-
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -126,7 +126,6 @@ export function SoukBrowserScreen() {
           />
         ))}
       </ScrollView>
-
       {hasActiveSoukFilters(browser.filters) ? (
         <Button
           variant="ghost"
@@ -136,7 +135,6 @@ export function SoukBrowserScreen() {
           testID="souk-clear-filters"
         />
       ) : null}
-
       {browser.isLoading ? <Skeleton variant="rect" height={120} /> : null}
       {browser.error ? (
         <ErrorState
@@ -155,7 +153,6 @@ export function SoukBrowserScreen() {
           testID="souk-empty"
         />
       ) : null}
-
       <View style={{ gap: theme.spacing[3] }}>
         {browser.rows.map((item) => (
           <SoukItemCard key={item.id} item={item} />
