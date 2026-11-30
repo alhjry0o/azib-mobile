@@ -16,6 +16,7 @@ let container: ProviderContainer | null = null;
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), navigate: jest.fn() }),
+  useLocalSearchParams: () => ({}),
 }));
 
 jest.mock('@/components/ui/form/Select', () => ({
