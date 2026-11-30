@@ -48,3 +48,5 @@ export {
   exportPlanCsv,
   exportPlanJson,
 } from './services/export-service';
+export type { PdfPlanContent, PdfPlanLine } from './services/pdf-service';
+export { buildPlanHtml, exportPlanPdf, resetPdfFontCache } from './services/pdf-service';
