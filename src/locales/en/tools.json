@@ -95,6 +95,15 @@
     },
     "money": {
       "preview": "In YER: {{amount}}"
+    },
+    "export": {
+      "title": "Export plan",
+      "localNote": "Export is fully local: a file is written on your device, then the share sheet opens. No upload, no network.",
+      "json": "Export JSON",
+      "csv": "Export CSV",
+      "done": "The file was created locally and the share sheet opened where available.",
+      "failed": "The file could not be created or shared. Please try again.",
+      "pdfPending": "PDF export with an embedded Arabic font activates in a later step and is not implemented yet."
     }
   },
   "guide": {
@@ -182,7 +191,17 @@
       "errorTitle": "Could not load lists",
       "errorDescription": "Something went wrong reading your local lists. Please retry.",
       "createFailed": "The action could not be completed. Please try again.",
-      "detailNote": "Custom items, budget links and export activate in the next part."
+      "customLabel": "Custom item",
+      "customRequired": "Enter the custom item name.",
+      "addCustom": "Add custom item",
+      "itemTools": "Item tools",
+      "removeItem": "Remove item",
+      "linkTitle": "Link to a budget line",
+      "linked": "Linked to a budget line",
+      "unlink": "Remove link",
+      "noLines": "No budget lines yet. Create a plan and add items first.",
+      "searchSouk": "Search for it in Souk Khair",
+      "searchOffers": "Search for it in partner offers"
     }
   }
 }
