@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   Badge,
   Button,
@@ -11,12 +12,15 @@ import {
   ListItem,
   RingProgress,
   Text,
+  TextInput,
 } from '@/components/ui';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES, href } from '@/constants/routes';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';
 import { EstimateNotice } from '../../components/EstimateNotice';
 import { ToolsScaffold } from '../../components/ToolsScaffold';
+import { useBudgetPlans } from '../../budget/hooks/use-budget-plans';
+import { planCategoryLabelKey } from '../../budget/state/categories';
 import { useChecklists } from '../hooks/use-checklists';
 import { CHECKLIST_TEMPLATES } from '../templates';
 import { itemStateLabelKey } from '../state/item-state';
@@ -27,7 +31,39 @@ export function GuideHomeScreen() {
   const { t } = useTranslation();
   const format = useHomeFormatters();
   const checklists = useChecklists();
+  const plans = useBudgetPlans();
   const active = checklists.active;
+
+  const [customLabel, setCustomLabel] = useState('');
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+
+  const selectedItem = active?.checklist.items.find((item) => item.id === selectedItemId) ?? null;
+  const lineOptions = plans.rows.flatMap((row) =>
+    row.plan.lines.map((line) => ({
+      id: line.id,
+      label: line.label ?? t(planCategoryLabelKey(line.category)),
+      planName: row.plan.name,
+    })),
+  );
+
+  const addCustom = async (): Promise<void> => {
+    if (!active) return;
+    if (customLabel.trim().length === 0) {
+      setCustomError(t('tools:guide.home.customRequired'));
+      return;
+    }
+    setCustomError(null);
+    const result = await checklists.addCustom(active.checklist.id, customLabel.trim());
+    if (result.ok) setCustomLabel('');
+  };
+
+  const searchSouk = (label: string): void => {
+    router.push(href(`${ROUTES.souk.root}?q=${encodeURIComponent(label)}`));
+  };
+  const searchOffers = (label: string): void => {
+    router.push(href(`${ROUTES.partners.root}?q=${encodeURIComponent(label)}`));
+  };
 
   return (
     <ToolsScaffold
@@ -98,7 +134,7 @@ export function GuideHomeScreen() {
       {active ? (
         <Card variant="crest" style={{ gap: theme.spacing[3] }} testID="guide-active">
           <Text variant="h3">{t(active.checklist.titleKey)}</Text>
-          <View style={[{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4] }]}>
+          <View style={[styles.row, { gap: theme.spacing[4] }]}>
             <RingProgress
               value={active.progress.percent / 100}
               size={88}
@@ -106,46 +142,161 @@ export function GuideHomeScreen() {
               showLabel
               testID="guide-ring"
             />
-            <View style={{ flex: 1, gap: theme.spacing[1] }}>
+            <View style={styles.grow}>
               <Text variant="body" color="secondary">
                 {t('tools:guide.home.itemsCount', {
                   done: format.number(active.progress.done),
                   total: format.number(active.progress.denominator),
                 })}
               </Text>
-              <Text variant="caption" color="tertiary">
-                {t('tools:guide.home.detailNote')}
-              </Text>
             </View>
           </View>
-          {active.checklist.items.map((item) => (
-            <View
-              key={item.id}
-              style={[styles.row, { gap: theme.spacing[2] }]}
-              testID={`guide-item-${item.id}`}
+
+          {active.checklist.items.map((item) => {
+            const label = item.labelKey ? t(item.labelKey) : (item.label ?? '');
+            return (
+              <View key={item.id} style={[styles.row, { gap: theme.spacing[2] }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  onPress={() => setSelectedItemId(item.id)}
+                  style={styles.grow}
+                  testID={`guide-select-${item.id}`}
+                >
+                  <Text variant="body" testID={`guide-item-${item.id}`}>
+                    {label}
+                  </Text>
+                  {item.budgetLineId ? (
+                    <Text variant="caption" color="gold">
+                      {t('tools:guide.home.linked')}
+                    </Text>
+                  ) : null}
+                </Pressable>
+                <Badge
+                  variant={item.state === 'needed' ? 'pending' : 'success'}
+                  size="sm"
+                  label={t(itemStateLabelKey(item.state))}
+                  testID={`guide-item-state-${item.id}`}
+                />
+                <Button
+                  variant="icon"
+                  size="sm"
+                  leftIcon="checkCircle"
+                  accessibilityLabel={t(itemStateLabelKey(item.state))}
+                  loading={checklists.busy}
+                  onPress={() => {
+                    void checklists.cycle(active.checklist.id, item.id);
+                  }}
+                  testID={`guide-cycle-${item.id}`}
+                />
+              </View>
+            );
+          })}
+
+          <TextInput
+            testID="guide-custom-label"
+            label={t('tools:guide.home.customLabel')}
+            value={customLabel}
+            onChangeText={setCustomLabel}
+          />
+          {customError ? (
+            <Text variant="caption" color="accent" testID="guide-custom-error">
+              {customError}
+            </Text>
+          ) : null}
+          <Button
+            fullWidth
+            leftIcon="plus"
+            loading={checklists.busy}
+            label={t('tools:guide.home.addCustom')}
+            onPress={() => {
+              void addCustom();
+            }}
+            testID="guide-add-custom"
+          />
+        </Card>
+      ) : null}
+
+      {active && selectedItem ? (
+        <Card style={{ gap: theme.spacing[3] }} testID="guide-item-tools">
+          <Text variant="h3">{t('tools:guide.home.itemTools')}</Text>
+          <Text variant="body" color="secondary">
+            {selectedItem.labelKey ? t(selectedItem.labelKey) : (selectedItem.label ?? '')}
+          </Text>
+
+          <Button
+            fullWidth
+            variant="secondary"
+            leftIcon="shoppingBag"
+            label={t('tools:guide.home.searchSouk')}
+            onPress={() =>
+              searchSouk(
+                selectedItem.labelKey ? t(selectedItem.labelKey) : (selectedItem.label ?? ''),
+              )
+            }
+            testID="guide-search-souk"
+          />
+          <Button
+            fullWidth
+            variant="secondary"
+            leftIcon="users"
+            label={t('tools:guide.home.searchOffers')}
+            onPress={() =>
+              searchOffers(
+                selectedItem.labelKey ? t(selectedItem.labelKey) : (selectedItem.label ?? ''),
+              )
+            }
+            testID="guide-search-offers"
+          />
+
+          <Text variant="captionStrong" color="secondary">
+            {t('tools:guide.home.linkTitle')}
+          </Text>
+          {lineOptions.length === 0 ? (
+            <Text variant="caption" color="secondary" testID="guide-no-lines">
+              {t('tools:guide.home.noLines')}
+            </Text>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: theme.spacing[2] }}
+              testID="guide-line-options"
             >
-              <Text variant="body" style={styles.grow}>
-                {item.labelKey ? t(item.labelKey) : (item.label ?? '')}
-              </Text>
-              <Badge
-                variant={item.state === 'needed' ? 'pending' : 'success'}
-                size="sm"
-                label={t(itemStateLabelKey(item.state))}
-                testID={`guide-item-state-${item.id}`}
-              />
-              <Button
-                variant="icon"
-                size="sm"
-                leftIcon="checkCircle"
-                accessibilityLabel={t(itemStateLabelKey(item.state))}
-                loading={checklists.busy}
-                onPress={() => {
-                  void checklists.cycle(active.checklist.id, item.id);
-                }}
-                testID={`guide-cycle-${item.id}`}
-              />
-            </View>
-          ))}
+              {lineOptions.map((option) => (
+                <Chip
+                  key={option.id}
+                  label={`${option.planName} · ${option.label}`}
+                  selected={selectedItem.budgetLineId === option.id}
+                  onPress={() => {
+                    void checklists.link(active.checklist.id, selectedItem.id, option.id);
+                  }}
+                  testID={`guide-link-${option.id}`}
+                />
+              ))}
+            </ScrollView>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            label={t('tools:guide.home.unlink')}
+            onPress={() => {
+              void checklists.link(active.checklist.id, selectedItem.id, null);
+            }}
+            testID="guide-unlink"
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon="x"
+            label={t('tools:guide.home.removeItem')}
+            onPress={() => {
+              void checklists.removeItem(active.checklist.id, selectedItem.id).then((result) => {
+                if (result.ok) setSelectedItemId(null);
+              });
+            }}
+            testID="guide-remove-item"
+          />
         </Card>
       ) : null}
 
@@ -153,14 +304,14 @@ export function GuideHomeScreen() {
         variant="ghost"
         fullWidth
         label={t('tools:hub.calculator')}
-        onPress={() => router.replace(ROUTES.tools.calculator as never)}
+        onPress={() => router.replace(href(ROUTES.tools.calculator))}
         testID="guide-open-calculator"
       />
     </ToolsScaffold>
   );
 }
 
-const styles = {
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const },
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
-};
+});
