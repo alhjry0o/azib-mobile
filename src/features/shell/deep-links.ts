@@ -77,11 +77,6 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/legal/weddings-withdrawal',
   '/legal/souk',
   '/learn',
-  // Kept for backward compatibility with an existing allowlist test; these two
-  // paths no longer have routes after P14.2 and resolve to not-found.
-  // Cleanup is deferred to P14.3 once deep-links.test.ts is available.
-  '/calculator',
-  '/guide',
   '/notifications',
   '/search',
 ]);
