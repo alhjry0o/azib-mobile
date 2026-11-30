@@ -2,6 +2,7 @@
 // Templates carry i18n keys only — no prices, no Arabic literals.
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
+import type { BudgetPlanRepository } from '@/repositories/contracts/budget-plan';
 import type {
   Checklist,
   ChecklistItem,
@@ -12,6 +13,11 @@ import { isChecklistItemState, nextItemState } from '../state/item-state';
 
 export interface ChecklistDeps {
   readonly checklists: ChecklistRepository;
+}
+
+/** Additive: linking needs to verify the budget line belongs to the owner. */
+export interface ChecklistLinkDeps extends ChecklistDeps {
+  readonly plans: BudgetPlanRepository;
 }
 
 async function loadOwned(
@@ -89,4 +95,83 @@ export async function deleteChecklist(
   const owned = await loadOwned(deps, checklistId, ownerId);
   if (!owned.ok) return owned;
   return deps.checklists.delete(checklistId);
+}
+
+/** User-authored item. No price is ever attached to a checklist item. */
+export async function addCustomItem(
+  deps: ChecklistDeps,
+  checklistId: string,
+  ownerId: string,
+  label: string,
+): Promise<Result<Checklist>> {
+  const owned = await loadOwned(deps, checklistId, ownerId);
+  if (!owned.ok) return owned;
+  const checklist = owned.value;
+  const trimmed = label.trim();
+  if (trimmed.length === 0 || trimmed.length > 120) {
+    return { ok: false, error: AppError.validation({ code: 'INVALID_ITEM_LABEL' }) };
+  }
+  if (checklist.items.length >= 120) {
+    return { ok: false, error: AppError.conflict({ code: 'ITEM_LIMIT' }) };
+  }
+  const id = `custom-${Date.now()}-${checklist.items.length}`;
+  const item: ChecklistItem = Object.freeze({
+    id,
+    labelKey: null,
+    label: trimmed,
+    state: 'needed' as const,
+    budgetLineId: null,
+  });
+  return deps.checklists.update(checklistId, { items: [...checklist.items, item] });
+}
+
+export async function removeChecklistItem(
+  deps: ChecklistDeps,
+  checklistId: string,
+  ownerId: string,
+  itemId: string,
+): Promise<Result<Checklist>> {
+  const owned = await loadOwned(deps, checklistId, ownerId);
+  if (!owned.ok) return owned;
+  const checklist = owned.value;
+  if (!checklist.items.some((item) => item.id === itemId)) {
+    return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
+  }
+  return deps.checklists.update(checklistId, {
+    items: checklist.items.filter((item) => item.id !== itemId),
+  });
+}
+
+/**
+ * Link an item to a budget line. The line MUST belong to one of the owner's
+ * own plans — never to another user's plan.
+ */
+export async function linkItemToBudgetLine(
+  deps: ChecklistLinkDeps,
+  checklistId: string,
+  ownerId: string,
+  itemId: string,
+  budgetLineId: string | null,
+): Promise<Result<Checklist>> {
+  const owned = await loadOwned(deps, checklistId, ownerId);
+  if (!owned.ok) return owned;
+  const checklist = owned.value;
+  if (!checklist.items.some((item) => item.id === itemId)) {
+    return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
+  }
+  if (budgetLineId !== null) {
+    const plans = await deps.plans.listByOwner(ownerId);
+    if (!plans.ok) return plans;
+    const found = plans.value.some((plan) =>
+      plan.lines.some((line) => line.id === budgetLineId),
+    );
+    if (!found) {
+      return { ok: false, error: AppError.notFound({ code: 'BUDGET_LINE_NOT_FOUND' }) };
+    }
+  }
+  return deps.checklists.update(checklistId, {
+    items: checklist.items.map((item) =>
+      item.id === itemId ? { ...item, budgetLineId } : item,
+    ),
+  });
 }
