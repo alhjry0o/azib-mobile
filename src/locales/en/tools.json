@@ -103,7 +103,19 @@
       "csv": "Export CSV",
       "done": "The file was created locally and the share sheet opened where available.",
       "failed": "The file could not be created or shared. Please try again.",
-      "pdfPending": "PDF export with an embedded Arabic font activates in a later step and is not implemented yet."
+      "pdfButton": "Export PDF",
+      "pdfDone": "The PDF was created locally and the share sheet opened where available.",
+      "pdfFailed": "The PDF could not be created. Check device storage and try again.",
+      "pdfWebUnsupported": "PDF export is not supported on the web. Use the mobile app, or export JSON/CSV here.",
+      "pdfDeviceNote": "Cairo is embedded and the layout is right-to-left. The output has not been verified on an Android device yet.",
+      "pdf": {
+        "estimate": "Every number is a user-entered estimate — not built-in prices and not a binding offer.",
+        "generated": "Generated: {{date}}",
+        "empty": "This plan has no items.",
+        "colLabel": "Item",
+        "colCategory": "Category",
+        "colAmount": "Amount (YER)"
+      }
     }
   },
   "guide": {
