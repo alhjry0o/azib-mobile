@@ -125,7 +125,8 @@ describe('PlanEditorScreen PDF export', () => {
   it('shows the specific web-unsupported message', async () => {
     await setup();
     mockPdf.mockImplementation(async () => ({
-      ok: false as const,
+      ok: false as never,
+      value: undefined as never,
       error: { kind: 'Unknown', meta: { code: 'PDF_WEB_UNSUPPORTED' } } as never,
     }));
     await fireEvent.press(screen.getByTestId('editor-export-pdf'));
@@ -138,7 +139,8 @@ describe('PlanEditorScreen PDF export', () => {
   it('shows a generic PDF failure message for other errors', async () => {
     await setup();
     mockPdf.mockImplementation(async () => ({
-      ok: false as const,
+      ok: false as never,
+      value: undefined as never,
       error: { kind: 'Unknown', meta: { code: 'FONT_EMPTY' } } as never,
     }));
     await fireEvent.press(screen.getByTestId('editor-export-pdf'));
