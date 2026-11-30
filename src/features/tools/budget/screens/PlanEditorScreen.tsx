@@ -24,6 +24,7 @@ import { CategoryBars } from '../../components/CategoryBars';
 import { EstimateNotice } from '../../components/EstimateNotice';
 import { MoneyInput } from '../../components/MoneyInput';
 import { ToolsScaffold } from '../../components/ToolsScaffold';
+import { exportPlanCsv, exportPlanJson } from '../../services/export-service';
 import { useBudgetPlan } from '../hooks/use-budget-plan';
 import { PLAN_CATEGORIES, planCategoryLabelKey } from '../state/categories';
 import { compareScenario } from '../state/scenarios';
@@ -43,6 +44,9 @@ export function PlanEditorScreen() {
   const [amountError, setAmountError] = useState<string | null>(null);
   const [scenarioAmount, setScenarioAmount] = useState<number | null>(null);
   const [scenarioLineId, setScenarioLineId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportDone, setExportDone] = useState<string | null>(null);
 
   const payload = detail.data?.payload ?? null;
   const plan = payload?.plan ?? null;
@@ -73,6 +77,32 @@ export function PlanEditorScreen() {
       setLabel('');
       setAmount(null);
     }
+  };
+
+  const runExport = async (kind: 'json' | 'csv'): Promise<void> => {
+    if (!plan || !totals) return;
+    setExporting(true);
+    setExportError(null);
+    setExportDone(null);
+    const exportPayload = {
+      planId: plan.id,
+      name: plan.name,
+      lines: plan.lines.map((line) => ({
+        label: line.label ?? t(planCategoryLabelKey(line.category)),
+        category: line.category,
+        amount: line.amount,
+      })),
+      savedAmount: totals.saved,
+      total: totals.total,
+      remaining: totals.remaining,
+      targetDate: plan.targetDate,
+      generatedAt: new Date().toISOString(),
+    };
+    const result =
+      kind === 'json' ? await exportPlanJson(exportPayload) : await exportPlanCsv(exportPayload);
+    setExporting(false);
+    if (result.ok) setExportDone(kind);
+    else setExportError(t('tools:budget.export.failed'));
   };
 
   return (
@@ -307,6 +337,48 @@ export function PlanEditorScreen() {
               />
             </Card>
           ) : null}
+
+          <Card style={{ gap: theme.spacing[3] }} testID="editor-export">
+            <Text variant="h3">{t('tools:budget.export.title')}</Text>
+            <Text variant="caption" color="secondary">
+              {t('tools:budget.export.localNote')}
+            </Text>
+            <Button
+              fullWidth
+              variant="secondary"
+              leftIcon="sparkles"
+              loading={exporting}
+              label={t('tools:budget.export.json')}
+              onPress={() => {
+                void runExport('json');
+              }}
+              testID="editor-export-json"
+            />
+            <Button
+              fullWidth
+              variant="secondary"
+              leftIcon="sparkles"
+              loading={exporting}
+              label={t('tools:budget.export.csv')}
+              onPress={() => {
+                void runExport('csv');
+              }}
+              testID="editor-export-csv"
+            />
+            {exportDone ? (
+              <Text variant="caption" color="secondary" testID="editor-export-done">
+                {t('tools:budget.export.done')}
+              </Text>
+            ) : null}
+            {exportError ? (
+              <Text variant="caption" color="accent" testID="editor-export-error">
+                {exportError}
+              </Text>
+            ) : null}
+            <Text variant="caption" color="tertiary">
+              {t('tools:budget.export.pdfPending')}
+            </Text>
+          </Card>
         </>
       ) : null}
     </ToolsScaffold>
