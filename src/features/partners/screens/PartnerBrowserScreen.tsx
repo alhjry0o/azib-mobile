@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -30,7 +30,10 @@ export function PartnerBrowserScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const container = useProviderContainer();
-  const browser = usePartnerBrowser();
+  // Internal navigation only (e.g. from the preparation guide). External deep
+  // links drop the query string entirely, so q never arrives from outside.
+  const params = useLocalSearchParams<{ q?: string }>();
+  const browser = usePartnerBrowser(params.q);
 
   const governorates = useMemo(
     () => childrenOf(null).map((g) => ({ value: g.id, label: t(g.nameKey) })),
@@ -66,7 +69,6 @@ export function PartnerBrowserScreen() {
         message={t('marketplace:browser.crownNote')}
         testID="partners-crown-note"
       />
-
       <Button
         variant="secondary"
         fullWidth
@@ -99,7 +101,6 @@ export function PartnerBrowserScreen() {
         onPress={() => router.push(href(ROUTES.partners.ambassador))}
         testID="partners-open-ambassador"
       />
-
       <Search
         testID="partners-search"
         placeholder={t('marketplace:browser.searchPlaceholder')}
@@ -121,7 +122,6 @@ export function PartnerBrowserScreen() {
         labelFirst
         testID="partners-verified-only"
       />
-
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -144,7 +144,6 @@ export function PartnerBrowserScreen() {
           />
         ))}
       </ScrollView>
-
       {hasActivePartnerFilters(browser.filters) ? (
         <Button
           variant="ghost"
@@ -154,7 +153,6 @@ export function PartnerBrowserScreen() {
           testID="partners-clear-filters"
         />
       ) : null}
-
       {browser.isLoading ? <Skeleton variant="rect" height={120} /> : null}
       {browser.error ? (
         <ErrorState
@@ -172,7 +170,6 @@ export function PartnerBrowserScreen() {
           testID="partners-empty"
         />
       ) : null}
-
       <View style={{ gap: theme.spacing[3] }}>
         {browser.rows.map((row) => (
           <PartnerCard key={row.partner.id} row={row} />
