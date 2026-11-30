@@ -25,6 +25,7 @@ import { EstimateNotice } from '../../components/EstimateNotice';
 import { MoneyInput } from '../../components/MoneyInput';
 import { ToolsScaffold } from '../../components/ToolsScaffold';
 import { exportPlanCsv, exportPlanJson } from '../../services/export-service';
+import { exportPlanPdf } from '../../services/pdf-service';
 import { useBudgetPlan } from '../hooks/use-budget-plan';
 import { PLAN_CATEGORIES, planCategoryLabelKey } from '../state/categories';
 import { compareScenario } from '../state/scenarios';
@@ -103,6 +104,44 @@ export function PlanEditorScreen() {
     setExporting(false);
     if (result.ok) setExportDone(kind);
     else setExportError(t('tools:budget.export.failed'));
+  };
+
+  const runPdfExport = async (): Promise<void> => {
+    if (!plan || !totals) return;
+    setExporting(true);
+    setExportError(null);
+    setExportDone(null);
+    const result = await exportPlanPdf({
+      title: plan.name,
+      estimateNotice: t('tools:budget.export.pdf.estimate'),
+      generatedLabel: t('tools:budget.export.pdf.generated', {
+        date: format.date(new Date().toISOString()),
+      }),
+      emptyLabel: t('tools:budget.export.pdf.empty'),
+      totalText: t('tools:budget.plans.total', { amount: format.number(totals.total) }),
+      savedText: t('tools:budget.plans.saved', { amount: format.number(totals.saved) }),
+      remainingText: t('tools:budget.plans.remaining', {
+        amount: format.number(totals.remaining),
+      }),
+      colLabel: t('tools:budget.export.pdf.colLabel'),
+      colCategory: t('tools:budget.export.pdf.colCategory'),
+      colAmount: t('tools:budget.export.pdf.colAmount'),
+      lines: plan.lines.map((line) => ({
+        label: line.label ?? t(planCategoryLabelKey(line.category)),
+        category: t(planCategoryLabelKey(line.category)),
+        amount: format.number(line.amount),
+      })),
+    });
+    setExporting(false);
+    if (result.ok) {
+      setExportDone('pdf');
+      return;
+    }
+    setExportError(
+      result.error.meta.code === 'PDF_WEB_UNSUPPORTED'
+        ? t('tools:budget.export.pdfWebUnsupported')
+        : t('tools:budget.export.pdfFailed'),
+    );
   };
 
   return (
@@ -365,9 +404,22 @@ export function PlanEditorScreen() {
               }}
               testID="editor-export-csv"
             />
+            <Button
+              fullWidth
+              variant="secondary"
+              leftIcon="sparkles"
+              loading={exporting}
+              label={t('tools:budget.export.pdfButton')}
+              onPress={() => {
+                void runPdfExport();
+              }}
+              testID="editor-export-pdf"
+            />
             {exportDone ? (
               <Text variant="caption" color="secondary" testID="editor-export-done">
-                {t('tools:budget.export.done')}
+                {exportDone === 'pdf'
+                  ? t('tools:budget.export.pdfDone')
+                  : t('tools:budget.export.done')}
               </Text>
             ) : null}
             {exportError ? (
@@ -375,8 +427,12 @@ export function PlanEditorScreen() {
                 {exportError}
               </Text>
             ) : null}
-            <Text variant="caption" color="tertiary">
-              {t('tools:budget.export.pdfPending')}
+            <Text
+              variant="caption"
+              color="tertiary"
+              testID="editor-export-pdf-device-note"
+            >
+              {t('tools:budget.export.pdfDeviceNote')}
             </Text>
           </Card>
         </>
