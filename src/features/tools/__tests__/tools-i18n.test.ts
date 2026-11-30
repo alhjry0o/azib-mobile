@@ -96,7 +96,17 @@ const screenKeys: readonly string[] = [
   'tools:budget.export.csv',
   'tools:budget.export.done',
   'tools:budget.export.failed',
-  'tools:budget.export.pdfPending',
+  'tools:budget.export.pdfButton',
+  'tools:budget.export.pdfDone',
+  'tools:budget.export.pdfFailed',
+  'tools:budget.export.pdfWebUnsupported',
+  'tools:budget.export.pdfDeviceNote',
+  'tools:budget.export.pdf.estimate',
+  'tools:budget.export.pdf.generated',
+  'tools:budget.export.pdf.empty',
+  'tools:budget.export.pdf.colLabel',
+  'tools:budget.export.pdf.colCategory',
+  'tools:budget.export.pdf.colAmount',
   'tools:guide.home.title',
   'tools:guide.home.subtitle',
   'tools:guide.home.start',
@@ -168,6 +178,14 @@ describe('tools i18n coverage (existence, not just format)', () => {
       expect(String(arCursor)).toContain('ريال');// i18n-allow-arabic
       expect(String(enCursor)).toContain('YER');
     }
+  });
+
+  it('states the PDF web limitation and the pending device verification', () => {
+    expect(hasKey(arTools, 'tools:budget.export.pdfWebUnsupported')).toBe(true);
+    expect(hasKey(enTools, 'tools:budget.export.pdfWebUnsupported')).toBe(true);
+    expect(String((enTools.budget.export as Record<string, string>).pdfDeviceNote)).toContain(
+      'Android',
+    );
   });
 
   it('embeds no price-like numeric literal in any template label', () => {
