@@ -34,9 +34,12 @@ export interface PartnerBrowserApi {
   refetch: () => void;
 }
 
-export function usePartnerBrowser(): PartnerBrowserApi {
+export function usePartnerBrowser(initialText?: string): PartnerBrowserApi {
   const container = useProviderContainer();
-  const [filters, setFilters] = useState<PartnerFilters>(DEFAULT_PARTNER_FILTERS);
+  const [filters, setFilters] = useState<PartnerFilters>(() => ({
+    ...DEFAULT_PARTNER_FILTERS,
+    text: initialText ?? '',
+  }));
 
   const query = useQuery({
     queryKey: ['partners', 'browser', container.mode],
@@ -68,9 +71,7 @@ export function usePartnerBrowser(): PartnerBrowserApi {
     if (!payload) return [];
     const index: Record<string, VerificationSnapshot | null> = {};
     for (const row of payload.rows) {
-      index[row.partner.id] = row.verified
-        ? { status: 'verified', validUntil: null }
-        : null;
+      index[row.partner.id] = row.verified ? { status: 'verified', validUntil: null } : null;
     }
     const index_: VerificationIndex = index;
     const allowed = filterPartners(
