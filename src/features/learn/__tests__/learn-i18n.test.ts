@@ -89,6 +89,55 @@ const screenKeys: readonly string[] = [
   'learn:impact.realNotice',
   'learn:impact.backendNoDemo',
   'learn:impact.unavailable.generic',
+  'learn:charter.title',
+  'learn:charter.subtitle',
+  'learn:charter.intro',
+  'learn:charter.clausesTitle',
+  'learn:charter.commit',
+  'learn:charter.committed',
+  'learn:charter.withdraw',
+  'learn:charter.withdrawConfirmTitle',
+  'learn:charter.withdrawConfirmDescription',
+  'learn:charter.withdrawConfirm',
+  'learn:charter.withdrawn',
+  'learn:charter.total',
+  'learn:charter.totalSuppressed',
+  'learn:charter.namesTitle',
+  'learn:charter.namesNote',
+  'learn:charter.namesEmpty',
+  'learn:charter.nameConsent',
+  'learn:charter.nameConsentNote',
+  'learn:charter.noScoring',
+  'learn:charter.actionFailed',
+  'learn:charter.errorTitle',
+  'learn:charter.errorDescription',
+  'learn:charter.notConnected',
+  'learn:charter.notConnectedDescription',
+  'learn:impact.screen.title',
+  'learn:impact.screen.subtitle',
+  'learn:impact.screen.bucketDemo',
+  'learn:impact.screen.bucketReal',
+  'learn:impact.screen.period',
+  'learn:impact.screen.from',
+  'learn:impact.screen.to',
+  'learn:impact.screen.clear',
+  'learn:impact.screen.periodInvalid',
+  'learn:impact.screen.evaluatedAt',
+  'learn:impact.screen.suppressed',
+  'learn:impact.screen.chartTitle',
+  'learn:impact.screen.noData',
+  'learn:impact.screen.financialTitle',
+  'learn:impact.screen.errorTitle',
+  'learn:impact.screen.errorDescription',
+  'learn:impact.screen.notConnected',
+  'learn:impact.screen.notConnectedDescription',
+  'learn:impact.stories.title',
+  'learn:impact.stories.subtitle',
+  'learn:impact.stories.consentNote',
+  'learn:impact.stories.empty',
+  'learn:impact.stories.emptyDescription',
+  'learn:impact.stories.errorTitle',
+  'learn:impact.stories.errorDescription',
 ];
 
 const categoryKeys = LEARN_CATEGORIES.map((c) => learnCategoryLabelKey(c));
@@ -122,5 +171,10 @@ describe('learn i18n coverage (existence, not just format)', () => {
   it('states the demo label and the not-guidance disclaimer in both languages', () => {
     expect(String(arLearn.notice.notGuidance).length).toBeGreaterThan(20);
     expect(String(enLearn.notice.notGuidance)).toContain('not religious or legal guidance');
+  });
+
+  it('states the charter no-scoring rule and the stories consent rule', () => {
+    expect(String(enLearn.charter.noScoring)).toContain('never scores');
+    expect(String(enLearn.impact.stories.consentNote)).toContain('withdrawable');
   });
 });
