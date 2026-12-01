@@ -16,6 +16,21 @@ export interface MetricResult {
 }
 
 /**
+ * Reads the suppression threshold from system_settings.
+ * PENDING_POLICY: falls back to the provisional shared threshold (D-9).
+ */
+export function resolveMinCount(settingsValue: unknown): number {
+  if (typeof settingsValue !== 'object' || settingsValue === null) {
+    return SMALL_NUMBER_THRESHOLD;
+  }
+  const raw = (settingsValue as Record<string, unknown>).statsMinCount;
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1 || raw > 1000) {
+    return SMALL_NUMBER_THRESHOLD;
+  }
+  return raw;
+}
+
+/**
  * `rawCount === null` means the metric has no source: it is reported as
  * unavailable with its reason, never as zero.
  */
