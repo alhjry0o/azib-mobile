@@ -263,3 +263,10 @@ export type {
   CreateChecklistInput,
   UpdateChecklistInput,
 } from './checklist';
+export type {
+  CreateInitiativeCommitmentInput,
+  InitiativeCommitment,
+  InitiativeRepository,
+  UpdateInitiativeCommitmentInput,
+} from './initiative';
+export type { ArticleSave, LearnEngagementRepository } from './learn-engagement';
