@@ -29,8 +29,8 @@ describe('sanitizer never lets HTML through', () => {
     expect(sanitizeMarkdown(arabic)).toBe(arabic);
   });
 
-  it('escapes the five HTML characters', () => {
-    expect(escapeHtml('&<>"')).toBe('&amp;&lt;&gt;&quot;');
+  it('escapes the five HTML characters including the apostrophe', () => {
+    expect(escapeHtml('&<>"\'')).toBe('&amp;&lt;&gt;&quot;&#39;');
   });
 
   it('accepts only http(s) inline URLs', () => {
