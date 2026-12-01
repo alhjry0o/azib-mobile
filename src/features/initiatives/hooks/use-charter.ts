@@ -12,7 +12,7 @@ import {
   setNameDisplayConsent,
   withdrawCommitment,
 } from '../services/charter-service';
-import { CHARTER_CLAUSES, MARRIAGE_FACILITATION_KEY } from '../state/charter';
+import { MARRIAGE_FACILITATION_KEY } from '../state/charter';
 import {
   countActiveCommitments,
   isCommitmentActive,
