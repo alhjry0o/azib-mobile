@@ -25,7 +25,9 @@ jest.mock('../services/video-boundary', () => ({
 
 function Probe() {
   const providerContainer = useProviderContainer();
-  container = providerContainer;
+  useEffect(() => {
+    container = providerContainer;
+  }, [providerContainer]);
   return null;
 }
 
