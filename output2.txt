@@ -1,0 +1,10 @@
+=== 1. index.d.ts ===
+src/features/home/__tests__/SuccessStoriesSection.test.tsx:67:    expect(mockNavigate).toHaveBeenCalledWith('/(features)/learn');
+
+=== 2. class File ===
+src/stores/shell.store.ts:1:// Ephemeral shell UI state: dialog/sheet hosts, demo banner, notifications badge.
+src/stores/shell.store.ts:24:  sheet: ShellSheetOptions | null;
+src/stores/shell.store.ts:42:  sheet: null,
+src/stores/shell.store.ts:45:  openDialog: (options) => set({ dialog: options, sheet: null }),
+src/stores/shell.store.ts:47:  openSheet: (options) => set({ sheet: options, dialog: null }),
+src/stores/shell.store.ts:48:  closeSheet: () => set({ sheet: null }),
