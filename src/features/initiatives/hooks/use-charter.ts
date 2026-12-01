@@ -150,11 +150,9 @@ export function useCharter(): CharterApi {
     void query.refetch();
   }, [query]);
 
-  const allAcknowledged = CHARTER_CLAUSES.every((clause) => acknowledged.includes(clause));
-
   return {
     data: query.data?.ok ? query.data.value : null,
-    acknowledged: allAcknowledged ? acknowledged : acknowledged,
+    acknowledged,
     isLoading: query.isLoading,
     error: query.data && !query.data.ok ? query.data.error : null,
     notConnected: container.mode !== 'demo',
