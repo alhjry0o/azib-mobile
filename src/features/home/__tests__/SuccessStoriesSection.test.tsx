@@ -64,6 +64,6 @@ describe('SuccessStoriesSection', () => {
     });
     const buttons = screen.getAllByRole('button');
     await fireEvent.press(buttons[0]!);
-    expect(mockNavigate).toHaveBeenCalledWith('/(features)/learn');
+    expect(mockNavigate).toHaveBeenCalledWith('/learn');
   });
 });
