@@ -1,0 +1,4 @@
+=== 1. index.d.ts ===
+src/features/partners/lib/external-links.ts:10:export const ALLOWED_EXTERNAL_PREFIXES: readonly string[] = Object.freeze([
+src/features/partners/lib/external-links.ts:21:  return ALLOWED_EXTERNAL_PREFIXES.some((prefix) => trimmed.startsWith(prefix));
+src/features/partners/lib/index.ts:4:  ALLOWED_EXTERNAL_PREFIXES,
