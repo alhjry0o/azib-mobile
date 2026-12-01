@@ -97,12 +97,36 @@
     }
   },
   "charter": {
+    "title": "Marriage facilitation charter",
+    "subtitle": "An optional, withdrawable commitment. No family scoring and no pressure.",
+    "intro": "Read the clauses then acknowledge them explicitly. The commitment is entirely optional and affects no eligibility.",
+    "clausesTitle": "Charter clauses",
     "clauses": {
       "no_excessive_mahr": "No excessive mahr",
       "lighten_requirements": "Lighten requirements and conditions",
       "respect_circumstances": "Respect applicant families' circumstances",
       "affordable_ceremony": "A ceremony within means, without excess"
-    }
+    },
+    "commit": "Commit voluntarily",
+    "committed": "You are committed to the charter",
+    "withdraw": "Withdraw commitment",
+    "withdrawConfirmTitle": "Withdraw commitment",
+    "withdrawConfirmDescription": "Your commitment will be withdrawn and your name-display consent revoked. You may commit again later.",
+    "withdrawConfirm": "Confirm withdrawal",
+    "withdrawn": "Commitment withdrawn.",
+    "total": "Number of committed members",
+    "totalSuppressed": "The count is withheld because the group is small, to protect committed members' privacy.",
+    "namesTitle": "Names with explicit consent",
+    "namesNote": "Names appear only with a separate, active consent. No temporal ordering and no distinction badges.",
+    "namesEmpty": "No names are currently consented for display.",
+    "nameConsent": "I agree to display my name",
+    "nameConsentNote": "Name-display consent is separate from the commitment and can be withdrawn at any time without withdrawing the commitment.",
+    "noScoring": "The charter never scores, ranks or pressures families. Commitment is optional and withdrawable.",
+    "actionFailed": "The action could not be completed. Check the clause acknowledgements and try again.",
+    "errorTitle": "Could not load the charter",
+    "errorDescription": "Something went wrong while fetching charter data. Please retry.",
+    "notConnected": "Charter not connected",
+    "notConnectedDescription": "Backend wiring activates in P18. Demo mode is available now."
   },
   "impact": {
     "demoNotice": "The numbers shown are demo data and do not represent real achievements.",
@@ -132,6 +156,35 @@
     "unavailable": {
       "verifiedDiscountValue": "Unavailable: no verified discount amount is recorded yet, so we show neither a zero nor an estimate.",
       "generic": "Unavailable: no trustworthy source for this metric yet."
+    },
+    "screen": {
+      "title": "AZIB impact",
+      "subtitle": "Metrics with a definition, a source and an evaluation date, with small counts withheld.",
+      "bucketDemo": "Demo",
+      "bucketReal": "Real",
+      "period": "Period filter",
+      "from": "From date",
+      "to": "To date",
+      "clear": "Clear period",
+      "periodInvalid": "The period is invalid. Check both dates and their order.",
+      "evaluatedAt": "Evaluated on: {{date}}",
+      "suppressed": "Withheld (small count)",
+      "chartTitle": "Overview",
+      "noData": "No values are available for this period.",
+      "financialTitle": "Verified financial metrics",
+      "errorTitle": "Could not load metrics",
+      "errorDescription": "Something went wrong while computing metrics. Please retry.",
+      "notConnected": "Impact not connected",
+      "notConnectedDescription": "Backend wiring activates in P18. Demo mode is available now."
+    },
+    "stories": {
+      "title": "Success stories",
+      "subtitle": "Anonymous cases with an active publication consent.",
+      "consentNote": "No case appears without a recorded, active, withdrawable publication consent. No name, amount or identifier is shown.",
+      "empty": "No published stories",
+      "emptyDescription": "Stories appear only when their owner has an active publication consent.",
+      "errorTitle": "Could not load stories",
+      "errorDescription": "Something went wrong while fetching stories. Please retry."
     }
   }
 }
