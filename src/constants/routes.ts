@@ -105,13 +105,15 @@ export const ROUTES = {
     compare: '/tools/compare',
     guide: '/tools/guide',
   },
-  // P15.2: Learn owns /learn; the (features) placeholder was removed.
   learn: {
     root: '/learn',
     saved: '/learn/saved',
     category: (key: string): string => `/learn/category/${key}`,
     article: (slug: string): string => `/learn/article/${slug}`,
   },
+  // P15.3: charter and platform impact. No placeholders existed for these.
+  initiatives: { root: '/initiatives' },
+  impact: { root: '/impact', stories: '/impact/stories' },
   settings: {
     root: '/settings',
     account: '/settings/account',
