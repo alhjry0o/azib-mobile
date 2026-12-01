@@ -1,4 +1,4 @@
-// Single source of truth for all app routes (P05 → P14).
+// Single source of truth for all app routes (P05 → P15).
 // No Arabic strings here. href() casts to expo-router's Href so typed-routes
 // generation (when present) stays satisfied without duplicating path literals.
 import type { Href } from 'expo-router';
@@ -98,14 +98,19 @@ export const ROUTES = {
     register: '/volunteers/register',
     task: (taskId: string): string => `/volunteers/tasks/${taskId}`,
   },
-  // P14.2: Tools owns /tools; the (features) calculator/guide placeholders
-  // were removed (ADR-0029/0061/0074 pattern).
   tools: {
     root: '/tools',
     calculator: '/tools/calculator',
     plan: (planId: string): string => `/tools/calculator/${planId}`,
     compare: '/tools/compare',
     guide: '/tools/guide',
+  },
+  // P15.2: Learn owns /learn; the (features) placeholder was removed.
+  learn: {
+    root: '/learn',
+    saved: '/learn/saved',
+    category: (key: string): string => `/learn/category/${key}`,
+    article: (slug: string): string => `/learn/article/${slug}`,
   },
   settings: {
     root: '/settings',
@@ -134,7 +139,7 @@ export const ROUTES = {
     souk: '/souk',
     jobs: '/jobs',
     volunteers: '/volunteers',
-    learn: '/(features)/learn',
+    learn: '/learn',
     calculator: '/tools/calculator',
     guide: '/tools/guide',
     notifications: '/(features)/notifications',
