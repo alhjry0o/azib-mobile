@@ -1,4 +1,137 @@
 {
   "title": "Learn",
-  "notConnectedYet": "Educational content will be built in P15."
+  "notConnectedYet": "Educational content will be built in P15.",
+  "notice": {
+    "demo": "Demo content",
+    "notGuidance": "This content is fabricated for demonstration only. It is not religious or legal guidance. Real publication is gated on expert review."
+  },
+  "categories": {
+    "marital_responsibility": "Marital responsibility",
+    "budget_management": "Budget management",
+    "disputes": "Disagreements",
+    "rights": "Rights",
+    "financial_planning": "Financial planning",
+    "home_setup": "Home setup",
+    "tips": "Tips"
+  },
+  "list": {
+    "title": "Learn",
+    "subtitle": "Short articles on marital responsibility, budgeting and setting up a home.",
+    "all": "All",
+    "searchPlaceholder": "Search articles",
+    "readingMinutes": "Reading time: {{minutes}} min",
+    "open": "Read article",
+    "empty": "No matching articles",
+    "emptyDescription": "Try another category or clear the search. Content is written and approved by humans.",
+    "errorTitle": "Could not load articles",
+    "errorDescription": "Something went wrong while fetching content. Please retry.",
+    "notConnected": "Learn not connected",
+    "notConnectedDescription": "Backend wiring activates in P18. Demo mode is available now."
+  },
+  "article": {
+    "title": "Article",
+    "approval": "Content approval",
+    "reviewer": "Reviewer: {{name}}",
+    "unknownReviewer": "Unnamed",
+    "reviewedAt": "Reviewed on: {{date}}",
+    "sources": "Sources",
+    "noSources": "No sources recorded for this demo content.",
+    "readingMinutes": "Reading time: {{minutes}} min",
+    "save": "Save article",
+    "unsave": "Remove from saved",
+    "saveNote": "Saving is private to your account and never shared with another user.",
+    "linksNote": "Body links are shown as text with their address. Only the video opens from the app, after confirmation.",
+    "emptyBody": "This article has no body yet.",
+    "notFound": "Article not found",
+    "notFoundDescription": "We could not find this article. It may have been removed or the link is invalid.",
+    "errorTitle": "Could not load the article",
+    "errorDescription": "Something went wrong while fetching the article. Please retry."
+  },
+  "video": {
+    "title": "Related video",
+    "note": "Allowlisted external link only. You will be asked to confirm before leaving the app.",
+    "open": "Open video",
+    "confirmTitle": "Leave the app for the video",
+    "confirmDescription": "The link opens in an external app. No data from your account is sent, and you will leave the app.",
+    "confirm": "Continue",
+    "blocked": "This link is not allowed.",
+    "failed": "Could not open the external link. Please try again."
+  },
+  "saved": {
+    "title": "Saved articles",
+    "subtitle": "Your private list. Nobody else can see it.",
+    "empty": "No saved articles",
+    "emptyDescription": "Save any article from its screen to see it here.",
+    "privateNote": "Saving is local to your account and never shared with anyone.",
+    "errorTitle": "Could not load saved articles",
+    "errorDescription": "Something went wrong while fetching your saved list. Please retry."
+  },
+  "errors": {
+    "articleNotFound": "Article not found.",
+    "noSession": "Sign-in is required for this action.",
+    "invalidSave": "The save data is invalid.",
+    "videoBlocked": "This link is not allowed.",
+    "videoFailed": "Could not open the external link."
+  },
+  "articles": {
+    "budget": {
+      "title": "Shared budget basics",
+      "summary": "How to start a simple, clear household budget.",
+      "body": "Demo content about shared budget basics.",
+      "source": "Demo source: internal illustrative guide.",
+      "markdown": "# Start with essentials\n\nWrite **essentials first**, then extras, and review the numbers monthly.\n\n- Housing and food\n- Transport\n- Emergency reserve\n\n> Every number is an estimate entered by hand, not a binding price.\n\nSee also [the preparation guide](https://example.org/guide)."
+    },
+    "disputes": {
+      "title": "Handling disagreement respectfully",
+      "summary": "Practical steps to lower tension when you differ.",
+      "body": "Demo content about respectful disagreement.",
+      "source": "Demo source: internal awareness material.",
+      "markdown": "# Listen before you reply\n\nPick a calm moment and talk about the *situation*, not the person.\n\n1. Define the problem precisely\n2. Propose one solution\n3. Agree on a later review\n\n> This is demo content, not a religious ruling or legal advice."
+    },
+    "home": {
+      "title": "Home setup priorities",
+      "summary": "Order what you truly need before what is merely nice to have.",
+      "body": "Demo content about home setup priorities.",
+      "source": "Demo source: internal illustrative list.",
+      "markdown": "# Needed before nice-to-have\n\nStart with what cannot be skipped, and postpone what can wait.\n\n- Bed and bedding\n- Basic kitchen tools\n- Cleaning supplies\n\n**Extras** can wait without any embarrassment."
+    }
+  },
+  "charter": {
+    "clauses": {
+      "no_excessive_mahr": "No excessive mahr",
+      "lighten_requirements": "Lighten requirements and conditions",
+      "respect_circumstances": "Respect applicant families' circumstances",
+      "affordable_ceremony": "A ceremony within means, without excess"
+    }
+  },
+  "impact": {
+    "demoNotice": "The numbers shown are demo data and do not represent real achievements.",
+    "realNotice": "The numbers shown are real and verified, and are withheld at small counts to protect privacy.",
+    "backendNoDemo": "Demo numbers are never displayed in backend mode.",
+    "definitions": {
+      "assistanceCompleted": "Number of assistance requests that reached completed or disbursed.",
+      "assistanceInReview": "Number of requests in review, awaiting completion, or with an appeal filed.",
+      "groupWeddings": "Number of group weddings agreed, completed or closed.",
+      "verifiedPartners": "Number of partners with a live verification record.",
+      "activeOffers": "Number of partner offers currently published.",
+      "verifiedDiscountValue": "Verified monetary value of discounts provided.",
+      "activeVolunteers": "Number of registered active volunteers.",
+      "openJobs": "Number of published, unexpired job opportunities.",
+      "inKindHandedOver": "Number of in-kind donations actually handed over."
+    },
+    "sources": {
+      "applications": "Source: assistance requests.",
+      "weddings": "Source: group weddings.",
+      "partnerVerifications": "Source: partner verification records.",
+      "offers": "Source: partner offers.",
+      "volunteers": "Source: volunteers.",
+      "jobs": "Source: job opportunities.",
+      "souk": "Source: Souk Khair.",
+      "none": "Source: no trustworthy source yet."
+    },
+    "unavailable": {
+      "verifiedDiscountValue": "Unavailable: no verified discount amount is recorded yet, so we show neither a zero nor an estimate.",
+      "generic": "Unavailable: no trustworthy source for this metric yet."
+    }
+  }
 }
