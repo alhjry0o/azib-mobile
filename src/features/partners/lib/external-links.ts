@@ -7,12 +7,18 @@ import { cleanYemeniPhone } from './phone';
 export type ExternalKind = 'tel' | 'whatsapp' | 'maps';
 export type MapsPlatform = 'android' | 'ios' | 'web';
 
+// P15.1: two HTTPS video prefixes added ADDITIVELY. The trailing slash is
+// mandatory — without it `youtube.com.evil.com` would pass startsWith.
+// ExternalKind is deliberately NOT extended here, so no exhaustive
+// Record<ExternalKind, …> in the boundary module can break.
 export const ALLOWED_EXTERNAL_PREFIXES: readonly string[] = Object.freeze([
   'tel:',
   'https://wa.me/',
   'geo:',
   'maps:',
   'https://maps.google.com/',
+  'https://www.youtube.com/',
+  'https://youtu.be/',
 ] as const);
 
 export function isAllowedExternalUrl(url: string): boolean {
