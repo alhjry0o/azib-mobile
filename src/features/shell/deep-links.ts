@@ -1,4 +1,4 @@
-// Deep-link allowlist for the azib:// scheme (P05 → P14).
+// Deep-link allowlist for the azib:// scheme (P05 → P15).
 // Query strings and fragments are dropped entirely: no sensitive data in links.
 // Dynamic feature paths are allowed by prefix; the screens themselves enforce
 // auth + ownership (RLS in P18).
@@ -44,6 +44,8 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/tools/calculator',
   '/tools/compare',
   '/tools/guide',
+  '/learn',
+  '/learn/saved',
   '/account',
   '/profile',
   '/profile/edit',
@@ -76,7 +78,6 @@ const ALLOWED: ReadonlySet<string> = new Set([
   '/legal/eligibility',
   '/legal/weddings-withdrawal',
   '/legal/souk',
-  '/learn',
   '/notifications',
   '/search',
 ]);
@@ -90,6 +91,7 @@ const ALLOWED_PREFIXES: readonly string[] = [
   '/jobs/',
   '/volunteers/',
   '/tools/',
+  '/learn/',
 ];
 const GUARDED_PREFIXES: readonly string[] = ['/onboarding', '/staff', '/dev', '/gallery'];
 
