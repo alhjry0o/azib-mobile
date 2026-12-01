@@ -1,5 +1,6 @@
 import type { AppEnv } from '@/config/env';
 import type { SearchProvider } from '@/providers/contracts';
+import { seedArticles } from '../../mocks/seed/learn-content';
 import type {
   AmbassadorRepository,
   ApplicationRepository,
@@ -9,9 +10,11 @@ import type {
   ContentRepository,
   DisbursementRepository,
   DonationRepository,
+  InitiativeRepository,
   JobApplicationRepository,
   JobEngagementRepository,
   JobRepository,
+  LearnEngagementRepository,
   NotificationRepository,
   OfferReportRepository,
   OfferRepository,
@@ -43,9 +46,11 @@ import {
   createMockContentRepository,
   createMockDisbursementRepository,
   createMockDonationRepository,
+  createMockInitiativeRepository,
   createMockJobApplicationRepository,
   createMockJobEngagementRepository,
   createMockJobRepository,
+  createMockLearnEngagementRepository,
   createMockNotificationRepository,
   createMockOfferReportRepository,
   createMockOfferRepository,
@@ -101,6 +106,8 @@ export interface RepositoryContainer {
   readonly volunteerTasks: VolunteerTaskRepository;
   readonly budgetPlans: BudgetPlanRepository;
   readonly checklists: ChecklistRepository;
+  readonly initiatives: InitiativeRepository;
+  readonly learnEngagement: LearnEngagementRepository;
   readonly content: ContentRepository;
   readonly notifications: NotificationRepository;
   readonly search: SearchRepository;
@@ -159,7 +166,11 @@ function buildRepositories(
     volunteerTasks: createMockVolunteerTaskRepository(mockOptions),
     budgetPlans: createMockBudgetPlanRepository(mockOptions),
     checklists: createMockChecklistRepository(mockOptions),
-    content: createMockContentRepository(mockOptions),
+    initiatives: createMockInitiativeRepository(mockOptions),
+    learnEngagement: createMockLearnEngagementRepository(mockOptions),
+    // The content mock takes (options, seed). Passing the seed explicitly is
+    // required — otherwise the Learn screens would always be empty.
+    content: createMockContentRepository(mockOptions, seedArticles),
     notifications: createMockNotificationRepository(mockOptions),
     search: createMockSearchRepository(searchProvider),
     audit: createMockAuditRepository(mockOptions),
