@@ -1,0 +1,22 @@
+=== 1. index.d.ts ===
+42:  getByUserId(userId: string): Promise<Result<Profile | null>>;
+
+=== 2. class File ===
+8:  | 'submitted'
+155:  readonly submittedAt: string;
+168:/** Version stamped on publication consent captured at submit time. */
+180:  readonly submittedAt?: string | null;
+197:/** Status is intentionally absent: it changes only via updateStatus/submit. */
+220:  updateStatus(
+228:   * P08.1 — atomic submit: draft|info_requested → submitted, mints the
+229:   * reference number once (provider-side), stamps submittedAt and captures
+232:  submit(id: string): Promise<Result<Application>>;
+
+=== 3. class File ===
+103:  readonly disabled?: boolean;
+122:  disabled = false,
+140:  const isDisabled = disabled || loading;
+175:      accessibilityState={{ disabled: isDisabled, busy: loading }}
+182:      disabled={isDisabled}
+198:        disabled && !loading && styles.disabledLook,
+239:  disabledLook: {
