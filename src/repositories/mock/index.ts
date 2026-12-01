@@ -39,3 +39,5 @@ export type { MockBudgetPlanOptions } from './budget-plan';
 export { BUDGET_PLAN_STORAGE_KEY, createMockBudgetPlanRepository } from './budget-plan';
 export type { MockChecklistOptions } from './checklist';
 export { CHECKLIST_STORAGE_KEY, createMockChecklistRepository } from './checklist';
+export { createMockInitiativeRepository } from './initiative';
+export { createMockLearnEngagementRepository } from './learn-engagement';
