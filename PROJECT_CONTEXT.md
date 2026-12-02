@@ -214,13 +214,13 @@ azib-mobile/
 │  ├─ jobs/ index · new · saved · applications · [id]/{index,apply,applicants,report}
 │  ├─ volunteers/ index · register · tasks/[taskId]
 │  ├─ tools/ index · compare · guide · calculator/{index,[planId]}
-│  ├─ learn/                     # جديد في P15 — عام إلا المحفوظات
+│  ├─ learn/                     # P15 — عام إلا المحفوظات
 │  │  ├─ _layout · index · saved
 │  │  ├─ category/[key]
 │  │  └─ article/[slug]
-│  ├─ initiatives/               # جديد في P15 — كله RequireAuth
+│  ├─ initiatives/               # P15 — كله RequireAuth
 │  │  ├─ _layout · index
-│  └─ impact/                    # جديد في P15 — عام بإسقاط محجوب
+│  └─ impact/                    # P15 — عام بإسقاط محجوب
 │     ├─ _layout · index · stories
 ├─ src/
 │  ├─ components/{ui,brand,shell}/
@@ -228,7 +228,7 @@ azib-mobile/
 │  │  ├─ shell/ · onboarding/ · auth/ · profile/ · settings/ · legal/
 │  │  ├─ home/ · assistance/ · finance/ · weddings/ · partners/ · souk/
 │  │  ├─ jobs/ · volunteers/ · tools/
-│  │  ├─ learn/                  # جديد في P15
+│  │  ├─ learn/                  # P15
 │  │  │  ├─ state/               # categories · sanitizer · markdown ·
 │  │  │  │                       # reading-time · video-links
 │  │  │  ├─ services/            # article-service · video-boundary
@@ -236,13 +236,13 @@ azib-mobile/
 │  │  │  ├─ components/          # LearnScaffold · ContentNotice · ArticleCard ·
 │  │  │  │                       # MarkdownView · ApprovalCard · VideoLinkCard
 │  │  │  └─ screens/             # ArticleList · ArticleDetail · SavedArticles
-│  │  ├─ initiatives/            # جديد في P15
+│  │  ├─ initiatives/            # P15
 │  │  │  ├─ state/               # charter (4 بنود) · commitment
 │  │  │  ├─ services/            # charter-service
 │  │  │  ├─ hooks/               # use-charter
 │  │  │  ├─ components/          # InitiativeScaffold
 │  │  │  └─ screens/             # CharterScreen
-│  │  ├─ impact/                 # جديد في P15
+│  │  ├─ impact/                 # P15
 │  │  │  ├─ state/               # metrics-registry · aggregation · period ·
 │  │  │  │                       # demo-separation
 │  │  │  ├─ services/            # platform-impact-service · stories-service
@@ -316,6 +316,7 @@ azib-mobile/
 - **اختبار `ImpactScreen` المسمّى «real bucket» لا يبدّل الدلو فعلاً** (#102).
 - **وحدتا `expo-linking`** بانتظار التوحيد (#103)؛ و**`populator`** يعدّ `content` غير مدعوم رغم تمرير البذرة (#104).
 - **PDF لم يُتحقق على جهاز Android** (#94)؛ و**الخطط غير مشفّرة** (#100).
+- **#48/#58 جُدولت لـP15 ولم تُنفَّذ** ⇒ P18 أو رقعة اختيارية (§8 · نمط #92).
 - P18 يستبدل mocks بـSupabase + RLS على كل النطاقات + تخزين دائم.
 
 ---
@@ -386,7 +387,7 @@ azib-mobile/
 | 21 | شاشة Maintenance ثابتة | لا علم عن بُعد | Open | P18+. |
 | 22 | الاتجاه الأصلي يكتمل بعد إعادة الفتح | لا مكتبة restart | Accepted | ملاحظة صادقة. |
 | 23 | فاحص الأزرار regex-based | لا يغطي كل الأنماط | Accepted | ADR-0015. |
-| 24 | الفاحص غير مضمّن في سكربت `lint` | خطوة CI مستقلة فقط | Open | يلزم موافقة على `package.json`. |
+| 24 | الفاحص غير مضمّن في سكربت `lint` | خطوة CI مستقلة فقط | Open | **خيار لا بوابة**؛ يلزم موافقة على `package.json`. |
 | 25 | أنماط اختبار React 19 / RNTL v14 | أخطاء متكررة إن تُجاهلت | Accepted | دروس ملزمة. |
 | 26 | **لم يُجرَ تحقق على الأجهزة (P05–P15)** | حركة/Blur/بصمة/EXIF/رفع/PDF/الخط/RTL/Confetti/الروابط | Open | بقرار المالك؛ P20/P21. |
 | 27 | رابط صورة Avatar غير دائم | يضيع بإعادة التشغيل | Open | P18. |
@@ -399,7 +400,7 @@ azib-mobile/
 | 34 | `SignInPlaceholder.tsx` مُبقى بلا استخدام | كود ميت مؤقت | Open | يُحذف مع اختباره. |
 | 35 | سحب الموافقات الأساسية = حذف الحساب | محجوب بـ#33 | Open | يُحل مع #33. |
 | 36 | لا استعادة جلسة عند الإقلاع | يُعاد الدخول كل مرة | Open | P18. |
-| 37 | **`zod` غير مُعلن في `package.json`** | اعتماد على hoisting | Open | يُعلن بموافقة المالك. |
+| 37 | **`zod` غير مُعلن في `package.json`** | اعتماد على hoisting | Open | **خيار لا بوابة**؛ يُعلن بموافقة المالك. |
 | 38 | مصدر HomeConfig ما زال Mock | لا مزامنة عبر الأجهزة | Open | ADR-0023. |
 | 39 | لا حقول موافقة نشر في العقود | — | **Closed (P08)** | `publicationConsent`. |
 | 40 | AppendOnly بلا انتقال | — | **Closed (P09)** | `advance`. |
@@ -410,7 +411,7 @@ azib-mobile/
 | 45 | Carousel RTL + fallback الكسل | سلوك غير متحقق | Open | أجهزة + P20/P21. |
 | 46 | انحراف صيغة مفاتيح i18n | كسر اختبارين في P07.2 | Accepted | درس مُلزِم. |
 | 47 | `DESIGN_SYSTEM.md` أسطر قديمة | — | **Closed (P07)** | صُحّح. |
-| 48 | فئة الحاجة غير مجموعة في payload | بطاقة الدعم وقصص الأثر بتسمية عامة | Open | P18. |
+| 48 | **فئة الحاجة غير مجموعة في payload** | بطاقة الدعم وقصص الأثر بتسمية عامة | Open | **جُدولت لـP15 ولم تُنفَّذ** ⇒ P18 أو رقعة اختيارية. |
 | 49 | `AuditRepository` بلا فلتر `target` | الخط الزمني client-side | Open | P18. |
 | 50 | انتقالات سير العمل غير ذرّية | فشل جزئي يفصل الحالة عن البيانات | Open | P18. |
 | 51 | بصمة المستند/الصورة وصفية | إعادة التسمية تُفلت | Open | محتوى + HMAC في P18. |
@@ -420,7 +421,7 @@ azib-mobile/
 | 55 | محاكي مراجعة الطلبات بديل مؤقت | لا صلاحيات فعلية | Open | P17. |
 | 56 | `Date.now()` في نافذة الاعتراض | يحتاج `eslint-disable purity` | Accepted | نمط موثّق. |
 | 57 | لا مزوّد دفع مرخّص ولا Webhook | `verified` غير قابل للوصول | Open | P18. |
-| 58 | إحصاءات الرئيسية تقرأ `confirmed` القديمة | لا تتحدّث مع `verified` | Open | P18. |
+| 58 | **إحصاءات الرئيسية تقرأ `confirmed` القديمة** | لا تتحدّث مع `verified` | Open | **جُدولت لـP15 ولم تُنفَّذ** ⇒ P18 أو رقعة اختيارية. |
 | 59 | محاكي Maker/Checker بديل مؤقت | لا فصل مراجعين | Open | P17. |
 | 60 | `Program.kind` غائب في الـseed | كل البرامج `grant` | Open | P18. |
 | 61 | القرض الحسن بلا جهة إحالة | معلومات فقط | Open | يعتمد على #11. |
@@ -454,7 +455,7 @@ azib-mobile/
 | 89 | قيم P13 التشغيلية مؤقتة | انتهاء 30 يوماً · تقديمات 5 · معدلات | Open | موسومة (#15). |
 | 90 | الوظائف/التقديمات/مهام التطوع في الذاكرة | لا RLS | Open | P18. |
 | 91 | مرجع السيرة يُعرض نصياً فقط | لا عرض ملف فعلي | Open | P18. |
-| 92 | **إخفاق جدولة متكرر** | بنود تُجدول في مرحلة لا تمسّ نطاقها | Open | حدث في P13 وP14 ⇒ تحقّق من الجدول قبل الإغلاق. |
+| 92 | **إخفاق جدولة متكرر** | بنود تُجدول في مرحلة لا تمسّ نطاقها | Open | **حدث في P13 وP14 وP15 (#48/#58)** ⇒ تحقّق من الجدول قبل الإغلاق. |
 | 93 | بقايا `/calculator` و`/guide` في قائمة السماح | مسارات بلا وجهات | **Closed (P14)** | حُذفا واستُبدل الحرفيان في الاختبار. |
 | 94 | **PDF لم يُتحقق على جهاز Android** | **معيار HRD P14 §4 مفتوح** | Open | وسم دائم في الواجهة. |
 | 95 | PDF غير مدعوم على الويب | `expo-print` أصلي فقط | **Accepted** | قيد معلن برفض صادق. |
@@ -464,11 +465,11 @@ azib-mobile/
 | 99 | تقييد `invalidateQueries` في `DecisionScreen.test` | إبطال أوسع من اللازم | Open | تحسين اختياري. |
 | 100 | خطط الأدوات وقوائم التجهيز في AsyncStorage بلا تشفير | تقديرات مالية على القرص | Open | P18/P19؛ مرتبط بـ#7. |
 | 101 | `video-boundary` بلا اختبار | سطح روابط غير مغطّى | **Closed (P15)** | غُطّي: سماح/مضيف منتحل/non-HTTPS/فشل Linking. |
-| 102 | **اختبار `ImpactScreen` المسمّى «real bucket» لا يبدّل الدلو** | `SegmentedControl` لا يمنح testID للقطعة ⇒ توكيد ضعيف | Open | **إما testID للقطعة أو إعادة تسمية الاختبار بصدق.** |
+| 102 | **اختبار `ImpactScreen` المسمّى «real bucket» لا يبدّل الدلو** | `SegmentedControl` لا يمنح testID للقطعة ⇒ توكيد ضعيف | Open | **خيار لا بوابة**؛ إما testID للقطعة أو إعادة تسمية الاختبار بصدق. |
 | 103 | **وحدتا `expo-linking`** (الشركاء + التعلّم) | ازدواج سطح حدودي بموافقة المالك | Open | بند توحيد (ADR-0109). |
 | 104 | **`populator` يعدّ `content` غير مدعوم** رغم تمرير البذرة في الحاوية | تقرير بذرة غير دقيق | Open | تصحيح التقرير أو ربط البذر. |
 | 105 | **#17 المراجعة الشرعية/اجتماعية للمحتوى والميثاق** | **تحجب النشر الحقيقي** (لا البناء) | Open | من الوثيقة الهندسية 10.1؛ كان غائباً عن `PRODUCT_POLICIES`. |
-| 106 | **هشاشة توقيت في اختبارات الشاشات القديمة** | reliance على `invalidateQueries` بدل `rerender` | Open | **ظهر في ملفَّي P08** (`DecisionScreen` · `InfoRequestScreen`) ⇒ فحص شامل في P21. |
+| 106 | **هشاشة توقيت في اختبارات الشاشات القديمة** | الاعتماد على `invalidateQueries` بدل `rerender` | Open | **ظهر في ملفَّي P08** (`DecisionScreen` · `InfoRequestScreen`) ⇒ فحص شامل في P21. |
 
 ---
 
@@ -476,12 +477,20 @@ azib-mobile/
 
 **P16 — Notifications & Search: غير محجوبة.** تعتمد على P07–P15 وقد اكتملت، **ولا يوجد لها قرار بشري حاجز** في الوثيقة الهندسية (10.1).
 
+### المطلوب لبدء P16: **إشارة البدء من المالك فقط.** لا بوابة أخرى.
+
+### خيارات لا بوابات (لا تحجب P16، ويُنفَّذ أي منها بقرار منفصل)
+
+| الخيار | النطاق |
+|--------|--------|
+| **#102** | testID لقطعة `SegmentedControl` أو إعادة تسمية الاختبار بصدق |
+| **#37** | إعلان `zod` في `package.json` — **التزام صيانة منفصل** |
+| **#24** | ضم فاحص الأزرار لسكربت `lint` — **التزام صيانة منفصل** |
+| **حزمة رقع الأعراس/السوق** | #65 · #66 · #67 · #71 · #87 · #88 |
+| **حزمة رقع الحساب** | #33 · #34 · #35 |
+| **نظافة الأنواع والاختبارات** | #97 · #98 · #99 · #80 · #106 |
+| **#48 / #58** | فئة الحاجة في payload · توحيد `verified` في إحصاءات الرئيسية |
+
 **نطاق P16 المتوقع:** مركز إشعارات داخل التطبيق بقراءة/تعليم مقروء · **مصدر حقيقي لشارة الـDock وجرس الرئيسية** (يغلق **#20**) · **إشعارات سوق خير** عند الطلب/القبول/التسليم (يغلق **#84**) · **توجيه طلب الاستفادة بمفتاح إعداد** (يغلق **#85**) · بحث موحّد عبر النطاقات بإسقاط عام واحترام الملكية · لا كشف لبيانات مستفيدين في نتائج البحث.
 
-**قبل بدء P16 مطلوب من المالك:**
-1. **إشارة البدء** — لم تبدأ P16.
-2. قرار بشأن **#102** (testID لقطعة `SegmentedControl` أو إعادة تسمية الاختبار).
-3. موافقة على تعديل `package.json` لإعلان `zod` (#37) وضم الفاحص لـ`lint` (#24) — أو تأجيلهما بصدق.
-4. اختيار مصير الرقع المؤجلة: **#65/#66/#67/#71/#87/#88** و**#33/#34/#35**.
-
-**عند بدء P16 سيُطلب بالاسم:** `src/repositories/contracts/notification.ts` · `src/schemas/notification.ts` (إن وُجد) · `src/repositories/mock/__tests__/notification.test.ts` · `src/locales/{ar,en}/common.json` (مفاتيح الشارة) · `src/features/shell/use-notifications-badge.ts` · `src/components/shell/FloatingDock.tsx` · `app/(features)/{notifications,search}.tsx` · `src/providers/mock/search.ts` — **لا أكتب كوداً يعتمد على ملف لم يُرسل.**
+**عند بدء P16 سيُطلب بالاسم:** `src/repositories/contracts/notification.ts` · `src/repositories/mock/__tests__/notification.test.ts` · `src/features/shell/use-notifications-badge.ts` · `src/components/shell/FloatingDock.tsx` · `app/(features)/{notifications,search}.tsx` · `src/providers/mock/search.ts` · `src/locales/{ar,en}/common.json` — **لا أكتب كوداً يعتمد على ملف لم يُرسل.**
