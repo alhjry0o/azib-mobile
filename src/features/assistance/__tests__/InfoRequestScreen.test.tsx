@@ -51,7 +51,7 @@ describe('InfoRequestScreen', () => {
   async function setup() {
     const client = createTestQueryClient();
     client.setQueryData(sessionQueryKey('demo'), { ok: true, value: makeDemoSession() });
-    await render(
+    const view = await render(
       <ShellProviders client={client}>
         <Probe />
         <InfoRequestScreen />
@@ -93,6 +93,12 @@ describe('InfoRequestScreen', () => {
     await act(async () => {
       await client.invalidateQueries({ queryKey: ['assistance'] });
     });
+    await view.rerender(
+      <ShellProviders client={client}>
+        <Probe />
+        <InfoRequestScreen />
+      </ShellProviders>,
+    );
     await waitFor(() => {
       expect(screen.getByTestId('info-request-items')).toBeTruthy();
     });
