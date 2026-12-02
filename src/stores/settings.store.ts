@@ -17,6 +17,20 @@ export interface NotificationPrefs {
   readonly marketplace: boolean;
 }
 
+// ---- P16.1 additions (separate structures; NotificationPrefs stays intact) ----
+export type NotificationChannel = 'inApp' | 'push';
+export interface NotificationChannelPrefs {
+  readonly inApp: boolean;
+  readonly push: boolean;
+}
+export interface QuietHoursPrefs {
+  readonly enabled: boolean;
+  /** "HH:MM" local wall-clock text. No Date, no timezone. */
+  readonly from: string;
+  readonly to: string;
+}
+export const SEARCH_HISTORY_LIMIT = 10;
+
 export interface SettingsState {
   numberSystem: NumberSystem;
   appearance: AppearanceMode;
@@ -30,6 +44,13 @@ export interface SettingsState {
   homeSectionOrder: readonly string[];
   homeSectionVisibility: Readonly<Record<string, boolean>>;
   homeQuickActionVisibility: Readonly<Record<string, boolean>>;
+  /** P16.1 — per-category channel switches. Absent key ⇒ domain defaults. */
+  notificationChannels: Readonly<Record<string, NotificationChannelPrefs>>;
+  /** P16.1 — enablement for categories added after P06 (jobs/volunteers/...). */
+  notificationExtraCategories: Readonly<Record<string, boolean>>;
+  quietHours: QuietHoursPrefs;
+  /** P16.1 — local, capped, clearable. Never exported, never analysed. */
+  searchHistory: readonly string[];
   hydrated: boolean;
   setNumberSystem: (value: NumberSystem) => void;
   setAppearance: (value: AppearanceMode) => void;
@@ -42,6 +63,15 @@ export interface SettingsState {
   setHomeSectionVisible: (id: string, visible: boolean) => void;
   setHomeQuickActionVisible: (id: string, visible: boolean) => void;
   resetHomeSections: () => void;
+  setNotificationChannel: (
+    category: string,
+    channel: NotificationChannel,
+    value: boolean,
+  ) => void;
+  setNotificationExtraCategory: (category: string, value: boolean) => void;
+  setQuietHours: (patch: Partial<QuietHoursPrefs>) => void;
+  pushSearchHistory: (term: string) => void;
+  clearSearchHistory: () => void;
   /** Internal: used by persist middleware only. */
   _setHydrated: (hydrated: boolean) => void;
 }
@@ -53,6 +83,12 @@ const DEFAULT_NOTIFICATIONS: NotificationPrefs = Object.freeze({
   assistance: true,
   weddings: true,
   marketplace: false,
+});
+
+const DEFAULT_QUIET_HOURS: QuietHoursPrefs = Object.freeze({
+  enabled: false,
+  from: '22:00',
+  to: '07:00',
 });
 
 export const useSettingsStore = create<SettingsState>()(
@@ -67,6 +103,10 @@ export const useSettingsStore = create<SettingsState>()(
       homeSectionOrder: [],
       homeSectionVisibility: {},
       homeQuickActionVisibility: {},
+      notificationChannels: {},
+      notificationExtraCategories: {},
+      quietHours: DEFAULT_QUIET_HOURS,
+      searchHistory: [],
       hydrated: false,
       setNumberSystem: (numberSystem) => set({ numberSystem }),
       setAppearance: (appearance) => set({ appearance }),
@@ -92,6 +132,35 @@ export const useSettingsStore = create<SettingsState>()(
           homeSectionVisibility: {},
           homeQuickActionVisibility: {},
         }),
+      setNotificationChannel: (category, channel, value) =>
+        set((state) => {
+          const current = state.notificationChannels[category] ?? { inApp: true, push: false };
+          return {
+            notificationChannels: {
+              ...state.notificationChannels,
+              [category]: { ...current, [channel]: value },
+            },
+          };
+        }),
+      setNotificationExtraCategory: (category, value) =>
+        set((state) => ({
+          notificationExtraCategories: {
+            ...state.notificationExtraCategories,
+            [category]: value,
+          },
+        })),
+      setQuietHours: (patch) =>
+        set((state) => ({ quietHours: { ...state.quietHours, ...patch } })),
+      pushSearchHistory: (term) =>
+        set((state) => {
+          const trimmed = term.trim();
+          if (trimmed.length === 0) return {};
+          const withoutDuplicate = state.searchHistory.filter((entry) => entry !== trimmed);
+          return {
+            searchHistory: [trimmed, ...withoutDuplicate].slice(0, SEARCH_HISTORY_LIMIT),
+          };
+        }),
+      clearSearchHistory: () => set({ searchHistory: [] }),
       _setHydrated: (hydrated) => set({ hydrated }),
     }),
     {
@@ -107,6 +176,10 @@ export const useSettingsStore = create<SettingsState>()(
         homeSectionOrder: state.homeSectionOrder,
         homeSectionVisibility: state.homeSectionVisibility,
         homeQuickActionVisibility: state.homeQuickActionVisibility,
+        notificationChannels: state.notificationChannels,
+        notificationExtraCategories: state.notificationExtraCategories,
+        quietHours: state.quietHours,
+        searchHistory: state.searchHistory,
       }),
       onRehydrateStorage: () => (state) => {
         state?._setHydrated(true);
