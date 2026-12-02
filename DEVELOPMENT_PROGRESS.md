@@ -23,14 +23,14 @@
 | P11 | Partners + Ambassadors | Done | 2026-11-26 | 3 أجزاء · 1396 / 231 · ADR-0051…0060. |
 | P12 | Souk Al Khair | Done | 2026-11-26 | 3 أجزاء · 1503 / 252 · ADR-0061…0073. |
 | P13 | Jobs & Volunteer Network | Done | 2026-11-26 | 3 أجزاء · 1605 / 274 · ADR-0074…0086. |
-| P14 | **Wedding Budget Calculator & Preparation Guide** | **Done** | **2026-11-26** | 3 أجزاء (الأخير بتسليمين) · **291/291 suites · 1709/1709 tests** · lint/typecheck نظيفان · doctor 20/20 · CI أخضر · ADR-0087…0098. **معيار PDF مفتوح (#94).** |
-| P15 | Education + Charter + Impact | **Blocked** | — | **محجوبة بـ#8 و#1/#2** — لا بدء قبل اعتماد بشري. |
-| P16 | Notifications + Search | Not Started | — | مصدر شارة Dock وإشعارات السوق والوظائف. |
+| P14 | Budget Calculator & Preparation Guide | Done | 2026-11-26 | 3 أجزاء · 1709 / 291 · ADR-0087…0098. **#94 مفتوح.** |
+| P15 | **Education, Charter Initiative & Impact Reports** | **Done** | **2026-11-26** | 3 أجزاء · **311/311 suites · 1805/1805 tests** · lint/typecheck نظيفان · CI أخضر · ADR-0099…0111. **النشر الحقيقي معلّق على #17.** |
+| P16 | Notifications + Search | Not Started | — | **غير محجوبة** · تُغلق #20 و#84/#85. |
 | P17 | Staff Console | Not Started | — | طوابير الإشراف + لوحة الشركاء/الوظائف + Maker/Checker. |
 | P18 | Supabase | Not Started | — | RLS لكل النطاقات + تخزين دائم + مزامنة الخطط. |
-| P19 | Security | Not Started | — | يستهلك `THREAT_MODEL.md` (محدَّث بـP14). |
-| P20 | Offline / Perf / A11y | Not Started | — | تحقق الأجهزة المؤجل (P05–P14). |
-| P21 | Testing | Not Started | — | Playwright + pgTAP + ترقية اختبارات المحاكي. |
+| P19 | Security | Not Started | — | يستهلك `THREAT_MODEL.md` (محدَّث بـP15). |
+| P20 | Offline / Perf / A11y | Not Started | — | تحقق الأجهزة المؤجل (P05–P15). |
+| P21 | Testing | Not Started | — | Playwright + pgTAP + **فحص شامل لهشاشة التوقيت (#106)**. |
 | P22 | GitHub Actions | Not Started | — | الفاحص أُضيف في P05؛ Doctor ثُبّت في P12. |
 | P23 | Docs | Not Started | — | يُستكمل README. |
 | P24 | Final Integration | Not Started | — | مسار كامل حقيقي. |
@@ -81,111 +81,100 @@
 ### P13
 - [x] تمديد Job/Volunteer + 3 مستودعات · ناشر خفيف · الراتب غير المتحقق · السيرة الخاصة · شبكة التوفر · المحاكي · 1605 / 274.
 
+### P14
+- [x] مستودعان مثبّتان · محرك الميزانية · الادخار/السيناريوهات/المقارنة · 7 قوالب تجهيز · تصدير JSON/CSV/PDF · 1709 / 291.
+
 ---
 
-## قائمة تحقق P14 (تفصيل)
+## قائمة تحقق P15 (تفصيل)
 
-### P14.1 — النواة النقية (6 suites · +57 اختباراً)
-- [x] **مستودعان جديدان**: `BudgetPlanRepository` · `ChecklistRepository` ⇒ **32** (الحاوية والبراميل إضافة فقط).
-- [x] **مصنع مثبَّت على AsyncStorage** لهذين المستودعين فقط: تحميل كسول · **كتابة قبل الالتزام بالذاكرة** · عزل per-owner عبر `listByOwner` · بدء فارغ عند تلف Payload · إسقاط سجل يفشل تحققه · رفض الكتابة يُ surfaced لا يُبتلع.
-- [x] `schemas/budget-plan.ts` · `schemas/checklist.ts` · `schemas/index.ts` **21 سطراً**.
-- [x] `engine.ts`: `isSafeAmount` · `computeTotals` (`remaining = max(0, total − saved)`, `savedPercent`, `byCategory`, `TOTAL_OVERFLOW`) · `makeCustomLine`.
-- [x] `savings.ts`: `calendarMonthsBetween` (UTC، حد أدنى 1) · `computeSavingsPlan` بـ`Math.ceil` و`reachesGoal`.
-- [x] `scenarios.ts`: `applyScenario` نقية · `compareScenario` بفرق موقّع.
-- [x] `compare.ts`: 2–3 خطط · `spread`/`versusFirst` صحيحة · رفض 1 أو 4.
-- [x] `item-state.ts`: 4 حالات بدورة معلنة · `countsTowardProgress` يستبعد `optional`.
-- [x] `progress.ts`: مقام بلا `optional` · صفر ⇒ 0% · لا يتجاوز 100%.
-- [x] **7 قوالب `.ts`** + `types.ts` + `index.ts` بمفاتيح i18n فقط، مجمّدة، بلا أسعار.
-- [x] اختبارات بجداول: 1,000,000/250,000 · 750,000÷12 · 750,000÷7 ⇒ 107,143 · 1e9÷3 ⇒ 333,333,334 · 999,999,999÷3 · أصفار · overflow · تقدم 63%.
-- [x] اختبارات المستودعين: عقد CRUD + **بقاء بعد إعادة إنشاء المستودع** + عزل مستخدمين + تلف + أخطاء مفروضة.
+### P15.1 — النواة النقية (9 suites · +50 اختباراً)
+- [x] **تمديد `ContentRecord` إضافةً فقط** (تصنيف · متن Markdown بمفتاح · ملخّص · وقت قراءة · رابط فيديو · مراجع · تاريخ مراجعة · مصادر) **مع بقاء العقد ReadOnly** — `content.test.ts` يثبّت `'create' in repo === false`.
+- [x] **بذور المقالات مُمرَّرة صراحةً في الحاوية**: `createMockContentRepository(mockOptions, seedArticles)` ⇒ الشاشات لا تفرغ.
+- [x] **مستودعان جديدان**: `InitiativeRepository` (التزامات + موافقة اسم + سحب) · `LearnEngagementRepository` (حفظ مقالات معزول) ⇒ **34**.
+- [x] `schemas/{initiative,learn-engagement}.ts` + **`schemas/index.ts` 21 ⇒ 23** بإضافة سطرين.
+- [x] **عارض Markdown داخلي نقي**: `sanitizer` (رفض عناصر خطرة + تهريب) · `markdown` (AST: عناوين/فقرات/قوائم/اقتباس + امتدادات غامق/مائل/روابط) · `reading-time` (0 ⇒ 0، تقريب لأعلى).
+- [x] **روابط الفيديو**: `ALLOWED_VIDEO_PREFIXES` بـHTTPS وشرطة نهائية ⇒ رفض المضيف المنتحل. **`ExternalKind` لم يُمسّ.**
+- [x] **سجل تعريفات المقاييس المركزي (9)** بتعريف ومصدر وسبب غياب · `buildMetricResult` (value/suppressed/unavailable).
+- [x] `period` (نطاق شامل الطرفين، رفض الفاسد/المقلوب) · `demo-separation` (`selectBucket` + `canShowBucket`).
+- [x] **الميثاق**: 4 بنود بمفاتيح · `isCommitmentActive` · `hasNameDisplayConsent` (منفصلة) · `countActiveCommitments` (محجوب) · `selectNameDisplayCandidates` (مرتّبة بـ`userId`).
+- [x] **مُهايئ موافقة fail-closed** + `selectPublishableStories` يفوّض `selectPublicSupportCases`.
+- [x] `platform-impact-service` **يفوّض الثلاثة المالية** لـ`computeImpactReport` ولا يستخدم `hasRealData` بوابةً.
+- [x] بذور `learn-content.ts` مستقلة خارج `SeedBundle` (15 مجموعة ثابتة).
+- [x] اختبارات: التعقيم · العارض · وقت القراءة · الفيديو · الميثاق · الإخفاء · الفترة/الفصل · التفويض · المُهايئ · المستودعان.
+- [x] **الإصلاح:** `HEADING_RE` من `{1,3}` إلى `{1,6}` — منطق التثبيت كان موجوداً لكن Regex يمنع الوصول إليه.
 
-### P14.2 — الحاسبة والدليل (6 suites · +17 اختباراً)
-- [x] hooks: `use-budget-plans` · `use-budget-plan` · `use-plan-compare` · `use-checklists`.
-- [x] `plan-service` / `checklist-service`: **الملكية قبل أي كتابة** · حدود آمنة · `ChecklistLinkDeps` لاحقاً.
-- [x] components: `ToolsScaffold` · `EstimateNotice` · `MoneyInput` (معاينة ريال بـtestID) · `CategoryBars` (SVG بتسمية مباشرة).
-- [x] screens: `ToolsHome` · `Plans` · `PlanEditor` · `Compare` · `GuideHome`.
-- [x] **تنبيه التقدير في كل سطح** · حلقة `RingProgress` مُعادة الاستخدام · أعمدة SVG.
-- [x] خطط متعددة (إنشاء/فتح/حذف بتأكيد) · سيناريو غير محفوظ · مقارنة جنباً إلى جنب.
-- [x] دليل حقيقي: قالب ⇒ قائمة ⇒ تبدّل حالة ⇒ تقدم (لا مفاتيح خام).
-- [x] **حذف `app/(features)/{calculator,guide}.tsx`** + `app/tools/` بـ`index.tsx` + المسارات/Allowlist.
-- [x] **ملفا `tools.json` كاملان** + **فحص وجود كل مفتاح** (لا الصيغة فقط).
-- [x] `grep` نص المسارين قبل الدفع ⇒ لا نتائج.
+### P15.2 — التعليم (6 suites · +28 اختباراً)
+- [x] hooks: `use-articles` (قائمة + محفوظة) · `use-article` (تفاصيل + حفظ).
+- [x] components: `LearnScaffold` · `ContentNotice` (وسم مزدوج دائم) · `ArticleCard` · **`MarkdownView` بـ`Text` فقط** (lineHeight ×1.75 · letterSpacing 0 · RTL) · `ApprovalCard` · `VideoLinkCard` (تأكيد قبل المغادرة).
+- [x] screens: `ArticleListScreen` (يخدم `/learn` و`/learn/category/[key]`) · `ArticleDetailScreen` · `SavedArticlesScreen`.
+- [x] **`video-boundary` داخل `learn`** (الخيار ب بموافقة المالك) يعيد استخدام `isAllowedExternalUrl` + `isAllowedVideoUrl`.
+- [x] **حذف `app/(features)/learn.tsx`** + `app/learn/` (5 ملفات) + `ROUTES.learn` + Allowlist (`/learn` باقٍ + `/learn/saved` + بادلة `/learn/`).
+- [x] **ملفا `learn.json` كاملان** + فحص **وجود** كل مفتاح (بذور + مقاييس + بنود + شاشات).
+- [x] **`escapeHtml` يهرّب `'` فعلياً** والاختبار حُدّث معه.
+- [x] **الإصلاحان:** `Probe` يعيّن أثناء الرسم ⇒ `useEffect` (**واستيراد `useEffect` الذي لم يكن موجوداً — اكتشفه المالك**) · وحرفي `/(features)/learn` في `SuccessStoriesSection.test` ⇒ `/learn`.
 
-### P14.3 — التصدير والربط وPDF (5 suites · +30 اختباراً على تسليمين)
-- [x] **تمديد وحدة التصدير بالخيار (ب)** في `features/settings/export-file.ts`: `saveAndShareTextFile` + `shareExistingFile` + helper ويب جديد يقبل `mimeType`؛ **`saveAndShareExport`/`downloadOnWeb` حرفيان**؛ **`Paths.document`** مصحّح.
-- [x] `export-service`: `buildPlanJson` (وسم تقدير + إجماليات) · `buildPlanCsv` (تهريب فواصل/اقتباسات) · `exportBaseName` · تصدير محلي بلا شبكة.
-- [x] عناصر مخصصة + حذف عنصر + **ربط ببند يملكه المستخدم** + إزالة الربط.
-- [x] **`q` داخلي فقط** في `SoukBrowserScreen` و`PartnerBrowserScreen` (+`initialText` اختياري في الـhookين).
-- [x] **`pdf-service`**: وحدة حدودية واحدة لـ`expo-print` · `Asset.fromModule` → `downloadAsync` → `localUri` → `new File(uri).base64()` · `@font-face` data-URI بوزنين · `dir="rtl"` `lang="ar"` · `esc()` لتهريب HTML · ذاكرة خط مرة واحدة + تصفير عند الفشل · `printToFileAsync` ⇒ `shareExistingFile` بـPDF mime/UTI.
-- [x] **حارس الويب قبل أي تحميل خط أو طباعة** ⇒ `PDF_WEB_UNSUPPORTED` بمفتاح مخصص وtestID.
-- [x] زر PDF في المحرر + **وسم «يحتاج تحققاً على جهاز Android» دائم**.
-- [x] **تنظيف Allowlist**: حُذف `/calculator` و`/guide`، واستُبدل الحرفيان في `deep-links.test.ts`، **وأُضيف اختبار يثبت `not-found`**.
-- [x] مفاتيح PDF جديدة في ar/en ومُدرجة في القائمة اليدوية للفحص.
+### P15.3 — الميثاق والأثر والقصص (5 suites · +18 اختباراً)
+- [x] `resolveMinCount` يقرأ `system_settings.statsMinCount` برفض افتراضي إلى الحد المشترك.
+- [x] hooks: `use-charter` (عدد محجوب + أسماء بموافقة + إجراءات) · `use-impact` (فترة + دلو + تفويض) · `use-success-stories`.
+- [x] **`consentFromApplication`** قراءة بنيوية محروسة بـ`typeof` لكل حقل + رفض افتراضي · **`selectRecordedStories`** يربطها بالبوابة القائمة.
+- [x] components: `InitiativeScaffold` · `ImpactScaffold` · `MetricCard` (تعريف/مصدر/تاريخ + حالات) · `MetricBars` (SVG بتسمية مباشرة).
+- [x] screens: `CharterScreen` (إقرار صريح/التزام/سحب/موافقة اسم/عدد/أسماء) · `ImpactScreen` (دلو/فترة/أعمدة/مقاييس/مالية) · `StoriesScreen`.
+- [x] `app/initiatives/` (2) + `app/impact/` (3) + `ROUTES.{initiatives,impact}` + Allowlist **إضافة فقط** (3 مداخل).
+- [x] **تغطية `video-boundary`** دون تعديل الملف ⇒ أُغلق بند P15.2.
+- [x] **الإصلاحات:** تسرّب `completely` في `charter.subtitle` · تكرار `allAcknowledged ? … : …` ⇒ `acknowledged` مباشرة **مع حذف المتغيّر واستيراده غير المستخدم** · **هشاشة توقيت `InfoRequestScreen`** ⇒ `const view = await render` + `await view.rerender`.
 
 ### النتيجة النهائية
-- [x] **291/291 test suites · 1709/1709 tests · lint وtypecheck نظيفان · expo-doctor 20/20 · CI أخضر** (بتقرير المالك 2026-11-26).
-- [x] صفر انحدار في P03–P14.3 السابق (1694 اختباراً).
-- [x] **الإجمالي التراكمي لـP14: +17 suite · +104 اختبارات.**
-- [ ] **معيار PDF في HRD P14 §4 لم يُغلق** — لم يُتحقق على جهاز Android (#94).
-
-### إصلاحات P14
-- [x] **P14.1 (CI):** `CurrencySchema` ⇒ `z.literal('YER')` · `forceErrorKind` ضيّق ⇒ `MockRepositoryOptions['forceErrorKind']` · **`schemas/index.ts` أُسقطت منه 4 وحدات** ⇒ `TS2724` على `ApplicationPayloadSchema`؛ أُعيدت القائمة (19 + 2 = 21).
-- [x] **P14.2 (قبل الرفع):** `format.currency` **غير موجود** ⇒ `format.number` في 5 ملفات/15 موضعاً + إضافة الوحدة إلى 7 مفاتيح · `Icon name="check"` غير متحقق ⇒ `checkCircle`.
-- [x] **P14.2 (CI):** `[]` خارج `useMemo` في `use-plan-compare` (تحذير ESLint حقيقي) · **تسرّب AsyncStorage بين الاختبارات** ⇒ `await AsyncStorage.clear()` أول سطر في 4 ملفات · **هشاشة توقيت في `DecisionScreen.test`** ⇒ `await view.rerender(...)` صريح.
-- [x] **P14.3 (قبل الرفع):** `ok: false as const` لا يطابق نوع الموك ⇒ cast على `ok` نفسه · cast على كائن غير متجانس ⇒ `as unknown as Record<…>` · **استشهادي بملف لم يُرسل** كدليل على الوزنين ⇒ تحقق المالك مباشرة على `index.d.ts`.
-- [x] **P14.3 (CI):** `TS2554` — `mockFromModule` بلا معاملات ويُنادى بـ`id` ⇒ `jest.fn((_id: number) => …)` · `no-useless-constructor` ⇒ جسم `void _uri;`.
-
----
-
-## التزاما الصيانة المنفصلان (P14)
-
-- [x] **الأول:** `npx expo install expo-print` ⇒ `~58.0.9` · `npx expo-doctor` ⇒ 20/20 · **لا تعديل على `app.config.ts`** · دفع `package.json` + `lock` بلا ملف ميزة.
-- [x] **الثاني:** `npx expo install expo-asset` ⇒ `~58.0.21` (إعلان تبعية موجودة transitively — **صدق لا وزن جديد**) · doctor 20/20 · دفع منفصل.
-- [x] **`ci.yml` لم يُمسّ** في أي منهما، ولا `continue-on-error` على أي بوابة.
+- [x] **311/311 test suites · 1805/1805 tests · lint وtypecheck نظيفان · CI أخضر** (بتقرير المالك 2026-11-26).
+- [x] صفر انحدار في P03–P15.2 (1787 اختباراً).
+- [x] **الإجمالي التراكمي لـP15: +20 suite · +96 اختباراً.**
+- [ ] **النشر الحقيقي للمحتوى والميثاق معلّق** على المراجعة الشرعية/اجتماعية (#105 · `PRODUCT_POLICIES #17`).
+- [ ] **اختبار «real bucket» لا يبدّل الدلو فعلاً** (#102) — لم يُدّعَ أنه يثبت الفصل.
 
 ---
 
 ## الدروس المُلزِمة (تراكمية — تُطبَّق في كل مرحلة قادمة)
 
-### الموكات والاختبارات
-- [ ] **موك `jest.fn` يجب أن يقبل نفس معاملات المستدعي** — تعريفه بلا معاملات ثم مناداته بوسيط = `TS2554`.
-- [ ] **constructor فارغ بمعامل غير مستخدم = تحذير lint** ⇒ أعطه جسماً (`void _uri;`) ولا تحذف المعامل إن كان المستدعي يمرّره.
-- [ ] **`as never` يوضع على الحقل المخالف نفسه** (`ok`) لا على حقل آخر.
-- [ ] **cast على كائن غير متجانس يمرّ عبر `unknown`** (`as unknown as Record<…>`).
-- [ ] **الموك المثبَّت على AsyncStorage يفرض `await AsyncStorage.clear()` أول سطر في `beforeEach`**؛ `resetShellStores()` لا يمسح مفاتيح المستودعات.
-- [ ] **كل اختبار شاشة يغيّر متغيّر وحدة يجب أن يستدعي `await view.rerender(...)`** — الاعتماد على `invalidateQueries` عرضي وحساس للحمل.
-- [ ] **إضافة `useLocalSearchParams` إلى شاشة قائمة تستلزم تحديث موك `expo-router` في اختبارها** وإلا انهارت المجموعة كلها.
-- [ ] `await render/fireEvent/unmount` · الساعة المحقونة توافق ساعة التخزين · fixture نصي مميّز · **لا توكيد شكلي**.
+### الاختبارات
+- [ ] **كل اختبار شاشة يغيّر متغيّر وحدة يجب أن يستدعي `await view.rerender(...)` صراحةً.** الاعتماد على `invalidateQueries` عرضي وحساس للحمل: ينجح منفرداً ويفشل في التشغيل الكامل. **ظهر في ملفَّي P08** ⇒ افحص كل اختبارات الشاشات القديمة.
+- [ ] **`testID` على حاوية `SegmentedControl` لا يبدّل القيمة** — الضغط عليها لا يفعل شيئاً. **اسم الاختبار يجب أن يطابق ما يثبته فعلاً.**
+- [ ] **لا تعيين لمتغيّر وحدة أثناء الرسم** — `useEffect` إلزامي، وإلا `react-hooks/globals` **خطأ**.
+- [ ] `await render/fireEvent/unmount` · الساعة توافق التخزين · fixture نصي مميّز · **لا توكيد شكلي**.
+- [ ] موك `jest.fn` بنفس معاملات المستدعي · `as never` على الحقل المخالف نفسه · cast غير المتجانس عبر `unknown`.
+- [ ] `AsyncStorage.clear()` أول سطر إن مسستَ مستودعاً مثبّتاً · `invalidateQueries({queryKey:[feature]})` مقيّد.
 
 ### الأنواع والبراميل
-- [ ] **البراميل تُعدَّل بإضافة سطر + مقارنة صريحة قبل/بعد**؛ **typecheck يكشف المفقود المُستهلك فقط**.
-- [ ] **لا `[]`/`{}` خارج `useMemo` إن كان سيُستخدم كـdep** — ESLint يمسكه.
+- [ ] **حذف استخدام متغيّر يستلزم فحص استيراده** — وإلا تحذير `no-unused-vars` جديد.
+- [ ] **البراميل تُعدَّل بإضافة سطر + مقارنة قبل/بعد**؛ typecheck يكشف المفقود **المُستهلك فقط**.
+- [ ] **توسيع union نوعي قد يكسر `Record` مستنفداً** في وحدة حدودية لم تُرسل ⇒ اطلب الملف أو أجّل التوسيع صراحةً.
 - [ ] اسم مستعار `*Field` عند تصادم نوع/مكوّن · لا استيراد مكرر · مكوّنات الميزة بمسارها النسبي.
-- [ ] `AppError.*` فقط · `const snapshot` بعد الحارس · لا فكّ تغليف مزدوج.
+- [ ] **منطق التثبيت لا يكفي إن كان Regex يمنع الوصول إليه** — وسّع الالتقاط ثم ثبّت.
 
 ### التحقق والصدق
 - [ ] **لا تستشهد بملف لم يُرسل كدليل** — اطلب أمر تحقق.
-- [ ] **تحقّق من واجهة المنسّق قبل الاستخدام:** المتاح `number`/`percent`/`date` فقط؛ الوحدة من نص i18n.
-- [ ] **الأيقونات بمسارها المُثبت:** `checkCircle` نعم، `check` غير متحقق.
-- [ ] **كل رسالة خطأ لها testID ترسمه الشاشة فعلاً** — `errorText` وحده لا يكفي.
-- [ ] **`grep` نص المسار قبل الدفع** · **ملف الترجمة كاملاً** · `locales/*.json` خارج فاحص العربية ⇒ مراجعة بشرية.
-- [ ] **لا تُجدول رقعة في مرحلة لا تمسّ ملفاتها** — تحقّق من الجدول قبل إغلاق كل مرحلة.
+- [ ] **لا تدّعِ وجود استيراد في ملف لم تقرأه** — أضِفه صراحةً أو ابنِ الرقعة على النص المرفق.
+- [ ] **`grep` نص المسار في كل `src/` و`app/`** بما فيها اختبارات **ميزات أخرى**.
+- [ ] **ملف الترجمة كاملاً** + فحص **وجود** كل مفتاح · `locales/*.json` خارج فاحص العربية ⇒ مراجعة بشرية.
+- [ ] **كل رسالة خطأ لها testID ترسمه الشاشة فعلاً** · **لا تُجدول رقعة في مرحلة لا تمسّ ملفاتها**.
 - [ ] **CI أخضر ≠ سلوك صحيح** · **لا تُضعف بوابة CI لتحصل على الأخضر**.
 
 ### الخصوصية والنطاق
-- [ ] الملكية/الآلة قبل الكتابة · تصغير البيانات عند حدود الـhook · التقييم الداخلي لا يُسقَط لأي طرف.
-- [ ] كل مسار بلا `RequireAuth` يُسقط إسقاطاً عاماً · الإجراء الخاص بالمستخدم في مساره لا في المحاكي.
-- [ ] لا أسعار مضمّنة · لا ادعاء مالي · لا شبكة في التصدير المحلي.
+- [ ] الملكية/الآلة/البوابة قبل الكتابة · تصغير البيانات عند حدود الـhook · **لا جلب ملف شخصي إلا لمعرّف بموافقة سارية**.
+- [ ] **لا تفويض مكرّر:** إن وُجدت دالة عاملة فنادِها ولا تُنشئ ثانية.
+- [ ] **فصل demo/real في الاتجاهين** · المقياس غير المتاح بسبب معلن لا صفر · **لا تصنيف للأسر ولا ضغط**.
+- [ ] كل مسار بلا `RequireAuth` يُسقط إسقاطاً عاماً · الإجراء الخاص بالمستخدم في مساره.
 
 ---
 
-## مؤجلات P14 (في PROJECT_CONTEXT §8)
-- [ ] **#94** تحقق PDF على جهاز Android ⇒ **يحجب معيار HRD P14 §4**.
-- [ ] **#96** وسم سقوف 60/120 أو نقلها للإعدادات ⇒ المالك (#16).
-- [ ] **#97** `resetPdfFontCache` خارج البرميل العام · **#98** `href()` في `CompareScreen` · **#99** تقييد الإبطال.
-- [ ] **#100** تشفير الخطط المحلية أو نقلها للخادم ⇒ P18/P19.
-- [ ] **#65/#66/#67/#71/#87/#88** ⇒ حزمة رقع اختيارية غير محجوبة (§9).
-- [ ] **#33/#34/#35** ⇒ حزمة رقع الحساب · **#37/#24** ⇒ التزام صيانة منفصل.
+## مؤجلات P15 (في PROJECT_CONTEXT §8)
+- [ ] **#105 · `PRODUCT_POLICIES #17`** المراجعة الشرعية/اجتماعية ⇒ **تحجب النشر الحقيقي**.
+- [ ] **#102** testID لقطعة `SegmentedControl` أو إعادة تسمية الاختبار بصدق.
+- [ ] **#103** توحيد وحدتَي `expo-linking` · **#104** دقة تقرير `populator` عن `content`.
+- [ ] **#106** فحص شامل لهشاشة التوقيت في اختبارات الشاشات ⇒ P21.
+- [ ] **#20/#84/#85** ⇒ **P16 يُغلقها**.
+- [ ] **#94** تحقق PDF على Android · **#96** وسم السقوف · **#97/#98/#99** نظافة الأنواع · **#100** تشفير الخطط.
+- [ ] **#37** إعلان `zod` · **#24** ضم الفاحص لـ`lint` ⇒ بموافقة على `package.json`.
+- [ ] **#65/#66/#67/#71/#87/#88** و**#33/#34/#35** ⇒ حزم رقع اختيارية.
 - [ ] **#80** ترقية اختبارات `DevSoukScreen` ⇒ P17/P21.
 - [ ] تحقق الأجهزة (PDF/الخط/RTL/رفع/EXIF) ⇒ P20/P21 (#26, #28).
 
@@ -195,19 +184,20 @@
 
 | # | القرار | يحجب |
 |---|--------|------|
-| 1 | حدود الاستحقاق ونطاقات الدخل | **P15** · اعتماد المحرك |
-| 2 | سلّم النطاقات (الأوزان محسومة) | **P15** · اعتماد المحرك |
+| 1 | حدود الاستحقاق ونطاقات الدخل | **P08** · اعتماد المحرك |
+| 2 | سلّم النطاقات (الأوزان محسومة) | **P08** · اعتماد المحرك |
 | 3 | مدة الاعتراض | P17 |
 | 4 | سياسة الانسحاب (30 يوماً مؤقتة) | الاعتماد النهائي |
 | 5 | الاستثناء من مساعدة واحدة | P17 |
 | 6 | فئة خصومات الشركاء (`beneficiaries` مؤقتة) | الاعتماد النهائي |
-| 7 | الاحتفاظ + الحذف + الدردشة + المستندات + السير + **خطط الأدوات** | P19 / P23 |
-| 8 | الحد الأدنى لإخفاء الإحصاءات | **P15** / P17 |
+| 7 | الاحتفاظ + الحذف + الدردشة + المستندات + السير + الخطط + **موافقات النشر** | P19 / P23 |
+| 8 | الحد الأدنى لإخفاء الإحصاءات | P17 (استُخدم مؤقتاً في P15) |
 | 9 | مراجعة قانونية لنصوص Legal | الإطلاق |
-| 10 | سياسة عرض النقاط وموافقة النشر | P15 / P17 |
+| 10 | سياسة عرض النقاط وموافقة النشر | P17 |
 | 11 | سياسة المزوّد المرخّص | P18 · تبرع حقيقي |
 | 12 | إعادة توزيع الحصص المخصصة | إتمام `custom` |
 | 13 | مدة إعادة التحقق الدورية (365 يوماً مؤقتة) | الاعتماد النهائي |
 | 14 | قيم سوق خير التشغيلية | الاعتماد النهائي |
 | 15 | قيم P13 التشغيلية | الاعتماد النهائي |
-| 16 | **سقوف مخططات الأدوات (60 بنداً / 120 عنصراً)** | الاعتماد النهائي |
+| 16 | سقوف مخططات الأدوات (60/120) | الاعتماد النهائي |
+| 17 | **مراجعة شرعية/اجتماعية للمحتوى التوعوي والميثاق** | **النشر الحقيقي للمحتوى والميثاق** |
