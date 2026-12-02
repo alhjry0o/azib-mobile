@@ -1,6 +1,6 @@
 # ARCHITECTURE — عازب | AZIB
 
-> يوثّق البنية التقنية بعد **P14 (Wedding Budget Calculator & Preparation Guide)**.
+> يوثّق البنية التقنية بعد **P15 (Education, Charter Initiative & Impact Reports)**.
 > **عام المستودع:** لا أسرار ولا بيانات شخصية.
 
 ---
@@ -13,21 +13,21 @@
 │  Gate · (onboarding) (auth) (tabs) (features) (staff)    │
 │  (dev) · profile · settings · legal · assistance ·        │
 │  programs · weddings · partners · souk · jobs ·           │
-│  volunteers · tools                                      │
+│  volunteers · tools · learn · initiatives · impact        │
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
 │  src/features/{shell,onboarding,auth,profile,settings,   │
 │    legal,home,assistance,finance,weddings,partners,souk, │
-│    jobs,volunteers,tools,dev}                            │
+│    jobs,volunteers,tools,learn,initiatives,impact,dev}   │
 │  + components/{ui,brand,shell}                           │
 └───────────────────────┬──────────────────────────────────┘
-                        │ hooks  ← الملكية + تصغير البيانات هنا
+                        │ hooks  ← الملكية + البوابة + التصغير
 ┌───────────────────────▼──────────────────────────────────┐
 │  TanStack Query (حالة الخادم) + Zustand (7 stores)        │
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
-│  ProviderContainer: 12 Providers + 32 Repos + Registry   │
-│  ├─ 30 مستودعاً في الذاكرة (crud-factory)                 │
+│  ProviderContainer: 12 Providers + 34 Repos + Registry   │
+│  ├─ 32 مستودعاً في الذاكرة                                │
 │  └─ مستودعان مثبّتان (persisted-factory → AsyncStorage)   │
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
@@ -37,14 +37,15 @@
 │  core (Result/AppError/logger) · config · i18n · theme   │
 │  وحدات حدود SDK: token-vault · image-pipeline ·          │
 │    biometric · export-file · hash · document-pipeline ·  │
-│    partners/external-actions · tools/pdf-service          │
+│    partners/external-actions · tools/pdf-service ·        │
+│    learn/video-boundary (ثانية لـexpo-linking بموافقة)     │
 └──────────────────────────────────────────────────────────┘
 ```
 
 **القاعدة الذهبية:** `app/` لا تستورد `not-connected/*` ولا `adapters/*`؛ كل شيء عبر hooks أو `useProviderContainer()`.
 **قاعدة الاستيراد:** مكوّنات الميزة بمسارها النسبي؛ برميل `components/ui` لنظام التصميم فقط؛ اسم مستعار `*Field` عند تصادم نوع/مكوّن.
-**قاعدة البراميل:** **إضافة سطر + مقارنة صريحة قبل/بعد** — typecheck يكشف المفقود المُستهلك فقط (ADR-0098).
-**قاعدة البيانات:** الملكية والإسقاط وتصغير الحقول الحساسة تجري **عند حدود الـhook** لا في الواجهة.
+**قاعدة البراميل:** **إضافة سطر + مقارنة صريحة قبل/بعد** (ADR-0098).
+**قاعدة البيانات:** الملكية والبوابة والإسقاط وتصغير الحقول تجري **عند حدود الـhook** لا في الواجهة.
 
 ---
 
@@ -53,7 +54,7 @@
 ```
 app/
 ├─ _layout · index(Gate) · +not-found · maintenance
-├─ (onboarding)/ · (auth)/ 6 · (tabs)/ 5 · (features)/ 3 · (staff)/
+├─ (onboarding)/ · (auth)/ 6 · (tabs)/ 5 · (features)/ 2 · (staff)/
 ├─ (dev)/ index · integrations · auth · assistance · finance · partners · souk · jobs · gallery
 ├─ profile/ index · edit
 ├─ settings/ 13 شاشة
@@ -66,9 +67,15 @@ app/
 ├─ souk/ index · new · mine · requests · inbox · coordination/* · handover/* · [id]/*
 ├─ jobs/ index · new · saved · applications · [id]/{index,apply,applicants,report}
 ├─ volunteers/ index · register · tasks/[taskId]
-└─ tools/                        # P14 — كله RequireAuth (ADR-0090)
-   ├─ _layout · index · compare · guide
-   └─ calculator/ index · [planId]
+├─ tools/ index · compare · guide · calculator/{index,[planId]}
+├─ learn/                        # P15 — عام إلا المحفوظات
+│  ├─ _layout · index · saved
+│  ├─ category/[key]
+│  └─ article/[slug]
+├─ initiatives/                  # P15 — كله RequireAuth
+│  ├─ _layout · index
+└─ impact/                       # P15 — عام بإسقاط محجوب
+   ├─ _layout · index · stories
 ```
 
 **مصدر الحقيقة:** `src/constants/routes.ts`.
@@ -92,7 +99,11 @@ app/
 | `jobs/[id]/applicants` | `RequireAuth` + **ملكية الناشر في `queryFn`** |
 | `jobs` (المتصفح) · `jobs/[id]` | **عام بإسقاط عام** |
 | `volunteers/**` | `RequireAuth` + `assertAssignee` |
-| **`tools/**` (index · calculator · calculator/[planId] · compare · guide)** | **`RequireAuth` كلها** + **الملكية في الخدمة والـhook** — لا سطح عام |
+| `tools/**` | `RequireAuth` + الملكية في الخدمة والـhook |
+| **`learn` (القائمة) · `learn/category/[key]` · `learn/article/[slug]`** | **عام** — محتوى توعوي موسوم، بلا PII |
+| **`learn/saved`** | **`RequireAuth`** + عزل per-owner |
+| **`initiatives/**` (index)** | **`RequireAuth`** + ملكية الالتزام في الخدمة |
+| **`impact/**` (index · stories)** | **عام** بإسقاط مجهول/محجوب · **backend لا يعرض demo** |
 
 > الحارس واجهة فقط؛ الحماية الفعلية RLS في P18 (قاعدة 19).
 
@@ -106,7 +117,6 @@ app/
 
 ## 4) طبقة الرئيسية (P07)
 `HomeConfigSource` قابل للتبديل · استعلام لكل قسم · `SectionShell`/`Boundary`/`Lazy`/`Stagger(≤8)` · 8 أقسام · بوابة موافقة fail-closed · تعقيم · إخفاء الأعداد والمبالغ · فصل Demo/Real.
-**قيد:** قسم العروض يقرأ `discountPercent` فقط (#71).
 
 ---
 
@@ -116,17 +126,17 @@ app/
 ---
 
 ## 6) طبقة التمويل (P09)
-الفصل الرباعي · آلتا التبرع/الصرف · Maker≠Checker · حد تراكمي · إيصال مشتق · Idempotency حتمية · تقرير أثر real+verified · محاكي `(dev)/finance`.
+الفصل الرباعي · آلتا التبرع/الصرف · Maker≠Checker · إيصال مشتق · Idempotency · **`computeImpactReport` (real+verified)** · محاكي `(dev)/finance`.
 
 ---
 
 ## 7) طبقة الأعراس الجماعية (P10)
-`engine` (cost-sharing/largest-remainder/withdrawal/discovery) · `state` (group-machine · roles · poll-rules · approvals) · `chat` · 4 مستودعات · `subscribe` محلي · ميزانية بنسخ + إجماع · اتفاق Append-only · عد تنازلي + Confetti.
+`engine` · `state` (group-machine · roles · poll-rules · approvals) · `chat` · 4 مستودعات · `subscribe` محلي · ميزانية بنسخ + إجماع · اتفاق Append-only · عد تنازلي + Confetti.
 
 ---
 
 ## 8) طبقة الشركاء والسفراء (P11)
-`state` (partner-machine · offer-machine · verification · expiry · permissions) · `lib` (phone/external-links/categories/stats/filters) · 4 مستودعات · الشارة من سجل التحقق · روابط خارجية بقائمة سماح · محاكي `(dev)/partners`.
+`state` (partner-machine · offer-machine · verification · expiry · permissions) · `lib` (phone/external-links/categories/stats/filters) · 4 مستودعات · الشارة من السجل · روابط خارجية بقائمة سماح · محاكي `(dev)/partners`.
 
 ---
 
@@ -136,7 +146,7 @@ app/
 ---
 
 ## 10) طبقة الوظائف (P13)
-`state` (job-machine 6/9 · application-machine 6/10 · permissions · expiry · limits · filters · public-view · error-keys) · مستودعا `jobApplications`/`jobEngagement` · ناشر خفيف موسوم · السيرة `hasCv` فقط · `jobRequireReview` مشتق · محاكي `(dev)/jobs`.
+`state` (job-machine 6/9 · application-machine 6/10 · permissions · expiry · limits · filters · public-view · error-keys) · مستودعا التقديمات والحفظ/البلاغات · ناشر خفيف موسوم · السيرة `hasCv` فقط · `jobRequireReview` مشتق · محاكي `(dev)/jobs`.
 
 ---
 
@@ -146,131 +156,181 @@ app/
 ---
 
 ## 12) طبقة أدوات التخطيط (P14)
-
-### 12.1 البنية
-```
-budget/state/     categories (10) · engine · savings · scenarios · compare
-budget/services/  plan-service (الملكية قبل الكتابة)
-budget/hooks/     use-budget-plans · use-budget-plan · use-plan-compare
-budget/screens/   Plans · PlanEditor · Compare
-guide/state/      item-state (4 حالات) · progress
-guide/templates/  types + 7 قوالب .ts + index (مفاتيح i18n فقط)
-guide/services/   checklist-service (+ChecklistLinkDeps)
-guide/hooks/      use-checklists
-guide/screens/    GuideHome
-services/         export-service (JSON/CSV) · pdf-service (حدود expo-print)
-components/       ToolsScaffold · EstimateNotice · MoneyInput · CategoryBars
-screens/          ToolsHome
-```
-
-### 12.2 المحرك النقي (بلا React ولا IO ولا ساعة)
-| الدالة | الضمان |
-|--------|--------|
-| `isSafeAmount` | `Number.isSafeInteger` && ≥ 0 |
-| `computeTotals` | `remaining = max(0, total − saved)` · `savedPercent` صحيح · `byCategory` · `TOTAL_OVERFLOW` |
-| `calendarMonthsBetween` | فرق أشهر UTC بحد أدنى **1** · `null` عند تاريخ فاسد |
-| `computeSavingsPlan` | **`Math.ceil`** ⇒ `monthly × months ≥ remaining` · `reachesGoal` |
-| `applyScenario` | **نقية** لا تُعدّل الأصل · ترفض بنداً مجهولاً أو مبلغاً غير آمن |
-| `comparePlans` | 2–3 فقط · `spread`/`versusFirst` صحيحة |
-| `computeProgress` | المقام بلا `optional` · صفر ⇒ 0% · ≤ 100% |
-
-### 12.3 المستودعان المثبّتان (ADR-0089)
-`createPersistedMockRepository` ⇒ تحميل كسول · تحقق كل سجل · **كتابة قبل الالتزام بالذاكرة** · `listByOwner` للعزل · مفتاح قابل للتجاوز في الاختبارات.
-**المفاتيح:** `azib.budget-plans.v1` · `azib.checklists.v1`.
-
-### 12.4 التصدير (ADR-0095)
-`export-service` يبني JSON/CSV ⇒ **`saveAndShareTextFile`** من وحدة P06 الممدّدة.
-`pdf-service` يبني HTML ⇒ **`printToFileAsync`** ⇒ **`shareExistingFile`**.
-**المجلد `Paths.document`. لا شبكة ولا رفع.**
-
-### 12.5 سلسلة الخط (ADR-0091)
-`Asset.fromModule(Cairo_600SemiBold | Cairo_700Bold)` → `downloadAsync()` → `localUri` → `new File(uri).base64()` → `@font-face` data-URI بوزنين.
-**ذاكرة مرة واحدة + تصفير عند الفشل.** وHTML بـ`dir="rtl"` `lang="ar"` و`esc()` لكل نص مستخدم.
-
-### 12.6 حارس الويب (ADR-0096)
-`Platform.OS === 'web'` ⇒ `PDF_WEB_UNSUPPORTED` **قبل** أي تحميل خط أو طباعة. الشاشة تعرض مفتاحاً مخصصاً بـtestID وتقترح JSON/CSV.
+`budget/state` (categories · engine · savings · scenarios · compare) · `guide/state` (item-state · progress) + 7 قوالب `.ts` · مستودعان **مثبّتان** · `export-service` (JSON/CSV) · **`pdf-service`** (حدود `expo-print` + ذاكرة خط + حارس ويب).
 
 ---
 
-## 13) AppMode
+## 13) طبقة التوعية (P15)
+
+### 13.1 البنية
+```
+state/       categories (7) · sanitizer · markdown (AST) · reading-time · video-links
+services/    article-service (قراءة + حفظ) · video-boundary (حدود expo-linking الثانية)
+hooks/       use-articles (قائمة + محفوظة) · use-article (تفاصيل + حفظ)
+components/  LearnScaffold · ContentNotice · ArticleCard · MarkdownView ·
+             ApprovalCard · VideoLinkCard
+screens/     ArticleListScreen (يخدم /learn و/category/[key]) ·
+             ArticleDetailScreen · SavedArticlesScreen
+```
+
+### 13.2 العارض (ADR-0100)
+`sanitizeMarkdown` ⇒ `parseMarkdown` ⇒ **AST** (heading/paragraph/list/quote) ⇒ `parseInline` (bold/italic/link) ⇒ **`Text` فقط**.
+`lineHeight = fontSize × 1.75` · `letterSpacing: 0` · `textAlign` من `isRTL`. **لا WebView ولا HTML مُخرَج.**
+
+### 13.3 الفيديو (ADR-0101/0109)
+`ALLOWED_VIDEO_PREFIXES` = `https://www.youtube.com/` و`https://youtu.be/` (**شرطة نهائية إلزامية**).
+`video-boundary` يتحقق من `isAllowedVideoUrl` **و** `isAllowedExternalUrl` ثم `Linking.openURL`. **حوار تأكيد قبل المغادرة.**
+
+### 13.4 الاعتماد والوسم
+`ApprovalCard` يعرض `reviewerName`/`reviewedAt`/`sourceKeys`. و`ContentNotice` دائم: **«محتوى تجريبي» + «ليس معلومة شرعية أو قانونية»**.
+**النشر الحقيقي معلّق على `PRODUCT_POLICIES #17`.**
+
+---
+
+## 14) طبقة المبادرات (P15)
+
+### 14.1 البنية
+```
+state/       charter (4 بنود بمفاتيح) · commitment (نشاط/موافقة اسم/عدد/أسماء)
+services/    charter-service (commit · withdraw · setNameDisplayConsent)
+hooks/       use-charter
+components/  InitiativeScaffold
+screens/     CharterScreen
+```
+
+### 14.2 الضوابط
+| الضابط | الموضع |
+|--------|--------|
+| الإقرار بكل البنود شرط | `commitToCharter` ⇒ `CLAUSES_NOT_ACKNOWLEDGED` |
+| الالتزام idempotent وهو نشط | `commitToCharter` |
+| السحب يُلغي موافقة الاسم | `withdrawCommitment` |
+| موافقة الاسم منفصلة وقابلة للسحب | `setNameDisplayConsent` (ترفض بعد السحب) |
+| **العدد محجوب دون الحد** | `countActiveCommitments` ⇒ `suppressSmallNumber` |
+| الأسماء بلا ترتيب زمني ولا شارات | `selectNameDisplayCandidates` (مرتّبة بـ`userId`) |
+| لا جلب ملف شخصي إلا بموافقة سارية | `use-charter` queryFn |
+| لا تصنيف ولا ضغط | نص صريح + غياب أي درجة في الكود |
+
+---
+
+## 15) طبقة الأثر (P15)
+
+### 15.1 البنية
+```
+state/       metrics-registry (9 · الملف المركزي) · aggregation (الإخفاء + resolveMinCount) ·
+             period · demo-separation
+services/    platform-impact-service (يفوّض computeImpactReport) ·
+             stories-service (مُهايئ + تفويض البوابة)
+hooks/       use-impact · use-success-stories
+components/  ImpactScaffold · MetricCard · MetricBars
+screens/     ImpactScreen · StoriesScreen
+```
+
+### 15.2 المقاييس (سجل مركزي — ADR-0111)
+| المفتاح | المصدر | ملاحظة |
+|---------|--------|--------|
+| `assistanceCompleted` | الطلبات | `completed` + `disbursed` |
+| `assistanceInReview` | الطلبات | `in_review` (+ `reviewing` alias) + `info_requested` + `appealed` |
+| `groupWeddings` | الأعراس | `agreed`/`completed`/`closed` |
+| `verifiedPartners` | سجلات التحقق | **من السجل الساري** |
+| `activeOffers` | العروض | `active` |
+| `verifiedDiscountValue` | **لا مصدر** | **`unavailable` بسبب معلن** |
+| `activeVolunteers` | المتطوعون | `active` |
+| `openJobs` | الوظائف | `open` |
+| `inKindHandedOver` | سوق خير | `handed_over` (+ `claimed`) |
+
+**كل نتيجة تحمل:** `definitionKey` · `sourceKey` · `evaluatedAt` · `availability` · `count`.
+
+### 15.3 الفصل والتفويض
+`selectBucket` لا يخلط الأصلين · `canShowBucket` ⇒ **backend = real فقط** · الـhook يفرضه · الخدمة تُعيد `shown:false` · Scaffold يعرض NotConnected قبل الأطفال.
+**الثلاثة المالية مُفوَّضة لـ`computeImpactReport`**، و`hasRealData` **ليس بوابةً**.
+
+### 15.4 القصص (ADR-0108)
+`consentFromApplication` قراءة بنيوية بـ`typeof` لكل حقل + **رفض افتراضي** ⇒ `toPublicationConsent` ⇒ `selectPublishableStories` ⇒ **`selectPublicSupportCases` القائمة**.
+الإسقاط: `id` · `categoryKey` · `governorateKey` · `dataOrigin` فقط.
+
+---
+
+## 16) AppMode
 
 | الوضع | Adapters | Registry |
 |-------|----------|----------|
-| `demo` | 12 mock (الدفع = Demo Payment) + **32 mock repos** (منها 2 مثبّتان) | `mock` → `connected` |
-| `backend` (env كامل) | 12 NotConnected + 32 mock repos مؤقتاً | `configured` → `error` |
+| `demo` | 12 mock + **34 mock repos** (منها 2 مثبّتان) | `mock` → `connected` |
+| `backend` (env كامل) | 12 NotConnected + 34 mock repos مؤقتاً | `configured` → `error` |
 | `backend` (env ناقص) | نفسه | `disabled` → `error` |
 
+**الأثر في backend:** لا أرقام demo إطلاقاً (ثلاث طبقات منع).
+
 ---
 
-## 14) Provider Contracts (12)
+## 17) Provider Contracts (12)
 Auth (15) · Database · Storage · Notification · Payment (ADR-0005) · Email/Sms · Analytics · Maps/Search · Ai (ADR-0006) · Content.
-**لا مزوّد 13** — البث اللحظي في المستودعات، والروابط الخارجية والطباعة في وحدات حدودية.
+**لا مزوّد 13** — البث في المستودعات، والروابط والطباعة في وحدات حدودية.
 
 ---
 
-## 15) Repository Contracts (32)
-4 أنماط أصلية ⇒ 16، **+ 4 (P10)**، **+ 4 (P11)**، **+ 3 (P12)**، **+ 3 (P13)**، **+ 2 (P14)** ⇒ 32.
-**توسيعات:** Application · Donation/Disbursement · Wedding · Partner/Offer · Souk · Job/Volunteer.
+## 18) Repository Contracts (34)
+4 أنماط أصلية ⇒ 16، **+ 4 (P10)**، **+ 4 (P11)**، **+ 3 (P12)**، **+ 3 (P13)**، **+ 2 (P14)**، **+ 2 (P15)** ⇒ 34.
+**توسيعات:** Application · Donation/Disbursement · Wedding · Partner/Offer · Souk · Job/Volunteer · **Content (إضافةً مع بقاء ReadOnly)**.
 **ترخية واحدة موثّقة:** `Job.partnerId` اختياري/`null` (ADR-0076).
-**مصنعان:** `crud-factory` (ذاكرة) و**`persisted-factory` (AsyncStorage — للخطط والقوائم فقط)**.
-**قيود:** AppendOnly دلالة محفوظة · ReadOnly يمنع إنشاء محتوى · Audit بلا فلتر target · 30 مستودعاً في الذاكرة حتى P18.
+**مصنعان:** `crud-factory` (ذاكرة) و`persisted-factory` (AsyncStorage — للخطط والقوائم فقط).
+**قيود:** Content/Audit ReadOnly أو AppendOnly · `populateDemoSeed` لا يغطي P10–P15 (استثناءان: `jobs` كامل، و`content` يُبذر في الحاوية).
 
 ---
 
-## 16) Error Handling
+## 19) Error Handling
 `Result<T, AppError>` في كل المستودعات والمزوّدات.
-**قاعدة:** لا كائن خطأ مُصنّع؛ `AppError.*` دائماً؛ ولا `ok:true/value:null` عند غياب مورد مطلوب.
-أكواد P14: `INVALID_SAVED_AMOUNT` · `INVALID_LINE_AMOUNT` · `TOTAL_OVERFLOW` · `INVALID_LINE_LABEL` · `INVALID_REMAINING` · `INVALID_TARGET_DATE` · `UNKNOWN_LINE` · `COMPARE_SIZE` · `INVALID_COMPARE_AMOUNT` · `PLAN_NOT_FOUND` · `NOT_PLAN_OWNER` · `INVALID_NAME` · `INVALID_AMOUNT` · `INVALID_CATEGORY` · `LINE_NOT_FOUND` · `LINE_LIMIT` · `INVALID_DATE` · `CHECKLIST_NOT_FOUND` · `NOT_CHECKLIST_OWNER` · `TEMPLATE_NOT_FOUND` · `ITEM_NOT_FOUND` · `INVALID_ITEM_STATE` · `INVALID_ITEM_LABEL` · `ITEM_LIMIT` · `BUDGET_LINE_NOT_FOUND` · `INVALID_EXPORT_AMOUNT` · `EMPTY_FILE_NAME` · `EMPTY_URI` · `FONT_URI_MISSING` · `FONT_EMPTY` · `PDF_NO_URI` · **`PDF_WEB_UNSUPPORTED`**.
+**قاعدة:** لا كائن خطأ مُصنّع؛ `AppError.*` دائماً؛ ولا `ok:true/value:null` عند غياب مورد.
+أكواد P15: `ARTICLE_NOT_FOUND` · `NO_SESSION` · `INVALID_SAVE` · `VIDEO_URL_BLOCKED` · `COMMITMENT_NOT_FOUND` · `NOT_COMMITMENT_OWNER` · `CLAUSES_NOT_ACKNOWLEDGED` · `UNKNOWN_CLAUSE` · `COMMITMENT_WITHDRAWN` · `INCOMPLETE_PERIOD` · `INVALID_PERIOD` · `INVERTED_PERIOD`.
 **قيد:** `DevJobsScreen` يُسطّح كل فشل إلى `noPermission` (#88).
 
 ---
 
-## 17) i18n و RTL
-15 namespace · `ar` افتراضية · اللغة محفوظة.
-نصوص P14 في `tools:*`.
-**الوحدة (ريال/YER) من نص i18n** — `format.currency` غير موجود في `useHomeFormatters`؛ المتاح `number`/`percent`/`date`.
-**دروس ملزمة:** فحص **وجود** كل مفتاح في ar/en (لا الصيغة فقط) · **ملف الترجمة كاملاً** · `locales/*.json` خارج فاحص العربية ⇒ مراجعة بشرية · لا ساعة في render · `rerender` في الاختبارات.
+## 20) i18n و RTL
+15 namespace · `ar` افتراضية · اللغة محفوظة. **لا namespace جديد في P15** (ADR-0110).
+نصوص P15 في `learn:*` (التوعية + `charter.*` + `impact.*`).
+**الوحدة (ريال/YER) من نص i18n** — `useHomeFormatters` يوفّر `number`/`percent`/`date` فقط.
+**دروس ملزمة:** فحص **وجود** كل مفتاح · **ملف الترجمة كاملاً** · `locales/*.json` خارج فاحص العربية ⇒ مراجعة بشرية · لا ساعة في render · `rerender` في الاختبارات.
 
 ---
 
-## 18) الوحدات الحدودية لـSDK (ADR-0022)
-token-vault · image-pipeline · biometric · **export-file (ممدّدة)** · hash · document-pipeline · partners/external-actions · **tools/pdf-service**.
-**P14 أضاف وحدتين فقط**: تمديد `export-file` إضافةً، و`pdf-service` جديدة. لا استدعاء `expo-print`/`expo-asset` خارج `pdf-service`.
+## 21) الوحدات الحدودية لـSDK (ADR-0022)
+token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash · document-pipeline · partners/external-actions · tools/pdf-service · **learn/video-boundary**.
+**استثناء مصرّح به:** وحدتان لـ`expo-linking` بموافقة المالك (ADR-0109) — بند توحيد #103.
 
 ---
 
-## 19) Seed
+## 22) Seed
 `mocks/seed/*` خارج `src/`: محتوى مُختلق، `dataOrigin='demo'`، لا PII.
-مستقلة: `assistance.ts` · `wedding-planning.ts` · `partner-marketplace.ts` · `souk-marketplace.ts` · `job-network.ts`.
-**قوالب الأدوات ليست seed** — محتوى مفاتيح في `src/features/tools/guide/templates/*.ts`.
-**`populateDemoSeed` لم يُربط بمستودعات P10–P14** (#14).
+مستقلة خارج الحزمة (15 مجموعة ثابتة): `assistance` · `wedding-planning` · `partner-marketplace` · `souk-marketplace` · `job-network` · **`learn-content`**.
+**بذور المقالات تُمرَّر في الحاوية** لأن الموك يقبل `(options, seed)`.
+**قوالب الأدوات ليست seed** — مفاتيح في `src/features/tools/guide/templates/*.ts`.
 
 ---
 
-## 20) أدوات المطور والفحوص
+## 23) أدوات المطور والفحوص
 `(dev)/index` · `integrations` · `auth` · `assistance` · `finance` · `partners` · `souk` · `jobs` · بوابة إنتاج على كل `(dev)/*`.
 `check-hardcoded-arabic.mjs` · `check-dead-buttons.mjs`.
-**قيود الفحوص:** لا تكشف زراً معطّلاً منطقياً، ولا testID غير مرسوم، ولا تصادم أسماء، ولا **براميل أُسقطت منها وحدات غير مستهلكة**، ولا تسرّباً لغوياً في JSON.
+**قيود الفحوص:** لا تكشف زراً معطّلاً منطقياً، ولا testID غير مرسوم، ولا تصادم أسماء، ولا براميل أُسقطت منها وحدات غير مستهلكة، ولا **توكيداً ضعيفاً على حاوية لا تُبدّل قيمة** (#102).
 **`expo-doctor` مثبّت** (ADR-0073).
-**فحص يدوي إلزامي قبل الدفع:** `grep` نص أي مسار منقول في `src/` و`app/`.
+**فحص يدوي إلزامي قبل الدفع:** `grep` نص أي مسار منقول في **كل** `src/` و`app/` بما فيها اختبارات ميزات أخرى.
 
 ---
 
-## 21) Testing
-- **Jest + jest-expo + RNTL v14** — **291 suites · 1709 tests** عند إغلاق P14 (بتقرير المالك).
-- اصطلاحات: `__tests__` · `await render/fireEvent/unmount` · **`rerender` بعد متغيّر وحدة** · **`await AsyncStorage.clear()` أول سطر** لكل اختبار يلمس مستودعاً مثبّتاً · موكات بمعاملات المستدعي نفسها · `invalidateQueries({queryKey:[feature]})` · الساعة توافق التخزين · **لا توكيد شكلي**.
-- **غير مغطى بـJest:** الحركة الفعلية، Blur، الخطوط، EXIF، رفع الوسائط/السير، Carousel RTL، Confetti، tel:/wa.me/الخرائط، عرض الصور، **توليد PDF حقيقي والخط المضمّن** ⇒ P20/P21.
-- **تغطية شكلية معلنة:** `DevSoukScreen` ⇒ تُرقّى في P17/P21 (#80).
+## 24) Testing
+- **Jest + jest-expo + RNTL v14** — **311 suites · 1805 tests** عند إغلاق P15 (بتقرير المالك).
+- اصطلاحات: `__tests__` · `await render/fireEvent/unmount` · **`rerender` بعد متغيّر وحدة (إلزامي)** · **لا تعيين لمتغيّر وحدة أثناء الرسم** · `AsyncStorage.clear()` أول سطر للمستودع المثبّت · موكات بمعاملات المستدعي · الساعة توافق التخزين · **لا توكيد شكلي**.
+- **غير مغطى بـJest:** الحركة، Blur، الخطوط، EXIF، رفع الوسائط/السير، Carousel RTL، Confetti، الروابط على جهاز، عرض الصور، **توليد PDF حقيقي والخط المضمّن** ⇒ P20/P21.
+- **بنود مفتوحة:** `DevSoukScreen` شكلية (#80) · اختبار «real bucket» لا يبدّل الدلو (#102) · **هشاشة توقيت في اختبارات الشاشات القديمة** (#106).
 
 ---
 
-## 22) CI
+## 25) CI
 `npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (يشمل العربية) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
 **لا `continue-on-error` على أي بوابة جودة.**
 
 ---
 
-## 23) الحالات الحرجة التي يجب عدم كسرها
+## 26) الحالات الحرجة التي يجب عدم كسرها
 
 1. `PaymentProvider` بلا charge/capture/refund/createIntent/createPaymentMethod.
 2. `AiProvider` بلا decide/approve/reject/block.
@@ -278,8 +338,8 @@ token-vault · image-pipeline · biometric · **export-file (ممدّدة)** · 
 4. لا `service_role` ولا أسرار في العميل.
 5. `backend` لا ينكسر عند غياب env.
 6. `@/` aliases عبر resolver-typescript.
-7. لا زر بلا وظيفة — ولا زر معطّل منطقياً بسبب مدخلات غائبة.
-8. قائمة سماح الروابط لا تُوسَّع إلا بتحديث + اختبار.
+7. لا زر بلا وظيفة — ولا زر معطّل منطقياً.
+8. قائمة سماح الروابط لا تُوسَّع إلا بـADR + اختبار.
 9. حارس Staff deny-by-default.
 10. `(dev)` محجوب في الإنتاج.
 11. اللغة محفوظة وتُطبَّق عند الإقلاع.
@@ -288,9 +348,9 @@ token-vault · image-pipeline · biometric · **export-file (ممدّدة)** · 
 14. إعادة مصادقة قبل تغيير كلمة المرور وقبل جدولة الحذف.
 15. فشل معالجة الصورة/المستند/السيرة ⇒ لا رفع.
 16. كل capability معلَنة توجد كدالة في Mock وNotConnected.
-17. واجهات Expo داخل وحداتها الحدودية.
+17. واجهات Expo داخل وحداتها الحدودية (استثناء `expo-linking` مصرّح ومُسجّل).
 18. لا نشر بلا موافقة سارية.
-19. بطاقة الدعم بلا اسم/مبلغ/معرّف.
+19. بطاقة الدعم وقصص الأثر بلا اسم/مبلغ/معرّف.
 20. حجب العدد يحجب المبلغ معه — والبوابة على العدد.
 21. دلو Real لا يُعرض في الرئيسية قبل P18.
 22. لا استعلام واحد كبير للرئيسية.
@@ -304,11 +364,11 @@ token-vault · image-pipeline · biometric · **export-file (ممدّدة)** · 
 30. محاكيات `(dev)` demo فقط ولا تُغني عن مسار المستخدم.
 31. العميل لا يكتب `verified` (تبرع).
 32. لا إيصال قبل `verified`.
-33. Maker ≠ Checker + إثبات + حد تراكمي + تأكيد المستفيد.
+33. Maker ≠ Checker + إثبات + حد تراكمي.
 34. بيانات Demo لا تدخل تقرير الأثر.
 35. لا تأكيد دفع مُختَرع.
 36. دلالة AppendOnly محفوظة.
-37. مجموع حصص التكاليف = الإجمالي دائماً، وبأعداد صحيحة.
+37. مجموع حصص التكاليف = الإجمالي دائماً وبأعداد صحيحة.
 38. لا اعتماد ميزانية بلا إجماع.
 39. الخدمة تسلك مسار الآلة المعلن ولا تقفز حالتين.
 40. كل مسار بلا `RequireAuth` يُسقط إسقاطاً عاماً.
@@ -316,12 +376,12 @@ token-vault · image-pipeline · biometric · **export-file (ممدّدة)** · 
 42. قواعد الدردشة مفروضة في الخدمة.
 43. شارة التوثيق من سجل تحقق ساري فقط.
 44. الروابط الخارجية بقائمة سماح وتأكيد.
-45. السفير بلا قدرة على المستندات/المستفيدين.
-46. مشاهدات تجميعية بلا هويات.
+45. السفير والمتطوع بلا قدرة على المستندات/المستفيدين.
+46. مشاهدات وأعداد تجميعية محجوبة.
 47. الآلة قبل الكتابة؛ ولا خطأ مُصنّع ولا نجاح كاذب.
 48. مكوّنات الميزة بمسارها النسبي.
 49. لا `price`/`amountPaid`/`currency` في سوق خير.
-50. لا رقم تواصل ولا عنوان دقيق في وصف عنصر عام.
+50. لا رقم تواصل ولا عنوان دقيق في وصف عام.
 51. كشف الاتصال يستلزم القبول + موافقتين + طرفية.
 52. رمز التسليم لطرف واحد ويُصغَّر عند حدود الـhook.
 53. التقييم خاص بالفريق؛ وهوية المبلّغ محجوبة.
@@ -329,12 +389,18 @@ token-vault · image-pipeline · biometric · **export-file (ممدّدة)** · 
 55. السيرة `hasCv` فقط في القوائم.
 56. قائمة المتقدمين للناشر المعني فقط.
 57. لا شارة لناشر وظيفة؛ والراتب موسوم في كل سطح.
-58. `VolunteerDeps` بلا طلبات مالية/مستندات/تقديمات؛ والتقييم لا يصل للمتطوع.
+58. `VolunteerDeps` بلا طلبات مالية/مستندات/تقديمات.
 59. العلم التشغيلي مشتق في الخدمة؛ و`expired` بفاعل system.
 60. لا تصادم اسم بين نوع ومكوّن في برميل ميزة.
-61. **خطط الأدوات وقوائم التجهيز خاصة بمالكها؛ الملكية قبل أي كتابة أو قراءة تفصيلية.**
-62. **المصنع المثبَّت يكتب دائماً قبل الالتزام بالذاكرة؛ ولا يبتلع رفض التخزين.**
-63. **لا أسعار مضمّنة في القوالب؛ وتنبيه التقدير دائم في كل سطح.**
-64. **التصدير محلي فقط؛ وكل نص مستخدم يدخل HTML يُهرَّب.**
-65. **PDF أصلي فقط ⇒ حارس ويب يرفض قبل أي تحميل خط أو طباعة.**
-66. **البراميل تُعدَّل بإضافة سطر + مقارنة قبل/بعد؛ ولا تُعاد كتابتها من الذاكرة.**
+61. خطط الأدوات خاصة بمالكها؛ الملكية قبل أي كتابة.
+62. المصنع المثبَّت يكتب قبل الالتزام بالذاكرة.
+63. لا أسعار مضمّنة في القوالب؛ وتنبيه التقدير دائم.
+64. التصدير محلي فقط؛ وكل نص مستخدم يدخل HTML يُهرَّب.
+65. PDF أصلي فقط ⇒ حارس ويب يرفض قبل أي عمل.
+66. ربط عنصر التجهيز ببند يتحقق من ملكية البند.
+67. **`ContentRepository` يبقى ReadOnly؛ والبذور تُمرَّر صراحةً في الحاوية.**
+68. **عارض المحتوى لا يُخرج HTML ولا يستخدم WebView؛ الرسم `Text` فقط.**
+69. **روابط الفيديو بـHTTPS وبادلة تنتهي بشرطة، وتأكيد قبل المغادرة؛ و`ExternalKind` لا يُمسّ.**
+70. **عدد الملتزمين محجوب دون الحد؛ والأسماء بموافقة منفصلة سارية بلا ترتيب ولا شارات.**
+71. **موافقة النشر تُقرأ محروسة وترفض افتراضياً؛ والسحب يُسقط القصة فوراً.**
+72. **backend لا يعرض أي رقم demo؛ والمقياس بلا مصدر `unavailable` بسبب معلن لا صفر.**
