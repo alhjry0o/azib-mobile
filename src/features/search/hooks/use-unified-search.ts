@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { AppError } from '@/core/errors';
@@ -58,19 +58,9 @@ export function useUnifiedSearch(): UnifiedSearchApi {
       searchAll(deps, debounced, filters, t),
   });
 
-  // Stale-request guard: only the newest request id may publish results.
-  const requestRef = useRef(0);
-  const [activeId, setActiveId] = useState(0);
-  useEffect(() => {
-    requestRef.current += 1;
-    setActiveId(requestRef.current);
-  }, [debounced, filters]);
-
-  const isCurrent = query.dataUpdatedAt === 0 || activeId === requestRef.current;
-  const hits = useMemo(() => {
-    if (!isCurrent) return [];
-    return query.data?.ok ? query.data.value : [];
-  }, [isCurrent, query.data]);
+  // TanStack Query keys results by `debounced`, so stale responses never
+  // publish into the current view. No manual ref guard is needed.
+  const hits = useMemo(() => (query.data?.ok ? query.data.value : []), [query.data]);
 
   const suggestions = useMemo(() => suggestFrom(hits), [hits]);
 
