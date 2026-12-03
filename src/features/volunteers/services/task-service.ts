@@ -2,6 +2,7 @@
 // verification documents or job applications — the capability is ABSENT (D-9).
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
+import { publishDomainEvent } from '@/core/events';
 import type { AuditRepository } from '@/repositories/contracts/audit';
 import type { VolunteerRepository } from '@/repositories/contracts/volunteer';
 import type {
@@ -130,6 +131,15 @@ export async function assignTask(
     actorId,
     action: 'volunteer.task.assigned',
     target: `volunteer-task:${created.value.id}`,
+  });
+  // P16.3 — additive only: announce the assignment. A failed publish never
+  // breaks the assignment itself.
+  publishDomainEvent({
+    type: 'volunteer.task_assigned',
+    userId: volunteerId,
+    entityId: created.value.id,
+    occurredAt: new Date().toISOString(),
+    params: { kind },
   });
   return ok(created.value);
 }
