@@ -30,6 +30,145 @@
     "items_one": "One item",
     "items_other": "{{count}} items"
   },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "All your alerts grouped by day. No name, amount or contact number appears here.",
+    "empty": "No notifications",
+    "emptyDescription": "Alerts about requests, offers, weddings and tasks will appear here as they happen.",
+    "errorTitle": "Could not load notifications",
+    "errorDescription": "Something went wrong while fetching your notifications. Please retry.",
+    "notConnected": "Notifications not connected",
+    "notConnectedDescription": "Backend wiring activates in P18. Demo mode is available now.",
+    "unread": "Unread",
+    "unreadCount": "Unread: {{count}}",
+    "open": "Open destination",
+    "markRead": "Mark as read",
+    "delete": "Delete notification",
+    "deleteConfirmTitle": "Delete notification",
+    "deleteConfirmDescription": "This notification will be removed from your list. This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "quietHours": "Quiet hours",
+    "groups": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "earlier": "Earlier"
+    },
+    "priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "categories": {
+      "assistance": "Assistance",
+      "weddings": "Group weddings",
+      "marketplace": "Market & offers",
+      "jobs": "Jobs",
+      "volunteers": "Volunteering",
+      "learn": "Learn",
+      "system": "Platform announcements"
+    },
+    "types": {
+      "applicationStatus": {
+        "title": "Application status updated",
+        "body": "Your assistance request changed status. Open it to see the details."
+      },
+      "infoRequested": {
+        "title": "More information requested",
+        "body": "We need clarifications to complete the review. This is not a rejection."
+      },
+      "approved": {
+        "title": "Application approved",
+        "body": "A human reviewer approved your request. Open the decision."
+      },
+      "rejected": {
+        "title": "Application not approved",
+        "body": "A human reviewer issued a decision with reasons. You may appeal within the window."
+      },
+      "offerPublished": {
+        "title": "New partner offer",
+        "body": "A new offer was published in the partners directory."
+      },
+      "offerExpired": {
+        "title": "Offer expired",
+        "body": "One of the published offers has expired."
+      },
+      "weddingInvitation": {
+        "title": "Group wedding invitation",
+        "body": "You were invited to join a wedding group."
+      },
+      "pollOpened": {
+        "title": "New poll in your group",
+        "body": "A new poll is open. You can vote until it closes."
+      },
+      "dateChanged": {
+        "title": "Wedding date changed",
+        "body": "The group wedding date changed. Review the new date."
+      },
+      "budgetUpdated": {
+        "title": "Wedding budget updated",
+        "body": "A new budget version was issued and needs your approval."
+      },
+      "taskAssigned": {
+        "title": "New volunteer task",
+        "body": "A volunteer task was assigned to you in your region."
+      },
+      "announcement": {
+        "title": "Platform announcement",
+        "body": "An official announcement arrived. Open Learn to read it."
+      },
+      "soukRequestReceived": {
+        "title": "Request on your donation",
+        "body": "Someone requested one of your donated items."
+      },
+      "soukRequestAccepted": {
+        "title": "Your request was accepted",
+        "body": "Your benefit request was accepted. You can start coordinating now."
+      },
+      "soukRequestRejected": {
+        "title": "Your request was not accepted",
+        "body": "The benefit request on this item was not accepted."
+      },
+      "soukHandoverCompleted": {
+        "title": "Donation handed over",
+        "body": "Both parties confirmed the handover."
+      }
+    },
+    "preferences": {
+      "title": "Notification preferences",
+      "subtitle": "Control categories, channels and quiet hours. Settings stay on your device.",
+      "master": "Enable notifications",
+      "channels": "Categories and channels",
+      "inApp": "In app",
+      "push": "Remote push",
+      "pushStatus": "Remote push status",
+      "pushNotConnected": "Not connected",
+      "pushRequirements": "Remote push is not enabled: it needs FCM/APNs setup and a native app build. Expo Go also does not support it on Android since SDK 53. In-app notifications work now.",
+      "quietEnabled": "Enable quiet hours",
+      "quietFrom": "From (HH:MM)",
+      "quietTo": "To (HH:MM)",
+      "quietInvalid": "Invalid time format. Use HH:MM such as 22:00.",
+      "quietNote": "During quiet hours only the external alert is muted; the in-app notification remains. Urgent priority bypasses the mute.",
+      "requestPermission": "Request device notification permission",
+      "permissionUnavailable": "Permission could not be requested on this device or platform."
+    },
+    "errors": {
+      "notOwner": "This notification is not yours.",
+      "notFound": "Notification not found.",
+      "noSession": "Sign-in is required to view notifications."
+    }
+  },
+  "search": {
+    "types": {
+      "partners": "Partners",
+      "offers": "Offers",
+      "jobs": "Jobs",
+      "wedding-groups": "Wedding groups",
+      "services": "Services",
+      "articles": "Articles",
+      "initiatives": "Initiatives"
+    }
+  },
   "shell": {
     "offline": "No internet connection. Some features may not work.",
     "notConnected": {
@@ -161,7 +300,7 @@
         "description": "Effective tier: {{tier}}. Controls shadows, glow and parallax.",
         "auto": "Auto",
         "high": "High",
-        "mid": "Mid",
+        "mid": "Medium",
         "low": "Low"
       },
       "language": {
