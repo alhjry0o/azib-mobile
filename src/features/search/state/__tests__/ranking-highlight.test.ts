@@ -27,7 +27,7 @@ describe('ranking', () => {
   ];
 
   it('orders exact > prefix > contains > subtitle and drops misses', () => {
-    const hits = rankDocuments(rows, 'النور'); // i18n-allow-arabic
+    const hits = rankDocuments(rows, 'نور'); // i18n-allow-arabic
     expect(hits.map((h) => h.doc.id)).toEqual(['exact', 'prefix', 'contains', 'subtitle']);
   });
 
