@@ -187,3 +187,15 @@ jest.mock('react-native-reanimated', () => {
     GestureDetector: ({ children }: { children: unknown }) => children,
   };
 });
+
+// P16.2 — the notification mock provider imports the expo-notifications
+// boundary at module scope, so EVERY suite that builds the container loads
+// these two native packages. Mock them globally (a test-level mock still wins).
+jest.mock('expo-device', () => ({ isDevice: true }));
+jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
+  scheduleNotificationAsync: jest.fn(async () => 'mock-notification'),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
+}));
