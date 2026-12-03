@@ -55,7 +55,9 @@ export function useUnifiedSearch(): UnifiedSearchApi {
     enabled: container.mode === 'demo' && debounced.trim().length > 0,
     staleTime: 15_000,
     queryFn: async (): Promise<Result<readonly RankedHit[]>> =>
-      searchAll(deps, debounced, filters, t),
+    searchAll(deps, debounced, filters, (key, params) =>
+        params ? t(key, { ...params }) : t(key),
+    ),
   });
 
   // TanStack Query keys results by `debounced`, so stale responses never
