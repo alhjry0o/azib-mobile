@@ -70,7 +70,7 @@ describe('domain event bus', () => {
     if (!withPhone.ok) expect(withPhone.error.meta.code).toBe('UNSAFE_EVENT_PARAMS');
     expect(bus.publish(event({ params: { note: 'free text here' } })).ok).toBe(false);
     expect(bus.publish(event({ params: { mail: 'a@b.co' } })).ok).toBe(false);
-    expect(bus.publish(event({ params: { name: 'اسم' } })).ok).toBe(false);
+    expect(bus.publish(event({ params: { name: 'اسم' } })).ok).toBe(false); // i18n-allow-arabic
     expect(bus.publish(event({ params: { reason: 'assistance:reasons.rejection.x' } })).ok).toBe(
       true,
     );
