@@ -159,6 +159,27 @@
     }
   },
   "search": {
+    "title": "Search",
+    "subtitle": "Unified search across public sections only. Requests, documents and personal data never appear.",
+    "placeholder": "Search partners, offers, jobs and articles",
+    "open": "Open result",
+    "idle": "Start typing",
+    "idleDescription": "Type a word to search public sections. Search ignores diacritics and unifies hamza and ta-marbuta forms.",
+    "empty": "No results",
+    "emptyDescription": "Try another word or widen the filters. Results are limited to public sections.",
+    "errorTitle": "Search failed",
+    "errorDescription": "Something went wrong while searching. Please retry.",
+    "notConnected": "Search not connected",
+    "notConnectedDescription": "Backend wiring activates in P18. Demo mode is available now.",
+    "history": "Recent searches",
+    "clearHistory": "Clear history",
+    "suggestions": "Suggestions",
+    "clearFilters": "Clear filters",
+    "privacyNote": "Search never covers financial requests, documents or personal data. Your search history stays on your device and can be cleared.",
+    "sort": {
+      "relevance": "Most relevant",
+      "recent": "Most recent"
+    },
     "types": {
       "partners": "Partners",
       "offers": "Offers",
@@ -300,7 +321,7 @@
         "description": "Effective tier: {{tier}}. Controls shadows, glow and parallax.",
         "auto": "Auto",
         "high": "High",
-        "mid": "Medium",
+        "mid": "Mid",
         "low": "Low"
       },
       "language": {
