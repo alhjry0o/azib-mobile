@@ -1,0 +1,14 @@
+=== 1. index.d.ts ===
+14:export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+55:  debug(message: string, context?: Record<string, unknown>): void;
+56:  info(message: string, context?: Record<string, unknown>): void;
+57:  warn(message: string, context?: Record<string, unknown>): void;
+58:  error(message: string, context?: Record<string, unknown>): void;
+67:  debug(message, context) {
+69:    console.debug('[debug]', redactString(message), context ? redact(context) : undefined);
+71:  info(message, context) {
+73:    console.info('[info]', redactString(message), context ? redact(context) : undefined);
+75:  warn(message, context) {
+76:    console.warn('[warn]', redactString(message), context ? redact(context) : undefined);
+78:  error(message, context) {
+79:    console.error('[error]', redactString(message), context ? redact(context) : undefined);
