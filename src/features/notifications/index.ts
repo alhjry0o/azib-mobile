@@ -23,3 +23,6 @@ export { NotificationCard } from './components/NotificationCard';
 export { PushStatusCard } from './components/PushStatusCard';
 export { NotificationCenterScreen } from './screens/NotificationCenterScreen';
 export { NotificationPreferencesScreen } from './screens/NotificationPreferencesScreen';
+export type { ReadPreferences } from './services/event-subscription';
+export { startNotificationEvents } from './services/event-subscription';
+export { NotificationEventsHost } from './components/NotificationEventsHost';
