@@ -85,7 +85,7 @@ export function useNotificationPreferences(): NotificationPreferencesApi {
   const requestLocalPermission = useCallback(async (): Promise<void> => {
     setBusy(true);
     setError(null);
-    const result = await container.providers.notification.requestPermission();
+    const result = await container.notification.requestPermission();
     if (!result.ok) setError(result.error);
     setBusy(false);
   }, [container]);
