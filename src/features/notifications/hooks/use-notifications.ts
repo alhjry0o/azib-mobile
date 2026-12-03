@@ -39,7 +39,7 @@ export function useNotifications(): NotificationsApi {
   const deps = useMemo(
     () => ({
       notifications: container.repositories.notifications,
-      provider: container.providers.notification,
+      provider: container.notification,
     }),
     [container],
   );
