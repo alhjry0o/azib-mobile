@@ -35,7 +35,12 @@ export function NotificationEventsHost() {
   }, [prefs]);
 
   useEffect(
-    () => startNotificationEvents(deps, () => prefsRef.current, t),
+    () =>
+      startNotificationEvents(
+        deps,
+        () => prefsRef.current,
+        (key, params) => (params ? t(key, { ...params }) : t(key)),
+      ),
     [deps, t],
   );
 
