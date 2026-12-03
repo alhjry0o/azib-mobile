@@ -1,4 +1,4 @@
-// Single source of truth for all app routes (P05 → P15).
+// Single source of truth for all app routes (P05 → P16).
 // No Arabic strings here. href() casts to expo-router's Href so typed-routes
 // generation (when present) stays satisfied without duplicating path literals.
 import type { Href } from 'expo-router';
@@ -111,9 +111,14 @@ export const ROUTES = {
     category: (key: string): string => `/learn/category/${key}`,
     article: (slug: string): string => `/learn/article/${slug}`,
   },
-  // P15.3: charter and platform impact. No placeholders existed for these.
   initiatives: { root: '/initiatives' },
   impact: { root: '/impact', stories: '/impact/stories' },
+  // P16.2: the notification center owns /notifications; the (features)
+  // placeholder was removed. Search stays a placeholder until P16.3.
+  notifications: {
+    root: '/notifications',
+    preferences: '/notifications/preferences',
+  },
   settings: {
     root: '/settings',
     account: '/settings/account',
@@ -144,7 +149,7 @@ export const ROUTES = {
     learn: '/learn',
     calculator: '/tools/calculator',
     guide: '/tools/guide',
-    notifications: '/(features)/notifications',
+    notifications: '/notifications',
     search: '/(features)/search',
   },
   staff: '/(staff)',
