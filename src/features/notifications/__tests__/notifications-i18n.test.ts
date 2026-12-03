@@ -1,13 +1,12 @@
 import arCommon from '@/locales/ar/common.json';
 import enCommon from '@/locales/en/common.json';
 import { DOMAIN_EVENT_TYPES } from '@/core/events';
-import { SEARCHABLE_TYPES } from '@/features/search/state/allowlist';
+import { SEARCHABLE_TYPES, searchTypeLabelKey } from '@/features/search/state/allowlist';
 import { NOTIFICATION_TYPES } from '../state/registry';
 import { NOTIFICATION_CATEGORIES, categoryLabelKey } from '../state/preferences';
 import { NOTIFICATION_PRIORITIES, priorityLabelKey } from '../state/priority';
 import { bucketLabelKey } from '../state/grouping';
 import { quietHoursLabelKey } from '../state/quiet-hours';
-import { searchTypeLabelKey } from '@/features/search/state/allowlist';
 
 function hasKey(bundle: unknown, key: string): boolean {
   const path = key.startsWith('common:') ? key.slice('common:'.length) : key;
