@@ -140,13 +140,22 @@ export function createNotConnectedStorageProvider(): FileStorageProvider {
 
 export function createNotConnectedNotificationProvider(): NotificationProvider {
   return Object.freeze({
-    ...base('notification', ['requestPermission', 'scheduleLocal', 'cancelScheduled']),
+    ...base('notification', [
+      'requestPermission',
+      'scheduleLocal',
+      'cancelScheduled',
+      'presentLocal',
+      'getPushToken',
+    ]),
     name: 'notification' as const,
     mode: 'backend' as const,
     requestPermission: () => nc<PermissionStatus>('notification.requestPermission'),
     scheduleLocal: (_p: PushNotificationPayload, _s: number) =>
       nc<string>('notification.scheduleLocal'),
     cancelScheduled: (_id: string) => nc<void>('notification.cancelScheduled'),
+    presentLocal: (_p: PushNotificationPayload, _s: number) =>
+      nc<string>('notification.presentLocal'),
+    getPushToken: () => nc<string>('notification.getPushToken'),
   });
 }
 
