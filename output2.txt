@@ -1,0 +1,17 @@
+=== 1. index.d.ts ===
+3:import { TextInput, type TextInputProps } from './TextInput';
+6:  extends Omit<TextInputProps, 'leftIcon' | 'rightIcon' | 'onRightIconPress'> {
+7:  readonly value?: string;
+8:  readonly onClear?: () => void;
+11:export const Search = forwardRef<ElementRef<typeof TextInput>, SearchProps>(function Search(
+20:    <TextInput
+
+=== 2. class File ===
+15:  readonly titleKey: string;
+19:  /** User-authored plain text. When present it wins over titleKey. */
+38:  readonly titleKey: string;
+56:  readonly titleKey?: string;
+
+=== 3. class File ===
+src/features/home/__tests__/HomeScreen.test.tsx:71:    expect(mockPush).toHaveBeenCalledWith('/(features)/search');
+src/constants/routes.ts:153:    search: '/(features)/search',
