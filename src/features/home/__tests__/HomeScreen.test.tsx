@@ -68,7 +68,7 @@ describe('HomeScreen', () => {
     );
     expect(screen.getByTestId('home-notifications-badge')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('home-search'));
-    expect(mockPush).toHaveBeenCalledWith('/(features)/search');
+    expect(mockPush).toHaveBeenCalledWith('/search');
     await fireEvent.press(screen.getByTestId('home-notifications'));
     expect(mockPush).toHaveBeenCalledWith('/notifications');
   });
