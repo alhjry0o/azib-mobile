@@ -47,6 +47,7 @@ import type {
   UploadedFile,
   VerifyInput,
 } from '../contracts';
+import type { SearchDocumentInput } from '../contracts/search';
 import type { HealthCheckResult, ProviderBase, ProviderName } from '../types';
 
 async function nc<T>(method: string): Promise<Result<T>> {
@@ -210,10 +211,14 @@ export function createNotConnectedMapsProvider(): MapsProvider {
 
 export function createNotConnectedSearchProvider(): SearchProvider {
   return Object.freeze({
-    ...base('search', ['query']),
+    ...base('search', ['query', 'queryDocuments']),
     name: 'search' as const,
     mode: 'backend' as const,
     query: <T = Record<string, unknown>,>(_q: SearchQuery) => nc<SearchHit<T>[]>('search.query'),
+    queryDocuments: <T extends SearchDocumentInput,>(
+      _documents: readonly T[],
+      _q: SearchQuery,
+    ) => nc<SearchHit<T>[]>('search.queryDocuments'),
   });
 }
 
