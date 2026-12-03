@@ -113,12 +113,12 @@ export const ROUTES = {
   },
   initiatives: { root: '/initiatives' },
   impact: { root: '/impact', stories: '/impact/stories' },
-  // P16.2: the notification center owns /notifications; the (features)
-  // placeholder was removed. Search stays a placeholder until P16.3.
   notifications: {
     root: '/notifications',
     preferences: '/notifications/preferences',
   },
+  // P16.3: unified search owns /search; the (features) placeholder was removed.
+  search: { root: '/search' },
   settings: {
     root: '/settings',
     account: '/settings/account',
@@ -150,7 +150,7 @@ export const ROUTES = {
     calculator: '/tools/calculator',
     guide: '/tools/guide',
     notifications: '/notifications',
-    search: '/(features)/search',
+    search: '/search',
   },
   staff: '/(staff)',
   dev: '/(dev)',
