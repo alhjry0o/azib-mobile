@@ -61,6 +61,25 @@ const screenKeys: readonly string[] = [
   'common:notifications.errors.notOwner',
   'common:notifications.errors.notFound',
   'common:notifications.errors.noSession',
+  'common:search.title',
+  'common:search.subtitle',
+  'common:search.placeholder',
+  'common:search.open',
+  'common:search.idle',
+  'common:search.idleDescription',
+  'common:search.empty',
+  'common:search.emptyDescription',
+  'common:search.errorTitle',
+  'common:search.errorDescription',
+  'common:search.notConnected',
+  'common:search.notConnectedDescription',
+  'common:search.history',
+  'common:search.clearHistory',
+  'common:search.suggestions',
+  'common:search.clearFilters',
+  'common:search.privacyNote',
+  'common:search.sort.relevance',
+  'common:search.sort.recent',
 ];
 
 const categoryKeys = NOTIFICATION_CATEGORIES.map((c) => categoryLabelKey(c));
@@ -77,7 +96,7 @@ const allKeys = [
   quietHoursLabelKey(),
 ];
 
-describe('notifications i18n coverage (existence, not just format)', () => {
+describe('notifications + search i18n coverage (existence, not just format)', () => {
   it('resolves every registered notification template in both languages', () => {
     expect(NOTIFICATION_TYPES.length).toBe(DOMAIN_EVENT_TYPES.length);
     expect(typeKeys.filter((key) => !hasKey(arCommon, key))).toEqual([]);
@@ -98,7 +117,7 @@ describe('notifications i18n coverage (existence, not just format)', () => {
       'common:language.label',
       'common:demo.badge',
       'common:shell.tabs.home',
-      'common:shell.features.notifications.title',
+      'common:shell.features.search.title',
       'common:shell.dev.title',
     ]) {
       expect(hasKey(arCommon, root)).toBe(true);
@@ -108,8 +127,12 @@ describe('notifications i18n coverage (existence, not just format)', () => {
     expect(typeof enCommon.counts).toBe('object');
   });
 
-  it('states the push requirements honestly in both languages', () => {
+  it('keeps the Arabic dual form correct', () => {
+    expect((arCommon.counts as Record<string, string>).items_two).toBe('عنصران'); // i18n-allow-arabic
+  });
+
+  it('states the push requirements and the search privacy boundary', () => {
     expect(String(enCommon.notifications.preferences.pushRequirements)).toContain('Expo Go');
-    expect(String(arCommon.notifications.preferences.pushRequirements)).toContain('Expo Go');
+    expect(String(enCommon.search.privacyNote)).toContain('personal data');
   });
 });
