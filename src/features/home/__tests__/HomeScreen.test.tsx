@@ -70,7 +70,7 @@ describe('HomeScreen', () => {
     await fireEvent.press(screen.getByTestId('home-search'));
     expect(mockPush).toHaveBeenCalledWith('/(features)/search');
     await fireEvent.press(screen.getByTestId('home-notifications'));
-    expect(mockPush).toHaveBeenCalledWith('/(features)/notifications');
+    expect(mockPush).toHaveBeenCalledWith('/notifications');
   });
 
   it('routes quick actions and the hero buttons to real destinations', async () => {
