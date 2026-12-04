@@ -2,6 +2,7 @@
 // owning partner. 'expired' is written by the system only.
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
+import { publishDomainEvent } from '@/core/events';
 import type { AuditRepository } from '@/repositories/contracts/audit';
 import type {
   CreateOfferInput,
@@ -48,6 +49,16 @@ async function assertOwner(
   return ok(undefined);
 }
 
+/** P16.3 — never guess a recipient: no owner id means no event. */
+async function partnerOwnerId(
+  deps: OfferLifecycleDeps,
+  partnerId: string,
+): Promise<string | null> {
+  const partner = await deps.partners.getById(partnerId);
+  if (!partner.ok || !partner.value) return null;
+  return partner.value.ownerId ?? null;
+}
+
 export async function createOfferDraft(
   deps: OfferLifecycleDeps,
   ownerId: string,
@@ -71,7 +82,6 @@ export async function createOfferDraft(
   if (partner.value.status === 'suspended') {
     return { ok: false, error: AppError.conflict({ code: 'PARTNER_SUSPENDED' }) };
   }
-
   const payload: CreateOfferInput = {
     partnerId,
     titleKey: 'marketplace:offers.title',
@@ -263,6 +273,16 @@ export async function publishOffer(
     target: `offer:${offerId}`,
     meta: { from, to: 'active' },
   });
+  // P16.3 — additive. Destination /partners/offers/:id resolves from entityId.
+  const ownerId = await partnerOwnerId(deps, moved.value.partnerId);
+  if (ownerId) {
+    publishDomainEvent({
+      type: 'offer.published',
+      userId: ownerId,
+      entityId: offerId,
+      occurredAt: new Date().toISOString(),
+    });
+  }
   return ok(moved.value);
 }
 
@@ -285,5 +305,17 @@ export async function expireOffer(
     target: `offer:${offerId}`,
     meta: { from, to: 'expired' },
   });
+  // P16.3 — the route is /partners/:id/offers, so params.id must be the
+  // PARTNER id. The registry spreads params after entityId, overriding it.
+  const ownerId = await partnerOwnerId(deps, moved.value.partnerId);
+  if (ownerId) {
+    publishDomainEvent({
+      type: 'offer.expired',
+      userId: ownerId,
+      entityId: offerId,
+      occurredAt: new Date().toISOString(),
+      params: { id: moved.value.partnerId },
+    });
+  }
   return ok(moved.value);
 }
