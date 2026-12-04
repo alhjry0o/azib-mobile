@@ -116,7 +116,6 @@ export async function createRequest(
     action: 'souk.request.created',
     target: `souk-request:${created.value.id}`,
   });
-  
   // P16.3 — additive only. A failed publish never breaks the request itself.
   // No donor id ⇒ no recipient ⇒ no notification (never invent one).
   const donorId = snapshot.donorId;
@@ -130,6 +129,7 @@ export async function createRequest(
     });
   }
   return ok(created.value);
+} 
 
 export async function decideRequest(
   deps: SoukRequestDeps,
