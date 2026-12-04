@@ -49,6 +49,8 @@ export function DevSoukScreen() {
       souk: container.repositories.souk,
       requests: container.repositories.soukRequests,
       audit: container.repositories.audit,
+      // P16.3 — routing is derived in the service, never passed by this screen.
+      settings: container.repositories.settings,
     }),
     [container],
   );
