@@ -1,5 +1,6 @@
 // Renders nothing. Mounts the ONE bus subscription for the whole app.
-// Place it once inside the providers tree (app/_layout.tsx).
+// Placed once inside the providers tree (app/_layout.tsx).
+// Backend mode never subscribes: no demo notifications are created or shown.
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProviderContainer } from '@/providers';
@@ -14,6 +15,8 @@ export function NotificationEventsHost() {
   const channels = useSettingsStore((s) => s.notificationChannels);
   const extra = useSettingsStore((s) => s.notificationExtraCategories);
   const quiet = useSettingsStore((s) => s.quietHours);
+
+  const isDemo = container.mode === 'demo';
 
   const deps = useMemo(
     () => ({
@@ -34,15 +37,12 @@ export function NotificationEventsHost() {
     prefsRef.current = prefs;
   }, [prefs]);
 
-  useEffect(
-    () =>
-      startNotificationEvents(
-        deps,
-        () => prefsRef.current,
-        (key, params) => (params ? t(key, { ...params }) : t(key)),
-      ),
-    [deps, t],
-  );
+  useEffect(() => {
+    if (!isDemo) return;
+    return startNotificationEvents(deps, () => prefsRef.current, (key, params) =>
+      params ? t(key, { ...params }) : t(key),
+    );
+  }, [deps, t, isDemo]);
 
   return null;
 }
