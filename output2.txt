@@ -1,7 +1,0 @@
-=== 1. index.d.ts ===
-47:export const DEFAULT_SOUK_LIMITS: SoukLimits = Object.freeze({
-63:  if (typeof value !== 'object' || value === null) return DEFAULT_SOUK_LIMITS;
-
-=== 2. class File ===
-6:  readonly updatedAt: string;
-11:  update(key: string, value: Readonly<Record<string, unknown>>): Promise<Result<Settings>>;
