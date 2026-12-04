@@ -22,12 +22,14 @@ import {
   ShellBanners,
 } from '@/components/shell';
 import { ToastProvider } from '@/components/ui';
+import { NotificationEventsHost } from '@/features/notifications/components/NotificationEventsHost';
 import { DeepLinkGuard, LanguageBootstrap, appQueryClient } from '@/features/shell';
 import { i18n } from '@/i18n';
 import { ProviderContainerProvider } from '@/providers';
 import { ThemeProvider, palette } from '@/theme';
 
 I18nManager.allowRTL(true);
+
 // Keep the native splash visible until fonts are ready, then hand off
 // to the animated brand splash (skippable, Reduce Motion aware).
 void SplashScreen.preventAutoHideAsync();
@@ -66,6 +68,7 @@ export default function RootLayout() {
                     <LanguageBootstrap />
                     <DeepLinkGuard />
                     <ShellBanners />
+                    <NotificationEventsHost />
                     <Stack
                       screenOptions={{
                         headerShown: false,
