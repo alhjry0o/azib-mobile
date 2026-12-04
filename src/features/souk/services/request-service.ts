@@ -1,6 +1,8 @@
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
+import { publishDomainEvent } from '@/core/events';
 import type { AuditRepository } from '@/repositories/contracts/audit';
+import type { SettingsRepository } from '@/repositories/contracts/settings';
 import type { SoukRepository } from '@/repositories/contracts/souk';
 import type {
   SoukRequest,
@@ -23,6 +25,30 @@ export interface SoukRequestDeps {
   readonly souk: SoukRepository;
   readonly requests: SoukRequestRepository;
   readonly audit: AuditRepository;
+  /**
+   * P16.3 — OPTIONAL and additive: existing callers keep compiling.
+   * When present, the request-routing flag is DERIVED here from
+   * system_settings, never passed in by a caller (ADR-0080).
+   */
+  readonly settings?: SettingsRepository;
+}
+
+export type SoukRequestRouting = 'donor' | 'staff';
+
+export const SOUK_SETTINGS_KEY = 'system_settings';
+
+/** Provisional default preserves the shipped behaviour exactly. */
+export function resolveRequestRouting(value: unknown): SoukRequestRouting {
+  if (typeof value !== 'object' || value === null) return 'donor';
+  const raw = (value as Record<string, unknown>).soukRequestRouting;
+  return raw === 'staff' ? 'staff' : 'donor';
+}
+
+async function loadRouting(deps: SoukRequestDeps): Promise<SoukRequestRouting> {
+  if (!deps.settings) return 'donor';
+  const found = await deps.settings.get(SOUK_SETTINGS_KEY);
+  if (!found.ok) return 'donor';
+  return resolveRequestRouting(found.value?.value);
 }
 
 async function loadRequest(
@@ -60,7 +86,6 @@ export async function createRequest(
   if (toItemWorkflowStatus(snapshot.status) !== 'available') {
     return { ok: false, error: AppError.conflict({ code: 'ITEM_NOT_AVAILABLE' }) };
   }
-
   const mine = await deps.requests.listByRequester(requesterId);
   if (!mine.ok) return mine;
   const active = mine.value.filter((r) =>
@@ -80,7 +105,6 @@ export async function createRequest(
   if (!rate.allowed) {
     return { ok: false, error: AppError.conflict({ code: 'REQUEST_RATE_LIMITED' }) };
   }
-
   const created = await deps.requests.create({
     itemId,
     requesterId,
@@ -91,6 +115,14 @@ export async function createRequest(
     actorId: requesterId,
     action: 'souk.request.created',
     target: `souk-request:${created.value.id}`,
+  });
+  // P16.3 — additive only. A failed publish never breaks the request itself.
+  publishDomainEvent({
+    type: 'souk.request_received',
+    userId: snapshot.donorId,
+    entityId: created.value.id,
+    occurredAt: now.toISOString(),
+    params: { item: itemId },
   });
   return ok(created.value);
 }
@@ -111,8 +143,9 @@ export async function decideRequest(
   if (!item.ok) return item;
   if (!item.value) return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
   const itemSnapshot = item.value;
-
-  const isDonor = itemSnapshot.donorId === actorId;
+  // Derived here from settings — never supplied by the caller (ADR-0080).
+  const routing = await loadRouting(deps);
+  const isDonor = routing === 'donor' && itemSnapshot.donorId === actorId;
   const isStaff = canSouk(actorRole, 'decide_request');
   if (!isDonor && !isStaff) {
     return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
@@ -124,7 +157,6 @@ export async function decideRequest(
   const from = toRequestWorkflowStatus(snapshot.status);
   const allowed = assertRequestTransition(from, decision, actor);
   if (!allowed.ok) return allowed;
-
   const acceptedAt = now.toISOString();
   const moved = await deps.requests.update(requestId, {
     status: decision,
@@ -136,7 +168,6 @@ export async function decideRequest(
       : {}),
   });
   if (!moved.ok) return moved;
-
   if (decision === 'accepted') {
     const reserved = await reserveItem(deps, snapshot.itemId, requestId, actorId);
     if (!reserved.ok) return reserved;
@@ -146,6 +177,13 @@ export async function decideRequest(
     action: `souk.request.${decision}`,
     target: `souk-request:${requestId}`,
     meta: { from, to: decision },
+  });
+  publishDomainEvent({
+    type: decision === 'accepted' ? 'souk.request_accepted' : 'souk.request_rejected',
+    userId: snapshot.requesterId,
+    entityId: requestId,
+    occurredAt: acceptedAt,
+    ...(decision === 'rejected' && reasonKey ? { params: { reason: reasonKey } } : {}),
   });
   return ok(moved.value);
 }
@@ -162,7 +200,6 @@ export async function cancelRequest(
   const item = await deps.souk.getById(snapshot.itemId);
   if (!item.ok) return item;
   if (!item.value) return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
-
   const isRequester = snapshot.requesterId === actorId;
   const isDonor = item.value.donorId === actorId;
   const isStaff = canSouk(actorRole, 'moderate_content');
@@ -173,7 +210,6 @@ export async function cancelRequest(
   const from = toRequestWorkflowStatus(snapshot.status);
   const allowed = assertRequestTransition(from, 'cancelled', actor);
   if (!allowed.ok) return allowed;
-
   const moved = await deps.requests.update(requestId, { status: 'cancelled' });
   if (!moved.ok) return moved;
   if (from === 'accepted') {
@@ -215,5 +251,21 @@ export async function completeRequest(
     target: `souk-request:${requestId}`,
     meta: { from, to: 'handed_over' },
   });
+  const stamp = now.toISOString();
+  publishDomainEvent({
+    type: 'souk.handover_completed',
+    userId: snapshot.requesterId,
+    entityId: requestId,
+    occurredAt: stamp,
+  });
+  const donorId = item.value.donorId;
+  if (donorId && donorId !== snapshot.requesterId) {
+    publishDomainEvent({
+      type: 'souk.handover_completed',
+      userId: donorId,
+      entityId: requestId,
+      occurredAt: stamp,
+    });
+  }
   return ok(moved.value);
 }
