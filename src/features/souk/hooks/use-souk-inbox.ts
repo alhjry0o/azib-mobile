@@ -39,6 +39,8 @@ export function useSoukInbox(): SoukInboxApi {
       souk: container.repositories.souk,
       requests: container.repositories.soukRequests,
       audit: container.repositories.audit,
+      // P16.3 — request routing is DERIVED in the service from system_settings.
+      settings: container.repositories.settings,
     }),
     [container],
   );
