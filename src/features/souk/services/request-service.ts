@@ -116,16 +116,20 @@ export async function createRequest(
     action: 'souk.request.created',
     target: `souk-request:${created.value.id}`,
   });
+  
   // P16.3 — additive only. A failed publish never breaks the request itself.
-  publishDomainEvent({
-    type: 'souk.request_received',
-    userId: snapshot.donorId,
-    entityId: created.value.id,
-    occurredAt: now.toISOString(),
-    params: { item: itemId },
-  });
+  // No donor id ⇒ no recipient ⇒ no notification (never invent one).
+  const donorId = snapshot.donorId;
+  if (donorId) {
+    publishDomainEvent({
+      type: 'souk.request_received',
+      userId: donorId,
+      entityId: created.value.id,
+      occurredAt: now.toISOString(),
+      params: { item: itemId },
+    });
+  }
   return ok(created.value);
-}
 
 export async function decideRequest(
   deps: SoukRequestDeps,
