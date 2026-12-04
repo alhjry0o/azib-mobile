@@ -1,0 +1,14 @@
+src/features/souk/hooks/use-souk-inbox.ts
+src/features/souk/hooks/use-souk-coordination.ts
+src/features/souk/hooks/use-souk-handover.ts
+src/features/souk/hooks/use-souk-item.ts
+src/features/souk/services/item-service.ts
+src/features/souk/state/limits.ts
+src/features/dev/DevSoukScreen.tsx
+src/repositories/contracts/settings.ts
+src/features/assistance/services/workflow-service.ts
+src/features/partners/services/offer-lifecycle-service.ts
+src/features/weddings/services/group-service.ts
+src/features/weddings/services/poll-service.ts
+src/features/weddings/services/budget-service.ts
+src/features/weddings/services/wedding-notifications.ts

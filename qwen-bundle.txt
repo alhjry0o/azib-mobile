@@ -1,0 +1,2470 @@
+===============================================
+### FILE: src/features/souk/hooks/use-souk-inbox.ts
+===============================================
+
+```
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AppError } from '@/core/errors';
+import type { Result } from '@/core/result';
+import type { SoukRequest } from '@/repositories/contracts/souk-request';
+import { useProviderContainer } from '@/providers';
+import { useAuth } from '@/features/auth';
+import { cancelRequest, decideRequest } from '../services/request-service';
+
+export interface InboxRow {
+  readonly request: SoukRequest;
+  readonly itemId: string;
+  readonly itemTitle: string;
+}
+
+export interface SoukInboxApi {
+  readonly rows: readonly InboxRow[];
+  readonly isLoading: boolean;
+  readonly error: AppError | null;
+  readonly notConnected: boolean;
+  readonly busy: boolean;
+  readonly actionError: AppError | null;
+  decide(requestId: string, decision: 'accepted' | 'rejected', reasonKey?: string): Promise<Result<SoukRequest>>;
+  cancel(requestId: string): Promise<Result<SoukRequest>>;
+  refetch: () => void;
+}
+
+/** Donor-side inbox: requests submitted on the current user's own items. */
+export function useSoukInbox(): SoukInboxApi {
+  const container = useProviderContainer();
+  const auth = useAuth();
+  const client = useQueryClient();
+  const userId = auth.user?.id ?? null;
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<AppError | null>(null);
+
+  const deps = useMemo(
+    () => ({
+      souk: container.repositories.souk,
+      requests: container.repositories.soukRequests,
+      audit: container.repositories.audit,
+    }),
+    [container],
+  );
+
+  const query = useQuery({
+    queryKey: ['souk', 'inbox', container.mode, userId],
+    enabled: container.mode === 'demo' && userId !== null,
+    staleTime: 5_000,
+    queryFn: async (): Promise<Result<readonly InboxRow[]>> => {
+      if (!userId) return { ok: true, value: [] };
+      const listed = await container.repositories.souk.list({ limit: 200 });
+      if (!listed.ok) return listed;
+      const mine = listed.value.items.filter((item) => item.donorId === userId);
+      const rows: InboxRow[] = [];
+      for (const item of mine) {
+        const requests = await container.repositories.soukRequests.listByItem(item.id);
+        if (!requests.ok) return requests;
+        for (const request of requests.value) {
+          rows.push({
+            request,
+            itemId: item.id,
+            itemTitle: item.title ?? item.titleKey,
+          });
+        }
+      }
+      return { ok: true, value: rows };
+    },
+  });
+
+  const run = useCallback(
+    async (fn: () => Promise<Result<SoukRequest>>): Promise<Result<SoukRequest>> => {
+      setBusy(true);
+      setActionError(null);
+      if (!userId) {
+        const failure = AppError.auth({ code: 'NO_SESSION' });
+        setActionError(failure);
+        setBusy(false);
+        return { ok: false, error: failure };
+      }
+      const result = await fn();
+      if (result.ok) await client.invalidateQueries({ queryKey: ['souk'] });
+      else setActionError(result.error);
+      setBusy(false);
+      return result;
+    },
+    [userId, client],
+  );
+
+  const decide = useCallback(
+    (requestId: string, decision: 'accepted' | 'rejected', reasonKey?: string) =>
+      run(() =>
+        decideRequest(deps, requestId, userId ?? '', 'member', decision, new Date(), reasonKey),
+      ),
+    [run, deps, userId],
+  );
+
+  const cancel = useCallback(
+    (requestId: string) => run(() => cancelRequest(deps, requestId, userId ?? '', 'member')),
+    [run, deps, userId],
+  );
+
+  const refetch = useCallback(() => {
+    void query.refetch();
+  }, [query]);
+
+  return {
+    rows: query.data?.ok ? query.data.value : [],
+    isLoading: query.isLoading,
+    error: query.data && !query.data.ok ? query.data.error : null,
+    notConnected: container.mode !== 'demo',
+    busy,
+    actionError,
+    decide,
+    cancel,
+    refetch,
+  };
+}
+```
+
+===============================================
+### FILE: src/features/souk/hooks/use-souk-coordination.ts
+===============================================
+
+```
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AppError } from '@/core/errors';
+import type { Result } from '@/core/result';
+import type { SoukChatMessage } from '@/repositories/contracts/souk-chat';
+import { useProviderContainer } from '@/providers';
+import { useAuth } from '@/features/auth';
+import type { AppMode } from '@/stores';
+import {
+  readCounterpartyContact,
+  reportMessage,
+  sendCoordinationMessage,
+  setContactConsent,
+  type DisclosureView,
+} from '../services/coordination-service';
+import { toPartyRequestView, type PartyRequestView } from '../state/public-view';
+import { toRequestWorkflowStatus } from '../state/request-machine';
+
+export function soukChatQueryKey(mode: AppMode, requestId: string) {
+  return ['souk', 'chat', mode, requestId] as const;
+}
+
+export interface CoordinationPayload {
+  readonly request: PartyRequestView;
+  readonly itemTitle: string;
+  readonly isDonor: boolean;
+  readonly accepted: boolean;
+}
+
+export interface SoukCoordinationApi {
+  readonly data: CoordinationPayload | null;
+  readonly messages: readonly SoukChatMessage[];
+  readonly disclosure: DisclosureView | null;
+  readonly isLoading: boolean;
+  readonly error: AppError | null;
+  readonly notConnected: boolean;
+  readonly busy: boolean;
+  readonly actionError: AppError | null;
+  send(text: string): Promise<Result<SoukChatMessage>>;
+  setConsent(consent: boolean): Promise<Result<unknown>>;
+  report(messageId: string): Promise<Result<SoukChatMessage>>;
+  refetch: () => void;
+}
+
+export function useSoukCoordination(requestId: string): SoukCoordinationApi {
+  const container = useProviderContainer();
+  const auth = useAuth();
+  const client = useQueryClient();
+  const mode = container.mode;
+  const userId = auth.user?.id ?? null;
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<AppError | null>(null);
+
+  const deps = useMemo(
+    () => ({
+      souk: container.repositories.souk,
+      requests: container.repositories.soukRequests,
+      chat: container.repositories.soukChat,
+      profiles: container.repositories.profiles,
+      audit: container.repositories.audit,
+    }),
+    [container],
+  );
+
+  const query = useQuery({
+    queryKey: ['souk', 'coordination', mode, requestId, userId],
+    enabled: mode === 'demo' && requestId.length > 0 && userId !== null,
+    staleTime: 5_000,
+    queryFn: async (): Promise<Result<CoordinationPayload | null>> => {
+      const found = await container.repositories.soukRequests.getById(requestId);
+      if (!found.ok) return found;
+      const request = found.value;
+      if (!request) return { ok: true, value: null };
+      const item = await container.repositories.souk.getById(request.itemId);
+      if (!item.ok) return item;
+      if (!item.value) return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
+      const view = toPartyRequestView(request);
+      const isDonor = item.value.donorId === userId;
+      return {
+        ok: true,
+        value: {
+          request: isDonor ? view : { ...view, handoverCode: null },
+          itemTitle: item.value.title ?? item.value.titleKey,
+          isDonor,
+          accepted: toRequestWorkflowStatus(request.status) === 'accepted',
+        },
+      };
+    },
+  });
+
+  const chatQuery = useQuery({
+    queryKey: soukChatQueryKey(mode, requestId),
+    enabled: mode === 'demo' && requestId.length > 0,
+    staleTime: 2_000,
+    queryFn: () => container.repositories.soukChat.listMessages(requestId),
+  });
+
+  // Local realtime bus writes into the Query cache (an external store),
+  // so no React setState happens inside the effect.
+  useEffect(() => {
+    if (mode !== 'demo' || requestId.length === 0) return;
+    const unsubscribe = container.repositories.soukChat.subscribe(requestId, (messages) => {
+      client.setQueryData(soukChatQueryKey(mode, requestId), { ok: true, value: messages });
+    });
+    return unsubscribe;
+  }, [container, client, mode, requestId]);
+
+  const disclosureQuery = useQuery({
+    queryKey: ['souk', 'disclosure', mode, requestId, userId],
+    enabled: mode === 'demo' && requestId.length > 0 && userId !== null,
+    staleTime: 2_000,
+    queryFn: () => readCounterpartyContact(deps, requestId, userId ?? ''),
+  });
+
+  const run = useCallback(
+    async <T,>(fn: () => Promise<Result<T>>): Promise<Result<T>> => {
+      setBusy(true);
+      setActionError(null);
+      if (!userId) {
+        const failure = AppError.auth({ code: 'NO_SESSION' });
+        setActionError(failure);
+        setBusy(false);
+        return { ok: false, error: failure };
+      }
+      const result = await fn();
+      if (result.ok) await client.invalidateQueries({ queryKey: ['souk'] });
+      else setActionError(result.error);
+      setBusy(false);
+      return result;
+    },
+    [userId, client],
+  );
+
+  const send = useCallback(
+    (text: string) =>
+      run(() => sendCoordinationMessage(deps, requestId, userId ?? '', text, new Date())),
+    [run, deps, requestId, userId],
+  );
+
+  const setConsent = useCallback(
+    (consent: boolean) => run(() => setContactConsent(deps, requestId, userId ?? '', consent)),
+    [run, deps, requestId, userId],
+  );
+
+  const report = useCallback(
+    (messageId: string) => run(() => reportMessage(deps, requestId, messageId, userId ?? '')),
+    [run, deps, requestId, userId],
+  );
+
+  const refetch = useCallback(() => {
+    void query.refetch();
+    void disclosureQuery.refetch();
+  }, [query, disclosureQuery]);
+
+  return {
+    data: query.data?.ok ? query.data.value : null,
+    messages: chatQuery.data?.ok ? chatQuery.data.value : [],
+    disclosure: disclosureQuery.data?.ok ? disclosureQuery.data.value : null,
+    isLoading: query.isLoading,
+    error: query.data && !query.data.ok ? query.data.error : null,
+    notConnected: mode !== 'demo',
+    busy,
+    actionError,
+    send,
+    setConsent,
+    report,
+    refetch,
+  };
+}
+```
+
+===============================================
+### FILE: src/features/souk/hooks/use-souk-handover.ts
+===============================================
+
+```
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AppError } from '@/core/errors';
+import type { Result } from '@/core/result';
+import type { SoukRequest } from '@/repositories/contracts/souk-request';
+import { useProviderContainer } from '@/providers';
+import { useAuth } from '@/features/auth';
+import { confirmHandover, rateExperience } from '../services/handover-service';
+import { toPartyRequestView, type PartyRequestView } from '../state/public-view';
+import { toRequestWorkflowStatus } from '../state/request-machine';
+
+export interface HandoverPayload {
+  readonly request: PartyRequestView;
+  readonly itemTitle: string;
+  readonly completed: boolean;
+}
+
+export interface SoukHandoverApi {
+  readonly data: HandoverPayload | null;
+  readonly isLoading: boolean;
+  readonly error: AppError | null;
+  readonly notConnected: boolean;
+  readonly busy: boolean;
+  readonly actionError: AppError | null;
+  confirm(code: string): Promise<Result<SoukRequest>>;
+  rate(score: number, note: string | null): Promise<Result<SoukRequest>>;
+  refetch: () => void;
+}
+
+export function useSoukHandover(requestId: string): SoukHandoverApi {
+  const container = useProviderContainer();
+  const auth = useAuth();
+  const client = useQueryClient();
+  const userId = auth.user?.id ?? null;
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<AppError | null>(null);
+
+  const deps = useMemo(
+    () => ({
+      souk: container.repositories.souk,
+      requests: container.repositories.soukRequests,
+      audit: container.repositories.audit,
+    }),
+    [container],
+  );
+
+  const query = useQuery({
+    queryKey: ['souk', 'handover', container.mode, requestId, userId],
+    enabled: container.mode === 'demo' && requestId.length > 0 && userId !== null,
+    staleTime: 3_000,
+    queryFn: async (): Promise<Result<HandoverPayload | null>> => {
+      const found = await container.repositories.soukRequests.getById(requestId);
+      if (!found.ok) return found;
+      const request = found.value;
+      if (!request) return { ok: true, value: null };
+      const item = await container.repositories.souk.getById(request.itemId);
+      if (!item.ok) return item;
+      if (!item.value) return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
+      const view = toPartyRequestView(request);
+      const isDonor = item.value.donorId === userId;
+      return {
+        ok: true,
+        value: {
+          request: isDonor ? view : { ...view, handoverCode: null },
+          itemTitle: item.value.title ?? item.value.titleKey,
+          completed: toRequestWorkflowStatus(request.status) === 'handed_over',
+        },
+      };
+    },
+  });
+
+  const run = useCallback(
+    async (fn: () => Promise<Result<SoukRequest>>): Promise<Result<SoukRequest>> => {
+      setBusy(true);
+      setActionError(null);
+      if (!userId) {
+        const failure = AppError.auth({ code: 'NO_SESSION' });
+        setActionError(failure);
+        setBusy(false);
+        return { ok: false, error: failure };
+      }
+      const result = await fn();
+      if (result.ok) await client.invalidateQueries({ queryKey: ['souk'] });
+      else setActionError(result.error);
+      setBusy(false);
+      return result;
+    },
+    [userId, client],
+  );
+
+  const confirm = useCallback(
+    (code: string) => run(() => confirmHandover(deps, requestId, userId ?? '', code, new Date())),
+    [run, deps, requestId, userId],
+  );
+
+  const rate = useCallback(
+    (score: number, note: string | null) =>
+      run(() => rateExperience(deps, requestId, userId ?? '', score, note, new Date())),
+    [run, deps, requestId, userId],
+  );
+
+  const refetch = useCallback(() => {
+    void query.refetch();
+  }, [query]);
+
+  return {
+    data: query.data?.ok ? query.data.value : null,
+    isLoading: query.isLoading,
+    error: query.data && !query.data.ok ? query.data.error : null,
+    notConnected: container.mode !== 'demo',
+    busy,
+    actionError,
+    confirm,
+    rate,
+    refetch,
+  };
+}
+```
+
+===============================================
+### FILE: src/features/souk/hooks/use-souk-item.ts
+===============================================
+
+```
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AppError } from '@/core/errors';
+import type { Result } from '@/core/result';
+import type { SoukRequest } from '@/repositories/contracts/souk-request';
+import { useProviderContainer } from '@/providers';
+import { useAuth } from '@/features/auth';
+import { createRequest } from '../services/request-service';
+import { toItemWorkflowStatus } from '../state/item-machine';
+import { toPartyRequestView, toPublicItemView, type PartyRequestView, type PublicSoukItemView } from '../state/public-view';
+import { useSoukLimits } from './use-souk-limits';
+
+export interface SoukItemPayload {
+  readonly item: PublicSoukItemView;
+  readonly isOwner: boolean;
+  readonly myRequest: PartyRequestView | null;
+  readonly canRequest: boolean;
+}
+
+export interface SoukItemApi {
+  readonly data: SoukItemPayload | null;
+  readonly isLoading: boolean;
+  readonly error: AppError | null;
+  readonly notConnected: boolean;
+  readonly busy: boolean;
+  readonly actionError: AppError | null;
+  request(reason: string): Promise<Result<SoukRequest>>;
+  refetch: () => void;
+}
+
+export function useSoukItem(itemId: string): SoukItemApi {
+  const container = useProviderContainer();
+  const auth = useAuth();
+  const client = useQueryClient();
+  const { limits } = useSoukLimits();
+  const userId = auth.user?.id ?? null;
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<AppError | null>(null);
+
+  const deps = useMemo(
+    () => ({
+      souk: container.repositories.souk,
+      requests: container.repositories.soukRequests,
+      audit: container.repositories.audit,
+    }),
+    [container],
+  );
+
+  const query = useQuery({
+    queryKey: ['souk', 'item', container.mode, itemId, userId],
+    enabled: container.mode === 'demo' && itemId.length > 0,
+    staleTime: 5_000,
+    queryFn: async (): Promise<Result<SoukItemPayload | null>> => {
+      const found = await container.repositories.souk.getById(itemId);
+      if (!found.ok) return found;
+      const item = found.value;
+      if (!item) return { ok: true, value: null };
+      const isOwner = userId !== null && item.donorId === userId;
+      let myRequest: PartyRequestView | null = null;
+      if (userId) {
+        const requests = await container.repositories.soukRequests.listByItem(itemId);
+        if (!requests.ok) return requests;
+        const mine = requests.value.find((r) => r.requesterId === userId) ?? null;
+        myRequest = mine ? toPartyRequestView(mine) : null;
+      }
+      return {
+        ok: true,
+        value: {
+          item: toPublicItemView(item),
+          isOwner,
+          myRequest,
+          canRequest:
+            !isOwner && userId !== null && toItemWorkflowStatus(item.status) === 'available',
+        },
+      };
+    },
+  });
+
+  const request = useCallback(
+    async (reason: string): Promise<Result<SoukRequest>> => {
+      setBusy(true);
+      setActionError(null);
+      if (!userId) {
+        const failure = AppError.auth({ code: 'NO_SESSION' });
+        setActionError(failure);
+        setBusy(false);
+        return { ok: false, error: failure };
+      }
+      const result = await createRequest(deps, itemId, userId, reason, limits, new Date());
+      if (result.ok) await client.invalidateQueries({ queryKey: ['souk'] });
+      else setActionError(result.error);
+      setBusy(false);
+      return result;
+    },
+    [deps, itemId, userId, limits, client],
+  );
+
+  const refetch = useCallback(() => {
+    void query.refetch();
+  }, [query]);
+
+  return {
+    data: query.data?.ok ? query.data.value : null,
+    isLoading: query.isLoading,
+    error: query.data && !query.data.ok ? query.data.error : null,
+    notConnected: container.mode !== 'demo',
+    busy,
+    actionError,
+    request,
+    refetch,
+  };
+}
+```
+
+===============================================
+### FILE: src/features/souk/services/item-service.ts
+===============================================
+
+```
+// Item lifecycle. The machine is checked BEFORE any write (ADR-0060).
+// New items start as 'draft' HERE — the mock factory keeps 'available' so
+// seeded items stay browsable.
+import { AppError } from '@/core/errors';
+import { ok, type Result } from '@/core/result';
+import type { AuditRepository } from '@/repositories/contracts/audit';
+import type { SoukItem, SoukRepository } from '@/repositories/contracts/souk';
+import { checkChatRate } from '@/features/weddings/chat/rate-limit';
+import { filterChatMessage } from '@/features/weddings/chat/message-filter'; 
+import { ItemDraftSchema } from '../schemas/item';
+import { detectDuplicate } from '../state/duplicate';
+import {
+  assertItemTransition,
+  toItemWorkflowStatus,
+  type ItemActor,
+  type ItemWorkflowStatus,
+} from '../state/item-machine';
+import { itemExpiryFrom, type SoukLimits } from '../state/limits';
+import { canSouk, type SoukRole } from '../state/permissions';
+import { detectSaleWords, hasNoResaleConsent } from '../state/sale-lexicon';
+
+export interface SoukItemDeps {
+  readonly souk: SoukRepository;
+  readonly audit: AuditRepository;
+}
+
+export interface CreateItemInput {
+  readonly donorId: string;
+  readonly title: string;
+  readonly category: string;
+  readonly condition: 'new' | 'good' | 'acceptable';
+  readonly description: string;
+  readonly governorateId: string;
+  readonly districtId: string | null;
+  readonly deliveryMethod: 'self_pickup' | 'donor_delivers' | 'volunteer_help';
+  readonly imageFileIds: readonly string[];
+  readonly imageFingerprints: readonly string[];
+  readonly estimatedValue: number | null;
+  readonly noResaleConsent: boolean;
+}
+
+async function loadItem(deps: SoukItemDeps, itemId: string): Promise<Result<SoukItem>> {
+  const found = await deps.souk.getById(itemId);
+  if (!found.ok) return found;
+  if (!found.value) return { ok: false, error: AppError.notFound({ code: 'ITEM_NOT_FOUND' }) };
+  return ok(found.value);
+}
+
+export async function createItemDraft(
+  deps: SoukItemDeps,
+  input: CreateItemInput,
+  limits: SoukLimits,
+  now: Date,
+): Promise<Result<SoukItem>> {
+  if (!input.donorId) return { ok: false, error: AppError.auth({ code: 'NO_SESSION' }) };
+  const parsed = ItemDraftSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: AppError.validation({ cause: parsed.error }) };
+  }
+  if (!hasNoResaleConsent(input.noResaleConsent ? now.toISOString() : null)) {
+    return { ok: false, error: AppError.validation({ code: 'NO_RESALE_CONSENT_REQUIRED' }) };
+  }
+  if (input.imageFileIds.length > limits.maxItemImages) {
+    return { ok: false, error: AppError.validation({ code: 'TOO_MANY_IMAGES' }) };
+  }
+
+  const listed = await deps.souk.list({ limit: 200 });
+  if (!listed.ok) return listed;
+  const mine = listed.value.items.filter((i) => i.donorId === input.donorId);
+  const rate = checkChatRate(
+    mine.map((i) => Date.parse(i.createdAt)),
+    now.getTime(),
+    limits.itemCreateRate,
+  );
+  if (!rate.allowed) {
+    return { ok: false, error: AppError.conflict({ code: 'ITEM_RATE_LIMITED' }) };
+  }
+
+  const sale = detectSaleWords(`${input.title} ${input.description}`);
+  const screened = filterChatMessage(`${input.title} ${input.description}`);
+  if (!screened.allowed && screened.reason !== 'tooLong' && screened.reason !== 'empty') {
+    return { ok: false, error: AppError.validation({ code: 'ITEM_CONTACT_IN_DESCRIPTION' }) };
+  }
+  const duplicate = detectDuplicate(
+    {
+      imageFingerprints: input.imageFingerprints,
+      title: input.title,
+      governorateId: input.governorateId,
+      donorId: input.donorId,
+    },
+    listed.value.items,
+  );
+
+  const created = await deps.souk.create({
+    titleKey: 'marketplace:souk.customItem',
+    status: 'draft',
+    title: input.title,
+    category: input.category,
+    description: input.description,
+    donorId: input.donorId,
+    condition: input.condition,
+    governorateId: input.governorateId,
+    districtId: input.districtId,
+    deliveryMethod: input.deliveryMethod,
+    imageFileIds: input.imageFileIds,
+    imageFingerprints: input.imageFingerprints,
+    estimatedValue: input.estimatedValue,
+    noResaleConsentAt: now.toISOString(),
+  });
+  if (!created.ok) return created;
+
+  // The factory defaults to 'available'; a user item must start as a draft.
+  const drafted = await deps.souk.update(created.value.id, {
+    status: 'draft',
+    saleWordFlag: sale.flagged,
+    duplicateFlag: duplicate.flagged,
+  });
+  if (!drafted.ok) return drafted;
+  await deps.audit.append({
+    actorId: input.donorId,
+    action: 'souk.item.draft',
+    target: `souk-item:${created.value.id}`,
+    meta: { saleFlag: sale.flagged, duplicateFlag: duplicate.flagged },
+  });
+  return ok(drafted.value);
+}
+
+async function move(
+  deps: SoukItemDeps,
+  itemId: string,
+  to: ItemWorkflowStatus,
+  actor: ItemActor,
+  actorId: string,
+  patch: Parameters<SoukRepository['update']>[1] = {},
+): Promise<Result<SoukItem>> {
+  const item = await loadItem(deps, itemId);
+  if (!item.ok) return item;
+  const snapshot = item.value;
+  const from = toItemWorkflowStatus(snapshot.status);
+  const allowed = assertItemTransition(from, to, actor);
+  if (!allowed.ok) return allowed;
+  const moved = await deps.souk.update(itemId, { ...patch, status: to });
+  if (!moved.ok) return moved;
+  await deps.audit.append({
+    actorId,
+    action: `souk.item.${to}`,
+    target: `souk-item:${itemId}`,
+    meta: { from, to },
+  });
+  return ok(moved.value);
+}
+
+/** Walks draft → pending_review → available, never skipping a declared step. */
+export async function submitItemForPublication(
+  deps: SoukItemDeps,
+  itemId: string,
+  donorId: string,
+  limits: SoukLimits,
+  now: Date,
+): Promise<Result<SoukItem>> {
+  const item = await loadItem(deps, itemId);
+  if (!item.ok) return item;
+  const snapshot = item.value;
+  if (snapshot.donorId !== donorId) {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_ITEM_DONOR' }) };
+  }
+  if (!hasNoResaleConsent(snapshot.noResaleConsentAt)) {
+    return { ok: false, error: AppError.validation({ code: 'NO_RESALE_CONSENT_REQUIRED' }) };
+  }
+  if (limits.requireItemReview) {
+    return move(deps, itemId, 'pending_review', 'donor', donorId);
+  }
+  const published = await move(deps, itemId, 'available', 'donor', donorId, {
+    expiresAt: itemExpiryFrom(now.toISOString(), limits.itemExpiryDays),
+  });
+  return published;
+}
+
+export async function reviewItem(
+  deps: SoukItemDeps,
+  itemId: string,
+  actorRole: SoukRole,
+  actorId: string,
+  decision: 'available' | 'rejected',
+  limits: SoukLimits,
+  now: Date,
+  reasonKey?: string,
+): Promise<Result<SoukItem>> {
+  if (!canSouk(actorRole, 'publish_item')) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  if (decision === 'rejected' && !reasonKey) {
+    return { ok: false, error: AppError.validation({ code: 'REASON_REQUIRED' }) };
+  }
+  return move(deps, itemId, decision, 'moderator', actorId, {
+    ...(decision === 'available'
+      ? { expiresAt: itemExpiryFrom(now.toISOString(), limits.itemExpiryDays) }
+      : { rejectionReasonKey: reasonKey ?? null }),
+  });
+}
+
+export async function withdrawItem(
+  deps: SoukItemDeps,
+  itemId: string,
+  donorId: string,
+): Promise<Result<SoukItem>> {
+  const item = await loadItem(deps, itemId);
+  if (!item.ok) return item;
+  if (item.value.donorId !== donorId) {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_ITEM_DONOR' }) };
+  }
+  return move(deps, itemId, 'withdrawn', 'donor', donorId);
+}
+
+/** System-only: the client computes expiry but never writes it. */
+export async function expireItem(
+  deps: SoukItemDeps,
+  itemId: string,
+  actorId: string,
+): Promise<Result<SoukItem>> {
+  return move(deps, itemId, 'expired', 'system', actorId);
+}
+
+export async function relistItem(
+  deps: SoukItemDeps,
+  itemId: string,
+  donorId: string,
+): Promise<Result<SoukItem>> {
+  const item = await loadItem(deps, itemId);
+  if (!item.ok) return item;
+  if (item.value.donorId !== donorId) {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_ITEM_DONOR' }) };
+  }
+  return move(deps, itemId, 'draft', 'donor', donorId, { expiresAt: null });
+}
+
+/** System transitions driven by request acceptance/cancellation. */
+export function reserveItem(
+  deps: SoukItemDeps,
+  itemId: string,
+  requestId: string,
+  actorId: string,
+): Promise<Result<SoukItem>> {
+  return move(deps, itemId, 'reserved', 'system', actorId, {
+    reservedForRequestId: requestId,
+  });
+}
+
+export function releaseItem(
+  deps: SoukItemDeps,
+  itemId: string,
+  actorId: string,
+): Promise<Result<SoukItem>> {
+  return move(deps, itemId, 'available', 'system', actorId, { reservedForRequestId: null });
+}
+
+export function markItemHandedOver(
+  deps: SoukItemDeps,
+  itemId: string,
+  actorId: string,
+): Promise<Result<SoukItem>> {
+  return move(deps, itemId, 'handed_over', 'system', actorId);
+}
+```
+
+===============================================
+### FILE: src/features/souk/state/limits.ts
+===============================================
+
+```
+// Operational Souk values (D-4). Read from system_settings; every fallback is
+// provisional and never an approved policy.
+import type { RateLimitConfig } from '@/features/weddings/chat/rate-limit';
+import type { DocumentLimits } from '@/features/assistance/engine/rules.types';
+
+/** Shared record with P10/P11; each reader picks only its own fields. */
+export const SYSTEM_SETTINGS_KEY = 'system_settings';
+
+/** PENDING_POLICY — provisional until the owner approves. */
+export const DEFAULT_MAX_ACTIVE_REQUESTS = 3;
+export const DEFAULT_MAX_ITEM_IMAGES = 4;
+export const DEFAULT_ITEM_EXPIRY_DAYS = 60;
+export const DEFAULT_REQUIRE_ITEM_REVIEW = false;
+
+export const DEFAULT_ITEM_CREATE_RATE: RateLimitConfig = Object.freeze({
+  maxMessages: 3,
+  windowMs: 60 * 60 * 1000,
+});
+export const DEFAULT_REQUEST_CREATE_RATE: RateLimitConfig = Object.freeze({
+  maxMessages: 5,
+  windowMs: 60 * 60 * 1000,
+});
+export const DEFAULT_SOUK_CHAT_RATE: RateLimitConfig = Object.freeze({
+  maxMessages: 10,
+  windowMs: 60 * 1000,
+});
+
+/**
+ * Souk-owned media limits. Deliberately NOT imported from partners/config:
+ * changing partner limits must never silently change Souk behaviour.
+ */
+export const SOUK_MEDIA_LIMITS: DocumentLimits = Object.freeze({
+  imageMaxBytes: 5 * 1024 * 1024,
+  pdfMaxBytes: 10 * 1024 * 1024,
+  allowedMimeTypes: Object.freeze(['image/jpeg', 'image/png', 'application/pdf']),
+});
+
+export interface SoukLimits {
+  readonly maxActiveRequests: number;
+  readonly maxItemImages: number;
+  readonly itemExpiryDays: number;
+  readonly requireItemReview: boolean;
+  readonly itemCreateRate: RateLimitConfig;
+  readonly requestCreateRate: RateLimitConfig;
+}
+
+export const DEFAULT_SOUK_LIMITS: SoukLimits = Object.freeze({
+  maxActiveRequests: DEFAULT_MAX_ACTIVE_REQUESTS,
+  maxItemImages: DEFAULT_MAX_ITEM_IMAGES,
+  itemExpiryDays: DEFAULT_ITEM_EXPIRY_DAYS,
+  requireItemReview: DEFAULT_REQUIRE_ITEM_REVIEW,
+  itemCreateRate: DEFAULT_ITEM_CREATE_RATE,
+  requestCreateRate: DEFAULT_REQUEST_CREATE_RATE,
+});
+
+function positiveInt(value: unknown, fallback: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return fallback;
+  if (value < 1 || value > max) return fallback;
+  return value;
+}
+
+export function resolveSoukLimits(value: unknown): SoukLimits {
+  if (typeof value !== 'object' || value === null) return DEFAULT_SOUK_LIMITS;
+  const raw = value as Record<string, unknown>;
+  return Object.freeze({
+    maxActiveRequests: positiveInt(raw.soukMaxActiveRequests, DEFAULT_MAX_ACTIVE_REQUESTS, 20),
+    maxItemImages: positiveInt(raw.soukMaxItemImages, DEFAULT_MAX_ITEM_IMAGES, 12),
+    itemExpiryDays: positiveInt(raw.soukItemExpiryDays, DEFAULT_ITEM_EXPIRY_DAYS, 365),
+    // Review can be switched ON from settings at the first abuse (D-4).
+    requireItemReview:
+      typeof raw.soukRequireItemReview === 'boolean'
+        ? raw.soukRequireItemReview
+        : DEFAULT_REQUIRE_ITEM_REVIEW,
+    itemCreateRate: DEFAULT_ITEM_CREATE_RATE,
+    requestCreateRate: DEFAULT_REQUEST_CREATE_RATE,
+  });
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function itemExpiryFrom(publishedAt: string, expiryDays: number): string | null {
+  const stamp = Date.parse(publishedAt);
+  if (Number.isNaN(stamp) || !Number.isFinite(expiryDays) || expiryDays <= 0) return null;
+  return new Date(stamp + expiryDays * DAY_MS).toISOString();
+}
+
+export function isItemExpired(expiresAt: string | null | undefined, now: Date): boolean {
+  if (!expiresAt) return false;
+  const stamp = Date.parse(expiresAt);
+  if (Number.isNaN(stamp)) return false;
+  return stamp <= now.getTime();
+}
+```
+
+===============================================
+### FILE: src/features/dev/DevSoukScreen.tsx
+===============================================
+
+```
+// Demo-only Souk simulator. Runs the SAME services the staff console will use
+// in P17, with an explicit admin actor. Never in the user path.
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet } from 'react-native';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  ListItem,
+  NotConnectedState,
+  Screen,
+  Text,
+} from '@/components/ui';
+import { ROUTES, href } from '@/constants/routes';
+import { useProviderContainer } from '@/providers';
+import type { Result } from '@/core/result';
+import type { SoukItem } from '@/repositories/contracts/souk';
+import type { SoukRequest } from '@/repositories/contracts/souk-request';
+import type { SoukReport } from '@/repositories/contracts/souk-report';
+import { SoukItemStatusBadge, SoukRequestStatusBadge } from '../souk/components/SoukBadges';
+import { soukErrorKey } from '../souk/state/error-keys';
+import { expireItem, reviewItem } from '../souk/services/item-service';
+import { decideRequest } from '../souk/services/request-service';
+import { resolveReport } from '../souk/services/report-service';
+import { DEFAULT_SOUK_LIMITS } from '../souk/state/limits';
+import { useTheme } from '@/theme';
+
+export function DevSoukScreen() {
+  const theme = useTheme();
+  const router = useRouter();
+  const { t } = useTranslation();
+  const container = useProviderContainer();
+  const client = useQueryClient();
+  const [itemId, setItemId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const itemDeps = useMemo(
+    () => ({ souk: container.repositories.souk, audit: container.repositories.audit }),
+    [container],
+  );
+  const requestDeps = useMemo(
+    () => ({
+      souk: container.repositories.souk,
+      requests: container.repositories.soukRequests,
+      audit: container.repositories.audit,
+    }),
+    [container],
+  );
+  const reportDeps = useMemo(
+    () => ({ reports: container.repositories.soukReports, audit: container.repositories.audit }),
+    [container],
+  );
+
+  const itemsQuery = useQuery({
+    queryKey: ['dev', 'souk', 'items', container.mode],
+    enabled: container.mode === 'demo',
+    staleTime: 3_000,
+    queryFn: async (): Promise<Result<readonly SoukItem[]>> => {
+      const listed = await container.repositories.souk.list({ limit: 50 });
+      if (!listed.ok) return listed;
+      return { ok: true, value: listed.value.items };
+    },
+  });
+
+  const requestsQuery = useQuery({
+    queryKey: ['dev', 'souk', 'requests', container.mode, itemId],
+    enabled: container.mode === 'demo' && itemId !== null,
+    staleTime: 3_000,
+    queryFn: async (): Promise<Result<readonly SoukRequest[]>> => {
+      if (!itemId) return { ok: true, value: [] };
+      return container.repositories.soukRequests.listByItem(itemId);
+    },
+  });
+
+  const reportsQuery = useQuery({
+    queryKey: ['dev', 'souk', 'reports', container.mode],
+    enabled: container.mode === 'demo',
+    staleTime: 3_000,
+    queryFn: () => container.repositories.soukReports.list({ limit: 20 }),
+  });
+
+  const refresh = useCallback(async (): Promise<void> => {
+    await client.invalidateQueries({ queryKey: ['dev'] });
+    await client.invalidateQueries({ queryKey: ['souk'] });
+  }, [client]);
+
+  const settle = useCallback(
+    async (run: () => Promise<Result<unknown>>): Promise<void> => {
+      setBusy(true);
+      setMessage(null);
+      setFailure(null);
+      const result = await run();
+      if (result.ok) setMessage(t('marketplace:souk.dev.applied'));
+      else setFailure(t(soukErrorKey(result.error)));
+      await refresh();
+      setBusy(false);
+    },
+    [refresh, t],
+  );
+
+  if (container.mode !== 'demo') {
+    return (
+      <Screen testID="dev-souk-screen" style={styles.center}>
+        <NotConnectedState
+          title={t('marketplace:souk.dev.notDemo')}
+          description={t('marketplace:souk.browser.notConnectedDescription')}
+        />
+      </Screen>
+    );
+  }
+
+  const items = itemsQuery.data?.ok ? itemsQuery.data.value : [];
+  const requests = requestsQuery.data?.ok ? requestsQuery.data.value : [];
+  const reports = reportsQuery.data?.ok ? reportsQuery.data.value.items : [];
+  const selected = items.find((item) => item.id === itemId) ?? null;
+
+  return (
+    <Screen
+      scroll
+      testID="dev-souk-screen"
+      contentStyle={{ gap: theme.spacing[4], paddingBottom: theme.spacing[10] }}
+    >
+      <Button
+        variant="ghost"
+        size="sm"
+        leftIcon="arrowLeft"
+        label={t('common:buttons.back')}
+        onPress={() => router.replace(href(ROUTES.dev))}
+        testID="dev-souk-back"
+        style={styles.back}
+      />
+      <Text variant="h1">{t('marketplace:souk.dev.title')}</Text>
+      <Badge variant="demo" label={t('marketplace:souk.demo.badge')} />
+      <Text variant="body" color="secondary">
+        {t('marketplace:souk.dev.subtitle')}
+      </Text>
+
+      {message ? <Banner variant="info" message={message} testID="dev-souk-message" /> : null}
+      {failure ? <Banner variant="error" message={failure} testID="dev-souk-error" /> : null}
+
+      <Text variant="h3">{t('marketplace:souk.dev.itemsTitle')}</Text>
+      {items.length === 0 ? (
+        <Text variant="body" color="secondary" testID="dev-souk-items-empty">
+          {t('marketplace:souk.dev.itemsEmpty')}
+        </Text>
+      ) : (
+        items.map((item) => (
+          <ListItem
+            key={item.id}
+            variant="card"
+            title={item.title ?? t(item.titleKey)}
+            subtitle={t(`marketplace:souk.itemStatus.${item.status}`)}
+            onPress={() => setItemId(item.id)}
+            testID={`dev-souk-item-${item.id}`}
+          />
+        ))
+      )}
+
+      {selected ? (
+        <Card style={{ gap: theme.spacing[2] }} testID="dev-souk-item-actions">
+          <Text variant="h3">{selected.title ?? t(selected.titleKey)}</Text>
+          <SoukItemStatusBadge status={selected.status} testID="dev-souk-item-status" />
+          {selected.status === 'pending_review' ? (
+            <>
+              <Button
+                size="sm"
+                loading={busy}
+                label={t('marketplace:souk.dev.approveItem')}
+                onPress={() => {
+                  void settle(() =>
+                    reviewItem(
+                      itemDeps,
+                      selected.id,
+                      'admin',
+                      'dev-moderator',
+                      'available',
+                      DEFAULT_SOUK_LIMITS,
+                      new Date(),
+                    ),
+                  );
+                }}
+                testID="dev-souk-approve-item"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={busy}
+                label={t('marketplace:souk.dev.rejectItem')}
+                onPress={() => {
+                  void settle(() =>
+                    reviewItem(
+                      itemDeps,
+                      selected.id,
+                      'admin',
+                      'dev-moderator',
+                      'rejected',
+                      DEFAULT_SOUK_LIMITS,
+                      new Date(),
+                      'marketplace:souk.dev.rejectReason',
+                    ),
+                  );
+                }}
+                testID="dev-souk-reject-item"
+              />
+            </>
+          ) : null}
+          {selected.status === 'available' ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              loading={busy}
+              label={t('marketplace:souk.dev.expireItem')}
+              onPress={() => {
+                void settle(() => expireItem(itemDeps, selected.id, 'dev-system'));
+              }}
+              testID="dev-souk-expire-item"
+            />
+          ) : null}
+        </Card>
+      ) : null}
+
+      {selected ? (
+        <>
+          <Text variant="h3">{t('marketplace:souk.dev.requestsTitle')}</Text>
+          {requests.length === 0 ? (
+            <Text variant="body" color="secondary" testID="dev-souk-requests-empty">
+              {t('marketplace:souk.dev.requestsEmpty')}
+            </Text>
+          ) : (
+            requests.map((request) => (
+              <Card
+                key={request.id}
+                style={{ gap: theme.spacing[2] }}
+                testID={`dev-souk-request-${request.id}`}
+              >
+                <SoukRequestStatusBadge status={request.status} />
+                {request.status === 'pending' ? (
+                  <>
+                    <Button
+                      size="sm"
+                      loading={busy}
+                      label={t('marketplace:souk.dev.acceptRequest')}
+                      onPress={() => {
+                        void settle(() =>
+                          decideRequest(
+                            requestDeps,
+                            request.id,
+                            'dev-moderator',
+                            'admin',
+                            'accepted',
+                            new Date(),
+                          ),
+                        );
+                      }}
+                      testID={`dev-souk-accept-request-${request.id}`}
+                    />
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={busy}
+                      label={t('marketplace:souk.dev.rejectRequest')}
+                      onPress={() => {
+                        void settle(() =>
+                          decideRequest(
+                            requestDeps,
+                            request.id,
+                            'dev-moderator',
+                            'admin',
+                            'rejected',
+                            new Date(),
+                            'marketplace:souk.dev.rejectReason',
+                          ),
+                        );
+                      }}
+                      testID={`dev-souk-reject-request-${request.id}`}
+                    />
+                  </>
+                ) : null}
+              </Card>
+            ))
+          )}
+        </>
+      ) : null}
+
+      <Text variant="h3">{t('marketplace:souk.dev.reportsTitle')}</Text>
+      {reports.length === 0 ? (
+        <Text variant="body" color="secondary" testID="dev-souk-reports-empty">
+          {t('marketplace:souk.dev.reportsEmpty')}
+        </Text>
+      ) : (
+        reports.map((report: SoukReport) => (
+          <Card
+            key={report.id}
+            style={{ gap: theme.spacing[2] }}
+            testID={`dev-souk-report-${report.id}`}
+          >
+            <Text variant="bodyStrong">{t(report.reasonKey)}</Text>
+            <Badge
+              variant={report.status === 'resolved' ? 'success' : 'pending'}
+              size="sm"
+              label={t(`marketplace:souk.dev.reportStatus.${report.status}`)}
+            />
+            {report.status === 'open' ? (
+              <Button
+                size="sm"
+                loading={busy}
+                label={t('marketplace:souk.dev.resolveReport')}
+                onPress={() => {
+                  void settle(() =>
+                    resolveReport(reportDeps, report.id, 'admin', 'dev-moderator', 'resolved'),
+                  );
+                }}
+                testID={`dev-souk-resolve-report-${report.id}`}
+              />
+            ) : null}
+          </Card>
+        ))
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { justifyContent: 'center' },
+  back: { alignSelf: 'flex-start', marginTop: 8 },
+});
+```
+
+===============================================
+### FILE: src/repositories/contracts/settings.ts
+===============================================
+
+```
+import type { Result } from '@/core/result';
+
+export interface Settings {
+  readonly key: string;
+  readonly value: Readonly<Record<string, unknown>>;
+  readonly updatedAt: string;
+}
+
+export interface SettingsRepository {
+  get(key: string): Promise<Result<Settings | null>>;
+  update(key: string, value: Readonly<Record<string, unknown>>): Promise<Result<Settings>>;
+}
+```
+
+===============================================
+### FILE: src/features/assistance/services/workflow-service.ts
+===============================================
+
+```
+// Enforces the strict machine, persists the change, and writes an audit entry.
+// The repository stays permissive (P03 contract); this service is the guard.
+// Known limitation: status + metadata are two calls in the mock, so a partial
+// failure can leave them out of sync. P18 makes the transition atomic.
+import { AppError } from '@/core/errors';
+import type { Result } from '@/core/result';
+import type {
+  Application,
+  ApplicationRepository,
+  UpdateApplicationInput,
+} from '@/repositories/contracts/application';
+import type { AuditRepository } from '@/repositories/contracts/audit';
+import { assertTransition, toWorkflowStatus, type WorkflowActor } from '../state-machine';
+import { appendApplicationAudit } from './audit-trail';
+
+export interface WorkflowDeps {
+  readonly applications: ApplicationRepository;
+  readonly audit: AuditRepository;
+}
+
+export interface TransitionParams {
+  readonly applicationId: string;
+  readonly to: Parameters<typeof assertTransition>[1];
+  readonly actor: WorkflowActor;
+  readonly actorId: string;
+  readonly patch?: UpdateApplicationInput;
+  readonly reviewerNote?: string;
+  /** Required for the appeal window check; comes from the versioned rules. */
+  readonly appealWindowDays?: number;
+  readonly now?: Date;
+}
+
+export async function applyTransition(
+  deps: WorkflowDeps,
+  params: TransitionParams,
+): Promise<Result<Application>> {
+  const found = await deps.applications.getById(params.applicationId);
+  if (!found.ok) return found;
+  const existing = found.value;
+  if (!existing) {
+    return { ok: false, error: AppError.notFound({ code: 'APPLICATION_NOT_FOUND' }) };
+  }
+
+  const from = toWorkflowStatus(existing.status);
+  const allowed = assertTransition(from, params.to, params.actor);
+  if (!allowed.ok) return allowed;
+
+  if (params.to === 'appealed') {
+    if (existing.appeal) {
+      return { ok: false, error: AppError.conflict({ code: 'APPEAL_ALREADY_USED' }) };
+    }
+    const decidedAt = existing.decision?.decidedAt;
+    const windowDays = params.appealWindowDays;
+    if (decidedAt && windowDays !== undefined) {
+      const now = (params.now ?? new Date()).getTime();
+      const elapsed = now - Date.parse(decidedAt);
+      if (Number.isFinite(elapsed) && elapsed > windowDays * 24 * 60 * 60 * 1000) {
+        return { ok: false, error: AppError.conflict({ code: 'APPEAL_WINDOW_CLOSED' }) };
+      }
+    }
+  }
+
+  if (params.patch) {
+    const patched = await deps.applications.update(params.applicationId, params.patch);
+    if (!patched.ok) return patched;
+  }
+
+  const moved =
+    params.to === 'submitted'
+      ? await deps.applications.submit(params.applicationId)
+      : await deps.applications.updateStatus(
+          params.applicationId,
+          params.to,
+          params.reviewerNote,
+        );
+  if (!moved.ok) return moved;
+
+  await appendApplicationAudit(deps.audit, {
+    actorId: params.actorId,
+    applicationId: params.applicationId,
+    action: `application.${params.to}`,
+    from,
+    to: params.to,
+    ruleVersion: moved.value.evaluation?.ruleVersion,
+  });
+
+  return moved;
+}
+```
+
+===============================================
+### FILE: src/features/partners/services/offer-lifecycle-service.ts
+===============================================
+
+```
+// Offer lifecycle. Publication requires a LIVE verification record for the
+// owning partner. 'expired' is written by the system only.
+import { AppError } from '@/core/errors';
+import { ok, type Result } from '@/core/result';
+import type { AuditRepository } from '@/repositories/contracts/audit';
+import type {
+  CreateOfferInput,
+  Offer,
+  OfferRepository,
+  UpdateOfferInput,
+} from '@/repositories/contracts/offer';
+import type { PartnerRepository } from '@/repositories/contracts/partner';
+import type { PartnerVerificationRepository } from '@/repositories/contracts/partner-verification';
+import { audienceOption } from '../config/limits';
+import { OfferDraftSchema } from '../schemas/offer';
+import {
+  assertOfferTransition,
+  toOfferWorkflowStatus,
+} from '../state/offer-machine';
+import { can, type MarketplaceRole } from '../state/permissions';
+import { isVerified } from '../state/verification';
+
+export interface OfferLifecycleDeps {
+  readonly offers: OfferRepository;
+  readonly partners: PartnerRepository;
+  readonly verifications: PartnerVerificationRepository;
+  readonly audit: AuditRepository;
+}
+
+async function loadOffer(deps: OfferLifecycleDeps, offerId: string): Promise<Result<Offer>> {
+  const found = await deps.offers.getById(offerId);
+  if (!found.ok) return found;
+  if (!found.value) return { ok: false, error: AppError.notFound({ code: 'OFFER_NOT_FOUND' }) };
+  return ok(found.value);
+}
+
+async function assertOwner(
+  deps: OfferLifecycleDeps,
+  offer: Offer,
+  ownerId: string,
+): Promise<Result<void>> {
+  const partner = await deps.partners.getById(offer.partnerId);
+  if (!partner.ok) return partner;
+  if (!partner.value) return { ok: false, error: AppError.notFound({ code: 'PARTNER_NOT_FOUND' }) };
+  if (partner.value.ownerId !== ownerId) {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_PARTNER_OWNER' }) };
+  }
+  return ok(undefined);
+}
+
+export async function createOfferDraft(
+  deps: OfferLifecycleDeps,
+  ownerId: string,
+  partnerId: string,
+  input: unknown,
+): Promise<Result<Offer>> {
+  if (!ownerId) return { ok: false, error: AppError.auth({ code: 'NO_SESSION' }) };
+  const parsed = OfferDraftSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: AppError.validation({ cause: parsed.error }) };
+  }
+  if (!audienceOption(parsed.data.audience).enabled) {
+    return { ok: false, error: AppError.conflict({ code: 'AUDIENCE_NOT_APPROVED' }) };
+  }
+  const partner = await deps.partners.getById(partnerId);
+  if (!partner.ok) return partner;
+  if (!partner.value) return { ok: false, error: AppError.notFound({ code: 'PARTNER_NOT_FOUND' }) };
+  if (partner.value.ownerId !== ownerId) {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_PARTNER_OWNER' }) };
+  }
+  if (partner.value.status === 'suspended') {
+    return { ok: false, error: AppError.conflict({ code: 'PARTNER_SUSPENDED' }) };
+  }
+
+  const payload: CreateOfferInput = {
+    partnerId,
+    titleKey: 'marketplace:offers.title',
+    title: parsed.data.title,
+    discountPercent:
+      parsed.data.discountType === 'percent' ? parsed.data.discountValue : 0,
+    discountType: parsed.data.discountType,
+    discountValue: parsed.data.discountValue,
+    audience: parsed.data.audience,
+    products: parsed.data.products,
+    terms: parsed.data.terms,
+    validFrom: parsed.data.validFrom,
+    validUntil: parsed.data.validUntil,
+    imageFileIds: parsed.data.imageFileIds,
+    category: parsed.data.category,
+    governorateId: parsed.data.governorateId,
+  };
+  const created = await deps.offers.create(payload);
+  if (!created.ok) return created;
+  await deps.audit.append({
+    actorId: ownerId,
+    action: 'offer.draft.created',
+    target: `offer:${created.value.id}`,
+  });
+  return ok(created.value);
+}
+
+export async function editOfferDraft(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  ownerId: string,
+  input: unknown,
+): Promise<Result<Offer>> {
+  const offer = await loadOffer(deps, offerId);
+  if (!offer.ok) return offer;
+  const owned = await assertOwner(deps, offer.value, ownerId);
+  if (!owned.ok) return owned;
+  const status = toOfferWorkflowStatus(offer.value.status);
+  if (status !== 'draft' && status !== 'rejected') {
+    return { ok: false, error: AppError.conflict({ code: 'OFFER_NOT_EDITABLE' }) };
+  }
+  const parsed = OfferDraftSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: AppError.validation({ cause: parsed.error }) };
+  }
+  if (!audienceOption(parsed.data.audience).enabled) {
+    return { ok: false, error: AppError.conflict({ code: 'AUDIENCE_NOT_APPROVED' }) };
+  }
+  const patch: UpdateOfferInput = {
+    title: parsed.data.title,
+    discountPercent: parsed.data.discountType === 'percent' ? parsed.data.discountValue : 0,
+    discountType: parsed.data.discountType,
+    discountValue: parsed.data.discountValue,
+    audience: parsed.data.audience,
+    products: parsed.data.products,
+    terms: parsed.data.terms,
+    validFrom: parsed.data.validFrom,
+    validUntil: parsed.data.validUntil,
+    imageFileIds: parsed.data.imageFileIds,
+    category: parsed.data.category,
+    governorateId: parsed.data.governorateId,
+    rejectionReasonKey: null,
+  };
+  return deps.offers.update(offerId, patch);
+}
+
+async function ownerTransition(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  ownerId: string,
+  to: Parameters<typeof assertOfferTransition>[1],
+  patch: UpdateOfferInput = {},
+  action?: string,
+): Promise<Result<Offer>> {
+  const offer = await loadOffer(deps, offerId);
+  if (!offer.ok) return offer;
+  const owned = await assertOwner(deps, offer.value, ownerId);
+  if (!owned.ok) return owned;
+  const from = toOfferWorkflowStatus(offer.value.status);
+  const allowed = assertOfferTransition(from, to, 'partner_owner');
+  if (!allowed.ok) return allowed;
+  const moved = await deps.offers.update(offerId, { ...patch, status: to });
+  if (!moved.ok) return moved;
+  await deps.audit.append({
+    actorId: ownerId,
+    action: action ?? `offer.${to}`,
+    target: `offer:${offerId}`,
+    meta: { from, to },
+  });
+  return ok(moved.value);
+}
+
+export function submitOfferForReview(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  ownerId: string,
+): Promise<Result<Offer>> {
+  return ownerTransition(deps, offerId, ownerId, 'in_review', {
+    reviewRequestedAt: new Date().toISOString(),
+    rejectionReasonKey: null,
+  });
+}
+
+export function cancelOffer(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  ownerId: string,
+): Promise<Result<Offer>> {
+  return ownerTransition(deps, offerId, ownerId, 'cancelled');
+}
+
+export function renewOffer(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  ownerId: string,
+  validFrom: string,
+  validUntil: string,
+): Promise<Result<Offer>> {
+  if (Date.parse(validUntil) <= Date.parse(validFrom)) {
+    return Promise.resolve({
+      ok: false,
+      error: AppError.validation({ code: 'INVALID_VALIDITY_WINDOW' }),
+    });
+  }
+  return ownerTransition(deps, offerId, ownerId, 'in_review', { validFrom, validUntil });
+}
+
+export async function reviewOffer(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  actorRole: MarketplaceRole,
+  actorId: string,
+  decision: 'approved' | 'rejected',
+  reasonKey?: string,
+): Promise<Result<Offer>> {
+  if (!can(actorRole, 'review_offer')) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  if (decision === 'rejected' && !reasonKey) {
+    return { ok: false, error: AppError.validation({ code: 'REASON_REQUIRED' }) };
+  }
+  const offer = await loadOffer(deps, offerId);
+  if (!offer.ok) return offer;
+  const from = toOfferWorkflowStatus(offer.value.status);
+  const allowed = assertOfferTransition(from, decision, 'reviewer');
+  if (!allowed.ok) return allowed;
+  const moved = await deps.offers.update(offerId, {
+    status: decision,
+    rejectionReasonKey: decision === 'rejected' ? (reasonKey ?? null) : null,
+  });
+  if (!moved.ok) return moved;
+  await deps.audit.append({
+    actorId,
+    action: `offer.review.${decision}`,
+    target: `offer:${offerId}`,
+    meta: { from, to: decision },
+  });
+  return ok(moved.value);
+}
+
+/** Publication is gated by a LIVE verification record — never by a status field. */
+export async function publishOffer(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  actorRole: MarketplaceRole,
+  actorId: string,
+): Promise<Result<Offer>> {
+  if (!can(actorRole, 'publish_offer')) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  const offer = await loadOffer(deps, offerId);
+  if (!offer.ok) return offer;
+  const latest = await deps.verifications.getLatest(offer.value.partnerId);
+  if (!latest.ok) return latest;
+  if (!isVerified(latest.value, new Date())) {
+    return { ok: false, error: AppError.conflict({ code: 'PARTNER_NOT_VERIFIED' }) };
+  }
+  const from = toOfferWorkflowStatus(offer.value.status);
+  const allowed = assertOfferTransition(from, 'active', 'reviewer');
+  if (!allowed.ok) return allowed;
+  const moved = await deps.offers.update(offerId, {
+    status: 'active',
+    publishedAt: new Date().toISOString(),
+  });
+  if (!moved.ok) return moved;
+  await deps.audit.append({
+    actorId,
+    action: 'offer.published',
+    target: `offer:${offerId}`,
+    meta: { from, to: 'active' },
+  });
+  return ok(moved.value);
+}
+
+/** System-only: the client computes expiry but never writes it. */
+export async function expireOffer(
+  deps: OfferLifecycleDeps,
+  offerId: string,
+  actorId: string,
+): Promise<Result<Offer>> {
+  const offer = await loadOffer(deps, offerId);
+  if (!offer.ok) return offer;
+  const from = toOfferWorkflowStatus(offer.value.status);
+  const allowed = assertOfferTransition(from, 'expired', 'system');
+  if (!allowed.ok) return allowed;
+  const moved = await deps.offers.update(offerId, { status: 'expired' });
+  if (!moved.ok) return moved;
+  await deps.audit.append({
+    actorId,
+    action: 'offer.expired',
+    target: `offer:${offerId}`,
+    meta: { from, to: 'expired' },
+  });
+  return ok(moved.value);
+}
+```
+
+===============================================
+### FILE: src/features/weddings/services/group-service.ts
+===============================================
+
+```
+// Domain enforcement for group lifecycle and membership (ADR-0027 pattern):
+// repositories persist, this service guards. RLS in P18 is the real boundary.
+import { AppError } from '@/core/errors';
+import { ok, type Result } from '@/core/result';
+import type { AuditRepository } from '@/repositories/contracts/audit';
+import type { NotificationRepository } from '@/repositories/contracts/notification';
+import type { Wedding, WeddingRepository } from '@/repositories/contracts/wedding';
+import type {
+  GroupInvitation,
+  GroupMember,
+  GroupRole,
+  JoinRequest,
+  WeddingGroupRepository,
+} from '@/repositories/contracts/wedding-group';
+import { assertGroupTransition, toGroupStatus, type GroupStatus } from '../state/group-machine';
+import { can } from '../state/roles';
+import { DEFAULT_WITHDRAWAL_POLICY, isWithdrawalWindowOpen } from '../engine/withdrawal-impact';
+import { notifyWedding } from './wedding-notifications';
+
+export interface GroupDeps {
+  readonly weddings: WeddingRepository;
+  readonly groups: WeddingGroupRepository;
+  readonly notifications: NotificationRepository;
+  readonly audit: AuditRepository;
+}
+
+export interface CreateGroupInput {
+  readonly organizerId: string;
+  readonly title: string;
+  readonly governorateId: string;
+  readonly districtId: string | null;
+  readonly city: string | null;
+  readonly scheduledDate: string;
+  readonly alternateDate: string | null;
+  readonly targetCount: number;
+  readonly description: string | null;
+  readonly maxGroupSize: number;
+}
+
+async function actorRole(
+  groups: WeddingGroupRepository,
+  groupId: string,
+  userId: string,
+): Promise<Result<GroupRole>> {
+  const member = await groups.getMember(groupId, userId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  return ok(member.value.role);
+}
+
+export async function createGroup(
+  deps: GroupDeps,
+  input: CreateGroupInput,
+): Promise<Result<Wedding>> {
+  if (input.targetCount > input.maxGroupSize) {
+    return { ok: false, error: AppError.validation({ code: 'GROUP_TOO_LARGE' }) };
+  }
+  const created = await deps.weddings.create({
+    titleKey: 'weddings:custom.title',
+    title: input.title,
+    description: input.description,
+    scheduledDate: input.scheduledDate,
+    alternateDate: input.alternateDate,
+    capacity: input.targetCount,
+    targetCount: input.targetCount,
+    organizerId: input.organizerId,
+    governorateId: input.governorateId,
+    districtId: input.districtId,
+    city: input.city,
+    withdrawalPolicyVersion: DEFAULT_WITHDRAWAL_POLICY.version,
+    maxGroupSize: input.maxGroupSize,
+  });
+  if (!created.ok) return created;
+
+  const member = await deps.groups.addMember({
+    groupId: created.value.id,
+    userId: input.organizerId,
+    role: 'organizer',
+    displayNameConsent: true,
+  });
+  if (!member.ok) return member;
+
+  const opened = await deps.weddings.update(created.value.id, { status: 'open' });
+  if (!opened.ok) return opened;
+  await deps.audit.append({
+    actorId: input.organizerId,
+    action: 'wedding.created',
+    target: `wedding:${created.value.id}`,
+    meta: { to: 'open' },
+  });
+  return ok(opened.value);
+}
+
+export async function requestJoin(
+  deps: GroupDeps,
+  groupId: string,
+  userId: string,
+  message: string,
+  displayNameConsent: boolean,
+): Promise<Result<JoinRequest>> {
+  const group = await deps.weddings.getById(groupId);
+  if (!group.ok) return group;
+  if (!group.value) return { ok: false, error: AppError.notFound({ code: 'GROUP_NOT_FOUND' }) };
+  const status = toGroupStatus(group.value.status);
+  if (status !== 'open' && status !== 'planning') {
+    return { ok: false, error: AppError.conflict({ code: 'GROUP_NOT_JOINABLE' }) };
+  }
+  const existing = await deps.groups.getMember(groupId, userId);
+  if (!existing.ok) return existing;
+  if (existing.value && existing.value.status === 'active') {
+    return { ok: false, error: AppError.conflict({ code: 'ALREADY_MEMBER' }) };
+  }
+  const members = await deps.groups.listMembers(groupId);
+  if (!members.ok) return members;
+  const active = members.value.filter((m) => m.status === 'active').length;
+  const hardCap = group.value.maxGroupSize ?? group.value.capacity;
+  const ceiling = Math.min(group.value.capacity, hardCap);
+  if (active >= ceiling) {
+    return { ok: false, error: AppError.conflict({ code: 'GROUP_FULL' }) };
+  }
+  return deps.groups.createJoinRequest({ groupId, userId, message, displayNameConsent });
+}
+
+export async function decideJoin(
+  deps: GroupDeps,
+  groupId: string,
+  requestId: string,
+  actorId: string,
+  decision: 'approved' | 'rejected',
+  reasonKey?: string,
+): Promise<Result<JoinRequest>> {
+  const role = await actorRole(deps.groups, groupId, actorId);
+  if (!role.ok) return role;
+  const permission = decision === 'approved' ? 'approve_join' : 'reject_join';
+  if (!can(role.value, permission)) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  const requests = await deps.groups.listJoinRequests(groupId);
+  if (!requests.ok) return requests;
+  const request = requests.value.find((r) => r.id === requestId);
+  if (!request) return { ok: false, error: AppError.notFound({ code: 'REQUEST_NOT_FOUND' }) };
+
+  const decided = await deps.groups.decideJoinRequest(requestId, {
+    decision,
+    decidedBy: actorId,
+    reasonKey: reasonKey ?? null,
+  });
+  if (!decided.ok) return decided;
+
+  if (decision === 'approved') {
+    const added = await deps.groups.addMember({
+      groupId,
+      userId: request.userId,
+      displayNameConsent: request.displayNameConsent,
+    });
+    if (!added.ok) return added;
+  }
+  await notifyWedding(
+    deps.notifications,
+    request.userId,
+    decision === 'approved' ? 'joinApproved' : 'joinRejected',
+  );
+  await deps.audit.append({
+    actorId,
+    action: `wedding.join.${decision}`,
+    target: `wedding:${groupId}`,
+    meta: { to: decision },
+  });
+  return ok(decided.value);
+}
+
+export async function inviteMember(
+  deps: GroupDeps,
+  groupId: string,
+  inviterId: string,
+  inviteeId: string,
+): Promise<Result<GroupInvitation>> {
+  const role = await actorRole(deps.groups, groupId, inviterId);
+  if (!role.ok) return role;
+  if (!can(role.value, 'invite')) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  const invitation = await deps.groups.createInvitation({ groupId, inviterId, inviteeId });
+  if (!invitation.ok) return invitation;
+  await notifyWedding(deps.notifications, inviteeId, 'invite');
+  return ok(invitation.value);
+}
+
+export async function respondInvite(
+  deps: GroupDeps,
+  groupId: string,
+  invitationId: string,
+  userId: string,
+  accept: boolean,
+  displayNameConsent: boolean,
+): Promise<Result<GroupInvitation>> {
+  const invitations = await deps.groups.listInvitations(groupId);
+  if (!invitations.ok) return invitations;
+  const invitation = invitations.value.find((i) => i.id === invitationId);
+  if (!invitation) {
+    return { ok: false, error: AppError.notFound({ code: 'INVITATION_NOT_FOUND' }) };
+  }
+  if (invitation.inviteeId !== userId) {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_INVITEE' }) };
+  }
+  const updated = await deps.groups.updateInvitation(
+    invitationId,
+    accept ? 'accepted' : 'declined',
+  );
+  if (!updated.ok) return updated;
+  if (accept) {
+    const added = await deps.groups.addMember({
+      groupId,
+      userId,
+      displayNameConsent,
+    });
+    if (!added.ok) return added;
+  }
+  return ok(updated.value);
+}
+
+export async function changeMemberRole(
+  deps: GroupDeps,
+  groupId: string,
+  memberId: string,
+  actorId: string,
+  role: GroupRole,
+): Promise<Result<GroupMember>> {
+  const actor = await actorRole(deps.groups, groupId, actorId);
+  if (!actor.ok) return actor;
+  if (actor.value !== 'organizer') {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  if (role === 'organizer') {
+    return { ok: false, error: AppError.validation({ code: 'SINGLE_ORGANIZER' }) };
+  }
+  return deps.groups.updateMember(memberId, { role });
+}
+
+export async function withdrawMember(
+  deps: GroupDeps,
+  groupId: string,
+  userId: string,
+  scheduledDate: string,
+  now: Date,
+): Promise<Result<GroupMember>> {
+  const member = await deps.groups.getMember(groupId, userId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  if (member.value.role === 'organizer') {
+    return { ok: false, error: AppError.conflict({ code: 'ORGANIZER_MUST_CANCEL' }) };
+  }
+  const withinWindow = isWithdrawalWindowOpen(scheduledDate, now);
+  const updated = await deps.groups.updateMember(member.value.id, {
+    status: 'withdrawn',
+    withdrawnAt: now.toISOString(),
+  });
+  if (!updated.ok) return updated;
+  await deps.audit.append({
+    actorId: userId,
+    action: 'wedding.withdrawn',
+    target: `wedding:${groupId}`,
+    meta: { to: 'withdrawn', withinWindow },
+  });
+  return ok(updated.value);
+}
+
+export async function transitionGroup(
+  deps: GroupDeps,
+  groupId: string,
+  actorId: string,
+  to: GroupStatus,
+  options: { readonly reasonKey?: string; readonly budgetAdopted?: boolean } = {},
+): Promise<Result<Wedding>> {
+  const group = await deps.weddings.getById(groupId);
+  if (!group.ok) return group;
+  if (!group.value) return { ok: false, error: AppError.notFound({ code: 'GROUP_NOT_FOUND' }) };
+  const role = await actorRole(deps.groups, groupId, actorId);
+  if (!role.ok) return role;
+  if (role.value !== 'organizer') {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  const from = toGroupStatus(group.value.status);
+  const allowed = assertGroupTransition(from, to, 'organizer');
+  if (!allowed.ok) return allowed;
+  if (to === 'agreed' && options.budgetAdopted !== true) {
+    return { ok: false, error: AppError.conflict({ code: 'BUDGET_NOT_ADOPTED' }) };
+  }
+  if (to === 'cancelled' && !options.reasonKey) {
+    return { ok: false, error: AppError.validation({ code: 'REASON_REQUIRED' }) };
+  }
+  const updated = await deps.weddings.update(groupId, {
+    status: to,
+    ...(options.reasonKey !== undefined && { cancellationReasonKey: options.reasonKey }),
+  });
+  if (!updated.ok) return updated;
+  await deps.audit.append({
+    actorId,
+    action: `wedding.${to}`,
+    target: `wedding:${groupId}`,
+    meta: { from, to },
+  });
+  return ok(updated.value);
+}
+```
+
+===============================================
+### FILE: src/features/weddings/services/poll-service.ts
+===============================================
+
+```
+import { AppError } from '@/core/errors';
+import { ok, type Result } from '@/core/result';
+import type { AuditRepository } from '@/repositories/contracts/audit';
+import type { NotificationRepository } from '@/repositories/contracts/notification';
+import type {
+  CreatePollInput,
+  WeddingPoll,
+  WeddingPollRepository,
+  WeddingVote,
+} from '@/repositories/contracts/wedding-poll';
+import type { WeddingGroupRepository } from '@/repositories/contracts/wedding-group';
+import { can } from '../state/roles';
+import { canChangeVote } from '../state/poll-rules';
+import { notifyWedding } from './wedding-notifications';
+
+export interface PollDeps {
+  readonly polls: WeddingPollRepository;
+  readonly groups: WeddingGroupRepository;
+  readonly notifications: NotificationRepository;
+  readonly audit: AuditRepository;
+}
+
+export async function createPoll(
+  deps: PollDeps,
+  groupId: string,
+  actorId: string,
+  input: Omit<CreatePollInput, 'groupId' | 'createdById'>,
+): Promise<Result<WeddingPoll>> {
+  const member = await deps.groups.getMember(groupId, actorId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  if (!can(member.value.role, 'create_poll')) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  const created = await deps.polls.createPoll({
+    ...input,
+    groupId,
+    createdById: actorId,
+  });
+  if (!created.ok) return created;
+  const members = await deps.groups.listMembers(groupId);
+  if (members.ok) {
+    for (const row of members.value) {
+      if (row.status === 'active' && row.userId !== actorId) {
+        await notifyWedding(deps.notifications, row.userId, 'poll');
+      }
+    }
+  }
+  await deps.audit.append({
+    actorId,
+    action: 'wedding.poll.created',
+    target: `wedding:${groupId}`,
+  });
+  return ok(created.value);
+}
+
+export async function castVote(
+  deps: PollDeps,
+  pollId: string,
+  userId: string,
+  optionId: string,
+  now: Date,
+): Promise<Result<WeddingVote>> {
+  const poll = await deps.polls.getPoll(pollId);
+  if (!poll.ok) return poll;
+  if (!poll.value) return { ok: false, error: AppError.notFound({ code: 'POLL_NOT_FOUND' }) };
+  const member = await deps.groups.getMember(poll.value.groupId, userId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  if (!canChangeVote(poll.value.deadline, now)) {
+    return { ok: false, error: AppError.conflict({ code: 'POLL_CLOSED' }) };
+  }
+  return deps.polls.castVote({ pollId, userId, optionId });
+}
+
+export async function closePoll(
+  deps: PollDeps,
+  pollId: string,
+  actorId: string,
+): Promise<Result<WeddingPoll>> {
+  const poll = await deps.polls.getPoll(pollId);
+  if (!poll.ok) return poll;
+  if (!poll.value) return { ok: false, error: AppError.notFound({ code: 'POLL_NOT_FOUND' }) };
+  const member = await deps.groups.getMember(poll.value.groupId, actorId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  if (!can(member.value.role, 'close_poll')) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  return deps.polls.closePoll(pollId);
+}
+```
+
+===============================================
+### FILE: src/features/weddings/services/budget-service.ts
+===============================================
+
+```
+// Budget versions, unanimous approvals and adoption. The group only reaches
+// 'agreed' when EVERY active member approved the current version — the flag
+// passed to transitionGroup is derived here, never supplied by a caller.
+import { AppError } from '@/core/errors';
+import { ok, type Result } from '@/core/result';
+import type { AuditRepository } from '@/repositories/contracts/audit';
+import type { NotificationRepository } from '@/repositories/contracts/notification';
+import type { WeddingRepository } from '@/repositories/contracts/wedding';
+import type {
+  BudgetItem,
+  BudgetVersion,
+  CreateBudgetItemInput,
+  MemberCustomShare,
+  MemberWeight,
+  SplitMode,
+  WeddingAgreement,
+  WeddingBudgetRepository,
+} from '@/repositories/contracts/wedding-budget';
+import type {
+  GroupRole,
+  WeddingGroupRepository,
+} from '@/repositories/contracts/wedding-group';
+import { computeCostSharing } from '../engine/cost-sharing';
+import { allApproved, bumpVersion, missingApprovals, requiredApprovals } from '../state/approvals';
+import { toGroupStatus } from '../state/group-machine';
+import { can, type GroupPermission } from '../state/roles';
+import { transitionGroup } from './group-service';
+import { notifyWedding } from './wedding-notifications';
+
+export interface BudgetDeps {
+  readonly budgets: WeddingBudgetRepository;
+  readonly groups: WeddingGroupRepository;
+  readonly weddings: WeddingRepository;
+  readonly notifications: NotificationRepository;
+  readonly audit: AuditRepository;
+}
+
+async function requirePermission(
+  deps: BudgetDeps,
+  groupId: string,
+  userId: string,
+  permission: GroupPermission,
+): Promise<Result<GroupRole>> {
+  const member = await deps.groups.getMember(groupId, userId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  if (!can(member.value.role, permission)) {
+    return { ok: false, error: AppError.forbidden({ code: 'NO_PERMISSION' }) };
+  }
+  return ok(member.value.role);
+}
+
+async function activeMemberIds(
+  deps: BudgetDeps,
+  groupId: string,
+): Promise<Result<readonly string[]>> {
+  const listed = await deps.groups.listMembers(groupId);
+  if (!listed.ok) return listed;
+  return ok(requiredApprovals(listed.value.filter((m) => m.status === 'active').map((m) => m.userId)));
+}
+
+async function notifyMembers(deps: BudgetDeps, groupId: string, exceptId: string): Promise<void> {
+  const listed = await deps.groups.listMembers(groupId);
+  if (!listed.ok) return;
+  for (const member of listed.value) {
+    if (member.status === 'active' && member.userId !== exceptId) {
+      await notifyWedding(deps.notifications, member.userId, 'budget');
+    }
+  }
+}
+
+/** Editing an adopted version reopens planning so approvals start over. */
+async function reopenIfAdopted(
+  deps: BudgetDeps,
+  groupId: string,
+  version: BudgetVersion,
+  actorId: string,
+): Promise<void> {
+  if (version.status !== 'adopted') return;
+  await deps.budgets.updateVersion(version.id, { status: 'draft', adoptedAt: null });
+  const group = await deps.weddings.getById(groupId);
+  if (group.ok && group.value && toGroupStatus(group.value.status) === 'agreed') {
+    await transitionGroup(deps, groupId, actorId, 'planning');
+  }
+}
+
+export interface SplitInput {
+  readonly splitMode: SplitMode;
+  readonly weights?: readonly MemberWeight[];
+  readonly customShares?: readonly MemberCustomShare[];
+}
+
+export async function createBudgetVersion(
+  deps: BudgetDeps,
+  groupId: string,
+  actorId: string,
+  input: SplitInput,
+): Promise<Result<BudgetVersion>> {
+  const allowed = await requirePermission(deps, groupId, actorId, 'edit_budget');
+  if (!allowed.ok) return allowed;
+  const versions = await deps.budgets.listVersions(groupId);
+  if (!versions.ok) return versions;
+  const highest = versions.value.reduce((max, v) => (v.version > max ? v.version : max), 0);
+  const created = await deps.budgets.createVersion({
+    groupId,
+    version: bumpVersion(highest),
+    splitMode: input.splitMode,
+    weights: input.weights ?? [],
+    customShares: input.customShares ?? [],
+  });
+  if (!created.ok) return created;
+  await deps.audit.append({
+    actorId,
+    action: 'wedding.budget.version',
+    target: `wedding:${groupId}`,
+    meta: { version: created.value.version },
+  });
+  return ok(created.value);
+}
+
+export async function addBudgetItem(
+  deps: BudgetDeps,
+  groupId: string,
+  versionId: string,
+  actorId: string,
+  input: Omit<CreateBudgetItemInput, 'versionId' | 'groupId'>,
+): Promise<Result<BudgetItem>> {
+  const allowed = await requirePermission(deps, groupId, actorId, 'edit_budget');
+  if (!allowed.ok) return allowed;
+  const version = await deps.budgets.getVersion(versionId);
+  if (!version.ok) return version;
+  if (!version.value) return { ok: false, error: AppError.notFound({ code: 'VERSION_NOT_FOUND' }) };
+
+  const added = await deps.budgets.addItem({ ...input, versionId, groupId });
+  if (!added.ok) return added;
+  await reopenIfAdopted(deps, groupId, version.value, actorId);
+  await notifyMembers(deps, groupId, actorId);
+  await deps.audit.append({
+    actorId,
+    action: 'wedding.budget.item.added',
+    target: `wedding:${groupId}`,
+    meta: { to: 'draft' },
+  });
+  return ok(added.value);
+}
+
+export async function removeBudgetItem(
+  deps: BudgetDeps,
+  groupId: string,
+  versionId: string,
+  itemId: string,
+  actorId: string,
+): Promise<Result<void>> {
+  const allowed = await requirePermission(deps, groupId, actorId, 'edit_budget');
+  if (!allowed.ok) return allowed;
+  const version = await deps.budgets.getVersion(versionId);
+  if (!version.ok) return version;
+  if (!version.value) return { ok: false, error: AppError.notFound({ code: 'VERSION_NOT_FOUND' }) };
+  const removed = await deps.budgets.removeItem(itemId);
+  if (!removed.ok) return removed;
+  await reopenIfAdopted(deps, groupId, version.value, actorId);
+  await notifyMembers(deps, groupId, actorId);
+  return ok(undefined);
+}
+
+export async function setSplit(
+  deps: BudgetDeps,
+  groupId: string,
+  versionId: string,
+  actorId: string,
+  input: SplitInput,
+): Promise<Result<BudgetVersion>> {
+  const allowed = await requirePermission(deps, groupId, actorId, 'edit_budget');
+  if (!allowed.ok) return allowed;
+  const version = await deps.budgets.getVersion(versionId);
+  if (!version.ok) return version;
+  if (!version.value) return { ok: false, error: AppError.notFound({ code: 'VERSION_NOT_FOUND' }) };
+  const updated = await deps.budgets.updateVersion(versionId, {
+    splitMode: input.splitMode,
+    weights: input.weights ?? [],
+    customShares: input.customShares ?? [],
+  });
+  if (!updated.ok) return updated;
+  await reopenIfAdopted(deps, groupId, version.value, actorId);
+  await notifyMembers(deps, groupId, actorId);
+  return ok(updated.value);
+}
+
+export async function approveShare(
+  deps: BudgetDeps,
+  groupId: string,
+  versionId: string,
+  userId: string,
+): Promise<Result<void>> {
+  const member = await deps.groups.getMember(groupId, userId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  const approved = await deps.budgets.approveShare(versionId, userId);
+  if (!approved.ok) return approved;
+  await deps.audit.append({
+    actorId: userId,
+    action: 'wedding.budget.approved',
+    target: `wedding:${groupId}`,
+  });
+  return ok(undefined);
+}
+
+/** Derives budgetAdopted from unanimous approval — never from a caller flag. */
+export async function adoptBudget(
+  deps: BudgetDeps,
+  groupId: string,
+  versionId: string,
+  actorId: string,
+): Promise<Result<WeddingAgreement>> {
+  const allowed = await requirePermission(deps, groupId, actorId, 'adopt_budget');
+  if (!allowed.ok) return allowed;
+  const version = await deps.budgets.getVersion(versionId);
+  if (!version.ok) return version;
+  if (!version.value) return { ok: false, error: AppError.notFound({ code: 'VERSION_NOT_FOUND' }) };
+
+  const snapshot = version.value;
+  const required = await activeMemberIds(deps, groupId);
+  if (!required.ok) return required;
+  const approvals = await deps.budgets.listApprovals(versionId);
+  if (!approvals.ok) return approvals;
+  if (!allApproved(required.value, approvals.value)) {
+    return {
+      ok: false,
+      error: AppError.conflict({
+        code: 'APPROVALS_INCOMPLETE',
+        context: { missing: missingApprovals(required.value, approvals.value).length },
+      }),
+    };
+  }
+
+  const items = await deps.budgets.listItems(versionId);
+  if (!items.ok) return items;
+  const report = computeCostSharing({
+    members: required.value.map((memberId) => ({
+      memberId,
+      weight: snapshot.weights.find((w) => w.memberId === memberId)?.weight ?? 1,
+      customAmount: snapshot.customShares.find((c) => c.memberId === memberId)?.amount ?? 0,
+    })),
+    items: items.value.map((i) => ({
+      id: i.id,
+      scope: i.scope,
+      amount: i.amount,
+      memberId: i.memberId ?? null,
+    })),
+    mode: version.value.splitMode,
+  });
+  if (!report.ok) return report;
+
+  const adopted = await deps.budgets.updateVersion(versionId, {
+    status: 'adopted',
+    adoptedAt: new Date().toISOString(),
+  });
+  if (!adopted.ok) return adopted;
+
+  const current = await deps.weddings.getById(groupId);
+  if (!current.ok) return current;
+  if (current.value && toGroupStatus(current.value.status) === 'open') {
+    const planned = await transitionGroup(deps, groupId, actorId, 'planning');
+    if (!planned.ok) return planned;
+  }
+
+  const moved = await transitionGroup(deps, groupId, actorId, 'agreed', { budgetAdopted: true });
+  if (!moved.ok) return moved;
+
+  const agreement = await deps.budgets.createAgreement({
+    groupId,
+    versionId,
+    summaryKey: 'weddings:agreement.summary',
+  });
+  if (!agreement.ok) return agreement;
+  await notifyMembers(deps, groupId, actorId);
+  await deps.audit.append({
+    actorId,
+    action: 'wedding.budget.adopted',
+    target: `wedding:${groupId}`,
+    meta: { to: 'agreed', version: version.value.version },
+  });
+  return ok(agreement.value);
+}
+
+export async function acknowledgeAgreement(
+  deps: BudgetDeps,
+  groupId: string,
+  agreementId: string,
+  userId: string,
+): Promise<Result<WeddingAgreement>> {
+  const member = await deps.groups.getMember(groupId, userId);
+  if (!member.ok) return member;
+  if (!member.value || member.value.status !== 'active') {
+    return { ok: false, error: AppError.forbidden({ code: 'NOT_MEMBER' }) };
+  }
+  const acknowledged = await deps.budgets.acknowledgeAgreement(agreementId, userId);
+  if (!acknowledged.ok) return acknowledged;
+  await deps.audit.append({
+    actorId: userId,
+    action: 'wedding.agreement.acknowledged',
+    target: `wedding:${groupId}`,
+  });
+  return ok(acknowledged.value);
+}
+
+/** Re-issues a version after membership change (withdrawal / new member). */
+export async function reissueVersion(
+  deps: BudgetDeps,
+  groupId: string,
+  actorId: string,
+): Promise<Result<BudgetVersion>> {
+  const allowed = await requirePermission(deps, groupId, actorId, 'edit_budget');
+  if (!allowed.ok) return allowed;
+  const versions = await deps.budgets.listVersions(groupId);
+  if (!versions.ok) return versions;
+  const latest = versions.value.reduce<BudgetVersion | null>(
+    (best, v) => (best === null || v.version > best.version ? v : best),
+    null,
+  );
+  if (!latest) return { ok: false, error: AppError.notFound({ code: 'VERSION_NOT_FOUND' }) };
+  const items = await deps.budgets.listItems(latest.id);
+  if (!items.ok) return items;
+  const active = await activeMemberIds(deps, groupId);
+  if (!active.ok) return active;
+
+  const created = await createBudgetVersion(deps, groupId, actorId, {
+    splitMode: latest.splitMode === 'custom' ? 'equal' : latest.splitMode,
+    weights: latest.weights.filter((w) => active.value.includes(w.memberId)),
+  });
+  if (!created.ok) return created;
+  for (const item of items.value) {
+    if (item.scope === 'individual' && !active.value.includes(item.memberId ?? '')) continue;
+    await deps.budgets.addItem({
+      versionId: created.value.id,
+      groupId,
+      category: item.category,
+      labelKey: item.labelKey,
+      amount: item.amount,
+      scope: item.scope,
+      memberId: item.memberId ?? null,
+      offerId: item.offerId ?? null,
+    });
+  }
+  await reopenIfAdopted(deps, groupId, latest, actorId);
+  await notifyMembers(deps, groupId, actorId);
+  return ok(created.value);
+}
+```
+
+===============================================
+### FILE: src/features/weddings/services/wedding-notifications.ts
+===============================================
+
+```
+// In-app notifications only. Push arrives in P16; nothing here claims otherwise.
+import type { NotificationRepository } from '@/repositories/contracts/notification';
+
+export type WeddingNotificationKind =
+  | 'invite'
+  | 'joinApproved'
+  | 'joinRejected'
+  | 'poll'
+  | 'budget'
+  | 'dateChange';
+
+export async function notifyWedding(
+  notifications: NotificationRepository,
+  userId: string,
+  kind: WeddingNotificationKind,
+): Promise<void> {
+  if (!userId) return;
+  await notifications.create({
+    userId,
+    titleKey: `weddings:notifications.${kind}.title`,
+    bodyKey: `weddings:notifications.${kind}.body`,
+  });
+}
+```
+
