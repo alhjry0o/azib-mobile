@@ -13,12 +13,14 @@
 │  Gate · (onboarding) (auth) (tabs) (features) (staff)    │
 │  (dev) · profile · settings · legal · assistance ·        │
 │  programs · weddings · partners · souk · jobs ·           │
-│  volunteers · tools · learn · initiatives · impact        │
+│  volunteers · tools · learn · initiatives · impact ·      │
+│  notifications · search                                   │
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
 │  src/features/{shell,onboarding,auth,profile,settings,   │
 │    legal,home,assistance,finance,weddings,partners,souk, │
-│    jobs,volunteers,tools,learn,initiatives,impact,dev}   │
+│    jobs,volunteers,tools,learn,initiatives,impact,       │
+│    notifications,search,dev}                             │
 │  + components/{ui,brand,shell}                           │
 └───────────────────────┬──────────────────────────────────┘
                         │ hooks  ← الملكية + البوابة + التصغير
@@ -35,6 +37,8 @@
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
 │  core (Result/AppError/logger) · config · i18n · theme   │
+│  core/events (ناقل متزامن) · core/text (تطبيع عربي نقي)   │
+│  providers/adapters/expo-notifications (حدود Push/محلي)  │
 │  وحدات حدود SDK: token-vault · image-pipeline ·          │
 │    biometric · export-file · hash · document-pipeline ·  │
 │    partners/external-actions · tools/pdf-service ·        │
@@ -74,8 +78,12 @@ app/
 │  └─ article/[slug]
 ├─ initiatives/                  # P15 — كله RequireAuth
 │  ├─ _layout · index
-└─ impact/                       # P15 — عام بإسقاط محجوب
-   ├─ _layout · index · stories
+├─ impact/                       # P15 — عام بإسقاط محجوب
+│  ├─ _layout · index · stories
+├─ notifications/                # P16 — كله RequireAuth
+│  ├─ _layout · index · preferences
+└─ search/                       # P16 — عام بإسقاط عام
+   ├─ _layout · index
 ```
 
 **مصدر الحقيقة:** `src/constants/routes.ts`.
@@ -104,6 +112,8 @@ app/
 | **`learn/saved`** | **`RequireAuth`** + عزل per-owner |
 | **`initiatives/**` (index)** | **`RequireAuth`** + ملكية الالتزام في الخدمة |
 | **`impact/**` (index · stories)** | **عام** بإسقاط مجهول/محجوب · **backend لا يعرض demo** |
+| **`notifications/**` (index · preferences)** | **`RequireAuth`** + **الملكية في الخدمة قبل أي قراءة/تعليم/حذف** |
+| **`search` (index)** | **عام** بإسقاط عام · **7 أنواع سماح فقط** · لا طلبات ولا مستندات ولا أفراد |
 
 > الحارس واجهة فقط؛ الحماية الفعلية RLS في P18 (قاعدة 19).
 
@@ -250,6 +260,41 @@ screens/     ImpactScreen · StoriesScreen
 
 ---
 
+## 15-أ) طبقة الإشعارات (P16)
+
+```
+state/       registry (16 نوعاً) · templates · priority · quiet-hours ·
+             grouping · preferences · ownership
+services/    notification-service (أحداث ⇒ إشعارات · ملكية قبل الكتابة) ·
+             event-subscription (موضع الاشتراك الوحيد)
+hooks/       use-notifications (يغذّي الشارة) · use-notification-preferences
+components/  NotificationScaffold · NotificationCard · PushStatusCard ·
+             NotificationEventsHost (لا يرسم شيئاً)
+screens/     NotificationCenterScreen · NotificationPreferencesScreen
+```
+
+**الضوابط:** حمولة مفاتيح/معرّفات · `resolveRoute` يرفض وجهة نصفية · `safeDeepLink` يرفض `://` · الهدوء يكتم Push فقط و`urgent` يتجاوز · **backend لا يشترك** · **الـDock و`use-notifications-badge` لم يُمسّا** (#20 مُغلق بتغذية المتجر).
+**قيد معلن:** الأعراس ما زالت تُنشئ عبر `notifyWedding` مباشرة (ADR-0123) · `setNotificationHandler` غير مضبوط.
+
+---
+
+## 15-ب) طبقة البحث الموحّد (P16)
+
+```
+state/       normalize-arabic (إعادة تصدير من core/text) · allowlist ·
+             ranking · highlight · filters
+services/    search-index (إسقاط عام من المستودعات) ·
+             unified-search-service (ترتيب/فلاتر عبر الوحدات القائمة)
+hooks/       use-unified-search (debounce · سجل · اقتراحات)
+components/  SearchResultCard (تمييز يقطع النص الأصلي)
+screens/     UnifiedSearchScreen
+```
+
+**تقسيم المسؤولية:** المزوّد **يرشّح مطبَّعاً** (`queryDocuments`) · الميزة **ترتّب وتفلتر وتميّز** ⇒ **لا منطق موازٍ**.
+**الضوابط:** 7 أنواع سماح · 11 ممنوعة · 16 حقلاً ممنوعاً · `selectSafeDocuments` يُسقط لا يرمي · **`souk-items` غير مُدرَج** · السجل محلي محدود قابل للمسح.
+
+---
+
 ## 16) AppMode
 
 | الوضع | Adapters | Registry |
@@ -294,7 +339,8 @@ Auth (15) · Database · Storage · Notification · Payment (ADR-0005) · Email/
 ---
 
 ## 21) الوحدات الحدودية لـSDK (ADR-0022)
-token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash · document-pipeline · partners/external-actions · tools/pdf-service · **learn/video-boundary**.
+token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash · document-pipeline · partners/external-actions · tools/pdf-service · **learn/video-boundary** · **providers/adapters/expo-notifications**.
+**موك عام إلزامي:** أي حزمة أصلية يستوردها مزوّد على مستوى الوحدة تحتاج موكاً في `jest.setup.ts` (ADR-0122) — طُبّق على `expo-notifications` و`expo-device`.
 **استثناء مصرّح به:** وحدتان لـ`expo-linking` بموافقة المالك (ADR-0109) — بند توحيد #103.
 
 ---
@@ -317,7 +363,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 24) Testing
-- **Jest + jest-expo + RNTL v14** — **311 suites · 1805 tests** عند إغلاق P15 (بتقرير المالك).
+- **Jest + jest-expo + RNTL v14** — **336 suites · 1941 tests** عند إغلاق P16 (بتقرير المالك).
+- **موك عام في `jest.setup.ts`** لـ`expo-notifications` و`expo-device`؛ موك ملف الاختبار يفوز عليه.
 - اصطلاحات: `__tests__` · `await render/fireEvent/unmount` · **`rerender` بعد متغيّر وحدة (إلزامي)** · **لا تعيين لمتغيّر وحدة أثناء الرسم** · `AsyncStorage.clear()` أول سطر للمستودع المثبّت · موكات بمعاملات المستدعي · الساعة توافق التخزين · **لا توكيد شكلي**.
 - **غير مغطى بـJest:** الحركة، Blur، الخطوط، EXIF، رفع الوسائط/السير، Carousel RTL، Confetti، الروابط على جهاز، عرض الصور، **توليد PDF حقيقي والخط المضمّن** ⇒ P20/P21.
 - **بنود مفتوحة:** `DevSoukScreen` شكلية (#80) · اختبار «real bucket» لا يبدّل الدلو (#102) · **هشاشة توقيت في اختبارات الشاشات القديمة** (#106).
@@ -404,3 +451,9 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 70. **عدد الملتزمين محجوب دون الحد؛ والأسماء بموافقة منفصلة سارية بلا ترتيب ولا شارات.**
 71. **موافقة النشر تُقرأ محروسة وترفض افتراضياً؛ والسحب يُسقط القصة فوراً.**
 72. **backend لا يعرض أي رقم demo؛ والمقياس بلا مصدر `unavailable` بسبب معلن لا صفر.**
+73. **حمولة الحدث ونص الإشعار مفاتيح ومعرّفات فقط؛ حارس PII في الناقل والمخطط معاً.**
+74. **الملكية قبل قراءة/تعليم/حذف أي إشعار؛ ووجهته داخلية مكتملة فقط.**
+75. **البحث من إسقاط عام بـ7 أنواع سماح؛ و`selectSafeDocuments` يُسقط لا يرمي.**
+76. **مشترك واحد في الناقل، وbackend لا يشترك؛ والنشر لا يرمي ولا يغيّر نتيجة الميزة.**
+77. **الحاوية تُسطّح المزوّدين (`container.notification`)؛ `repositories` وحدها حقيبة.**
+78. **التطبيع في `core/text`؛ المزوّد يرشّح والميزة ترتّب ⇒ لا منطق موازٍ ولا انقلاب طبقات.**
