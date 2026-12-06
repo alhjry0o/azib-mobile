@@ -58,7 +58,14 @@
       "disbursing": "Disbursing",
       "disbursed": "Disbursed",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "under_review": "In review",
+      "info_required": "Awaiting information",
+      "committee_review": "Committee review",
+      "waitlisted": "Waitlisted",
+      "suspended": "Suspended",
+      "withdrawn": "Withdrawn",
+      "closed": "Closed"
     },
     "errors": {
       "invalidTransition": "This status cannot be reached from the current one.",
@@ -416,6 +423,12 @@
       "providerPending": "Registered with provider — awaiting confirmation",
       "providerConfirmed": "Provider confirmed — awaiting financial verification",
       "verified": "Confirmed and financially verified",
+      "declined": "Declined",
+      "cancelled": "Cancelled"
+    },
+    "display": {
+      "pledged": "Unconfirmed donation intent",
+      "confirmed": "Confirmed and financially verified",
       "declined": "Declined",
       "cancelled": "Cancelled"
     },
