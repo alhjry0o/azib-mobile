@@ -109,7 +109,7 @@ describe('DecisionScreen', () => {
       const deps = { applications: repos.applications, audit: repos.audit };
       await applyTransition(deps, {
         applicationId: mockId,
-        to: 'in_review',
+        to: 'under_review',
         actor: 'reviewer',
         actorId: 'r1',
       });
