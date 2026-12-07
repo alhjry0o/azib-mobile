@@ -37,7 +37,9 @@
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
 │  core (Result/AppError/logger) · config · i18n · theme   │
-│  core/events (ناقل متزامن) · core/text (تطبيع عربي نقي)   │
+│  contracts (نقي ذاتي الاكتفاء): enums · machines · text ·  │
+│    privacy · errors/result — كل استيراد نسبي              │
+│  core/events (ناقل متزامن) · core/text (shim)             │
 │  providers/adapters/expo-notifications (حدود Push/محلي)  │
 │  وحدات حدود SDK: token-vault · image-pipeline ·          │
 │    biometric · export-file · hash · document-pipeline ·  │
@@ -295,6 +297,34 @@ screens/     UnifiedSearchScreen
 
 ---
 
+## 15-ج) طبقة العقود المشتركة `src/contracts` (M2 / ADR-0125)
+
+```
+errors.ts · result.ts        # منقولان من core (errors بلا استيرادات · result type-only)
+enums/                       # application-status (11) · axes (appeal 3 + disbursement 5)
+                             # legacy-application (13 + migrate + normalize)
+                             # applicant-view · donation-display
+                             # disbursement · donation (مفردات التمويل العاملة)
+machines/                    # workflow (31 انتقالاً) · disbursement-machine ·
+                             # donation-machine · guards
+text/normalize-arabic.ts     # المصدر الأصلي (core/text و features/search/state shims)
+privacy/suppression.ts       # النقي فقط · الحد 10
+```
+
+**اتجاه التبعية (لا انقلاب):** `repositories/contracts/{disbursement,donation}` **تستورد** المفردات من `contracts/enums` وتعيد تصديرها؛ و`contracts` **لا يستورد** أي شيء من الخارج. **المفردات نُقلت قبل الآلات.**
+
+**الحدود مفروضة آلياً:** `scripts/check-contracts-boundary.cjs` مربوط بـ`lint` — يرفض أي `@/` (حتى `@/contracts`) وأي حزمة خارجية وأي مسار نسبي يهرب من الحدود · **يستثني `__tests__` و`*.test.*`**. **`.cjs` لا `.mjs`** لأن `jest-runtime` يرفض `require()` لـESM.
+
+**8 shims في المسارات القديمة** (`core/{errors,result}` · `core/text/normalize-arabic` · `assistance/state-machine/workflow` · `finance/state-machines/{disbursement-machine,donation-machine,guards}` · `home/stats-privacy`) تعيد التصدير الكامل ⇒ كل مستهلك قائم بلا تغيير. **تُحذف في M2b.**
+
+**لا برميل جذري `contracts/index.ts`:** تصادم `DisbursementStatus`/`DISBURSEMENT_STATUSES`/`isDisbursementTerminal` بين محور الإدارة (5) وآلة التمويل (7) ⇒ الاستهلاك بمسار الوحدة، وبرميل `enums` يُصدّر أنواع التمويل بأسماء `Finance*`.
+
+**النقي فقط من الإخفاء:** التجميع (`computeCommunityStats`/`totalRecordCount`) بقي في `home/stats-privacy.ts` لأنه يستورد أنواع الكيانات.
+
+**مؤجّل إلى AD03:** آلات الشركاء/العروض/السوق/الوظائف/التطوع/الأعراس · `assistance/engine/**` · `weddings/engine/**` · `tools/budget/state/**` · المخططات المشتركة · Tokens.
+
+---
+
 ## 16) AppMode
 
 | الوضع | Adapters | Registry |
@@ -363,7 +393,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 24) Testing
-- **Jest + jest-expo + RNTL v14** — **336 suites · 1941 tests** عند إغلاق P16 (بتقرير المالك).
+- **Jest + jest-expo + RNTL v14** — **343 suites · 1993 tests** عند إغلاق M2 (بتقرير المالك).
+- **فاحص الحدود مُختبَر وحدوياً** على حالات مصطنعة عبر `require('...cjs')` — لا يمسّ المستودع عند الاستيراد.
 - **موك عام في `jest.setup.ts`** لـ`expo-notifications` و`expo-device`؛ موك ملف الاختبار يفوز عليه.
 - اصطلاحات: `__tests__` · `await render/fireEvent/unmount` · **`rerender` بعد متغيّر وحدة (إلزامي)** · **لا تعيين لمتغيّر وحدة أثناء الرسم** · `AsyncStorage.clear()` أول سطر للمستودع المثبّت · موكات بمعاملات المستدعي · الساعة توافق التخزين · **لا توكيد شكلي**.
 - **غير مغطى بـJest:** الحركة، Blur، الخطوط، EXIF، رفع الوسائط/السير، Carousel RTL، Confetti، الروابط على جهاز، عرض الصور، **توليد PDF حقيقي والخط المضمّن** ⇒ P20/P21.
@@ -372,7 +403,7 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 25) CI
-`npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (يشمل العربية) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
+`npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (يشمل العربية **+ فاحص حدود `contracts`**) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
 **لا `continue-on-error` على أي بوابة جودة.**
 
 ---
@@ -456,4 +487,9 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 75. **البحث من إسقاط عام بـ7 أنواع سماح؛ و`selectSafeDocuments` يُسقط لا يرمي.**
 76. **مشترك واحد في الناقل، وbackend لا يشترك؛ والنشر لا يرمي ولا يغيّر نتيجة الميزة.**
 77. **الحاوية تُسطّح المزوّدين (`container.notification`)؛ `repositories` وحدها حقيبة.**
-78. **التطبيع في `core/text`؛ المزوّد يرشّح والميزة ترتّب ⇒ لا منطق موازٍ ولا انقلاب طبقات.**
+78. **التطبيع مصدره `contracts/text`؛ `core/text` و`features/search/state` shims. المزوّد يرشّح والميزة ترتّب ⇒ لا منطق موازٍ.**
+79. **كل استيراد داخل `src/contracts` نسبي؛ الفاحص يرفض أي `@/` أو حزمة خارجية أو هروباً من الحدود.**
+80. **المفردات قبل الآلات؛ وعقود المستودعات تستورد من `contracts` لا العكس.**
+81. **لا برميل جذري لـ`contracts` عند تصادم أسماء نطاقين؛ الاستهلاك بمسار الوحدة.**
+82. **النقي فقط يُنقل؛ ما يستورد أنواع كيانات يبقى في ميزته.**
+83. **سكربت CLI قابل للاختبار الوحدوي ⇒ `.cjs` بـ`module.exports`؛ لا تعديل إعداد Jest العام لأجل ملف.**
