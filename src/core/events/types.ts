@@ -2,7 +2,9 @@
 // No names, no amounts, no phones, no free text (AGENT_RULES §1 #20).
 export const DOMAIN_EVENT_TYPES = [
   'application.status_updated',
-  'application.info_requested',
+  // M2.2: renamed with the unified status axis. The i18n template keys keep
+  // the `infoRequested` spelling on purpose — display keys are not statuses.
+  'application.info_required',
   'application.approved',
   'application.rejected',
   'offer.published',
