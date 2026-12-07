@@ -1,5 +1,7 @@
-// Pure disbursement lifecycle (P09.1). Maker proposes, a DIFFERENT checker
-// approves, finance records proof, the beneficiary confirms or disputes.
+// Pure disbursement lifecycle. Maker proposes, a DIFFERENT checker approves,
+// finance records proof, the beneficiary confirms or disputes.
+// M2.2: beneficiary confirmation is 'confirmed'. A recorded payment is
+// 'paid_recorded' — the two are never conflated.
 import { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
 import type {
@@ -11,7 +13,7 @@ export const DISBURSEMENT_STATUSES = [
   'proposed',
   'approved',
   'paid_recorded',
-  'confirmed_by_beneficiary',
+  'confirmed',
   'disputed',
   'rejected',
 ] as const;
@@ -27,15 +29,12 @@ export const DISBURSEMENT_TRANSITIONS: readonly DisbursementTransition[] = Objec
   Object.freeze({ from: 'proposed', to: 'approved', actor: 'checker' }),
   Object.freeze({ from: 'proposed', to: 'rejected', actor: 'checker' }),
   Object.freeze({ from: 'approved', to: 'paid_recorded', actor: 'finance_officer' }),
-  Object.freeze({ from: 'paid_recorded', to: 'confirmed_by_beneficiary', actor: 'beneficiary' }),
+  Object.freeze({ from: 'paid_recorded', to: 'confirmed', actor: 'beneficiary' }),
   Object.freeze({ from: 'paid_recorded', to: 'disputed', actor: 'beneficiary' }),
   Object.freeze({ from: 'disputed', to: 'paid_recorded', actor: 'finance_officer' }),
 ] as const);
 
-const TERMINAL: readonly DisbursementWorkflowStatus[] = [
-  'confirmed_by_beneficiary',
-  'rejected',
-];
+const TERMINAL: readonly DisbursementWorkflowStatus[] = ['confirmed', 'rejected'];
 
 export function isDisbursementWorkflowStatus(
   value: string,
@@ -43,12 +42,11 @@ export function isDisbursementWorkflowStatus(
   return (DISBURSEMENT_STATUSES as readonly string[]).includes(value);
 }
 
-/** Legacy: pending → proposed, confirmed → paid_recorded (NOT beneficiary-confirmed). */
+/** Legacy 'pending' → proposed. 'confirmed' now means beneficiary confirmation. */
 export function toDisbursementWorkflowStatus(
   status: DisbursementStatus,
 ): DisbursementWorkflowStatus {
   if (status === 'pending') return 'proposed';
-  if (status === 'confirmed') return 'paid_recorded';
   return isDisbursementWorkflowStatus(status) ? status : 'proposed';
 }
 
