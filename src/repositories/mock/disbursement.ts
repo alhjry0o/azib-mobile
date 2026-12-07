@@ -17,7 +17,7 @@ const EVENT_TARGET: Record<DisbursementEvent['type'], DisbursementStatus> = {
   reject: 'rejected',
   record_payment: 'paid_recorded',
   re_record_payment: 'paid_recorded',
-  beneficiary_confirm: 'confirmed_by_beneficiary',
+  beneficiary_confirm: 'confirmed',
   beneficiary_dispute: 'disputed',
 };
 
