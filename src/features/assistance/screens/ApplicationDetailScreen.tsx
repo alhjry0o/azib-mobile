@@ -30,7 +30,8 @@ import {
 import { useAssistanceActions } from '../hooks/use-assistance-actions';
 import { useEligibilityRules } from '../hooks/use-assistance-query';
 
-const CANCELLABLE = ['draft', 'submitted', 'info_requested', 'rejected'];
+// M2.2: unified axis. Withdrawal is the applicant's own cancellation.
+const CANCELLABLE = ['draft', 'submitted', 'info_required', 'rejected'];
 
 export function ApplicationDetailScreen() {
   const theme = useTheme();
@@ -49,7 +50,6 @@ export function ApplicationDetailScreen() {
   const decision = detail.application?.decision ?? null;
   const decidedAt = decision?.decidedAt ? Date.parse(decision.decidedAt) : Number.NaN;
   const windowMs = rules.data.appealWindowDays * 24 * 60 * 60 * 1000;
-
   const withinWindow = useMemo(() => {
     if (Number.isNaN(decidedAt)) return false;
     // eslint-disable-next-line react-hooks/purity
@@ -67,9 +67,7 @@ export function ApplicationDetailScreen() {
       </Screen>
     );
   }
-
   if (detail.forbidden) return <ForbiddenView />;
-
   if (detail.isLoading) {
     return (
       <Screen testID="application-detail-loading" contentStyle={styles.content}>
@@ -78,7 +76,6 @@ export function ApplicationDetailScreen() {
       </Screen>
     );
   }
-
   if (detail.error) {
     return (
       <Screen testID="application-detail-screen" style={styles.center}>
@@ -91,7 +88,6 @@ export function ApplicationDetailScreen() {
       </Screen>
     );
   }
-
   const application = detail.application;
   if (!application) {
     return (
@@ -111,8 +107,8 @@ export function ApplicationDetailScreen() {
   }
 
   const status = toWorkflowStatus(application.status);
-  const appeal = application.appeal ?? null;
-  const canAppeal = status === 'rejected' && appeal === null && withinWindow;
+  const appealOpen = (application.appealStatus ?? 'none') !== 'none';
+  const canAppeal = status === 'rejected' && !appealOpen && withinWindow;
 
   const confirmCancel = (): void => {
     openDialog({
@@ -167,7 +163,6 @@ export function ApplicationDetailScreen() {
           <Badge variant="demo" size="sm" label={t('common:demo.badge')} />
         ) : null}
       </Card>
-
       {application.infoRequest ? (
         <Banner
           variant="warning"
@@ -175,7 +170,6 @@ export function ApplicationDetailScreen() {
           testID="detail-info-banner"
         />
       ) : null}
-
       {actions.error ? (
         <Banner
           variant="error"
@@ -183,12 +177,10 @@ export function ApplicationDetailScreen() {
           testID="detail-action-error"
         />
       ) : null}
-
       <View style={{ gap: theme.spacing[2] }}>
         <Text variant="h3">{t('assistance:detail.timeline')}</Text>
         <StatusTimeline createdAt={application.createdAt} entries={timeline.entries} />
       </View>
-
       <View style={{ gap: theme.spacing[2] }}>
         {application.infoRequest ? (
           <Button
