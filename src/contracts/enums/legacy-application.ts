@@ -1,6 +1,7 @@
 // Full 13-value legacy table (HRD M2 §4). Nothing is left outside the table.
 // Fail-safe defaults never grant a right that was not evidenced.
 import type { ApplicationStatus } from './application-status';
+import { isApplicationStatus } from './application-status';
 import type { AppealStatus, DisbursementStatus, UnifiedApplicationState } from './axes';
 
 export const LEGACY_APPLICATION_STATUSES = [
@@ -86,4 +87,26 @@ export function legacyMigrationCoverage(): readonly LegacyApplicationStatus[] {
   return LEGACY_APPLICATION_STATUSES.filter(
     (status) => migrateLegacyApplicationState({ status }) !== null,
   );
+}
+
+/**
+ * Read-boundary normalisation. Accepts EITHER vocabulary and always returns the
+ * unified axes. Existing axis values win over anything inferred from a legacy
+ * status, so a migrated row is never downgraded.
+ * Unknown values return null — the caller decides, never a silent draft.
+ */
+export function normalizeApplicationState(
+  status: string,
+  appeal?: AppealStatus | null,
+  disbursement?: DisbursementStatus | null,
+): UnifiedApplicationState | null {
+  const base = isApplicationStatus(status)
+    ? Object.freeze({ status, appeal: 'none' as AppealStatus, disbursement: 'none' as DisbursementStatus })
+    : migrateLegacyApplicationState({ status });
+  if (!base) return null;
+  return Object.freeze({
+    status: base.status,
+    appeal: appeal ?? base.appeal,
+    disbursement: disbursement ?? base.disbursement,
+  });
 }
