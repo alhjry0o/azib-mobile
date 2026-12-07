@@ -63,6 +63,7 @@ describe('platform impact delegates and separates', () => {
     const completed = report.metrics.find((m) => m.key === 'assistanceCompleted');
     expect(inReview?.count?.kind).toBe('value');
     if (inReview?.count?.kind === 'value') expect(inReview.count.value).toBe(3);
+    
     // 'disbursed' migrates to closed + paid_recorded (no receipt evidence),
     // so it is NOT a completed case. Only 'completed' migrates to confirmed.
     if (completed?.count?.kind === 'value') expect(completed.count.value).toBe(1);
