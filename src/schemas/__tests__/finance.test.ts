@@ -7,7 +7,7 @@ import {
   ProgramKindSchema,
 } from '../index';
 
-describe('finance schemas (P09)', () => {
+describe('finance schemas', () => {
   it('donation statuses keep legacy values and add the four stages', () => {
     for (const status of ['pending', 'confirmed', 'declined'] as const) {
       expect(DonationStatusSchema.safeParse(status).success).toBe(true);
@@ -24,11 +24,18 @@ describe('finance schemas (P09)', () => {
     expect(DonationStatusSchema.safeParse('received').success).toBe(false);
   });
 
-  it('disbursement statuses keep legacy values and add the workflow', () => {
+  it('disbursement statuses keep legacy pending and add the workflow', () => {
     for (const status of ['pending', 'confirmed', 'proposed', 'approved'] as const) {
       expect(DisbursementStatusSchema.safeParse(status).success).toBe(true);
     }
     expect(DisbursementStatusSchema.safeParse('paid').success).toBe(false);
+  });
+
+  it('M2.2 rejects the old beneficiary-confirmation spelling', () => {
+    expect(DisbursementStatusSchema.safeParse('confirmed_by_beneficiary').success).toBe(false);
+    expect(DisbursementStatusSchema.safeParse('paid_recorded').success).toBe(true);
+    expect(DisbursementStatusSchema.safeParse('disputed').success).toBe(true);
+    expect(DisbursementStatusSchema.safeParse('rejected').success).toBe(true);
   });
 
   it('donation amounts must be positive integers', () => {
@@ -49,9 +56,9 @@ describe('finance schemas (P09)', () => {
   });
 
   it('disbursement amounts must be positive integers', () => {
-    expect(
-      CreateDisbursementInputSchema.safeParse({ applicationId: 'a', amount: 1.5 }).success,
-    ).toBe(false);
+    expect(CreateDisbursementInputSchema.safeParse({ applicationId: 'a', amount: 1.5 }).success).toBe(
+      false,
+    );
     expect(
       CreateDisbursementInputSchema.safeParse({ applicationId: 'a', amount: 100, makerId: 'm' })
         .success,
