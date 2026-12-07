@@ -6,11 +6,10 @@ import {
 
 const ALL_STATUSES: readonly DisbursementStatus[] = [
   'pending',
-  'confirmed',
   'proposed',
   'approved',
   'paid_recorded',
-  'confirmed_by_beneficiary',
+  'confirmed',
   'disputed',
   'rejected',
 ];
@@ -24,8 +23,7 @@ describe('disbursement certainty mapping', () => {
 
   it('never treats a recorded payment as beneficiary-confirmed', () => {
     expect(disbursementCertaintyOf('paid_recorded')).toBe('paidRecorded');
-    expect(disbursementCertaintyOf('confirmed')).toBe('paidRecorded');
-    expect(disbursementCertaintyOf('confirmed_by_beneficiary')).toBe('beneficiaryConfirmed');
+    expect(disbursementCertaintyOf('confirmed')).toBe('beneficiaryConfirmed');
   });
 
   it('treats the legacy pending value as a proposal', () => {
