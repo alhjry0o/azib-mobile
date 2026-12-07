@@ -9,23 +9,36 @@ import {
 } from './application-payload';
 import { CurrencySchema, DataOriginSchema, IdSchema, IsoDateSchema } from './common';
 
-// P08.1 extends the union additively. 'reviewing' and 'disbursed' are legacy
-// values kept readable so P03 contract tests and P17 keep working.
+// M2.2: the unified 11-value axis. Legacy values are migrated at read boundaries.
 export const ApplicationStatusSchema = z.enum([
   'draft',
   'submitted',
-  'reviewing',
+  'under_review',
+  'info_required',
+  'committee_review',
   'approved',
   'rejected',
-  'disbursed',
-  'in_review',
-  'info_requested',
-  'appealed',
-  'appeal_resolved',
-  'disbursing',
-  'completed',
-  'cancelled',
+  'waitlisted',
+  'suspended',
+  'withdrawn',
+  'closed',
 ]);
+
+// Named with the Application prefix so the schemas barrel never collides with
+// the finance DisbursementStatusSchema (which keeps disputed/rejected).
+export const ApplicationAppealStatusSchema = z.enum(['none', 'open', 'resolved']);
+export const ApplicationDisbursementStatusSchema = z.enum([
+  'none',
+  'proposed',
+  'approved',
+  'paid_recorded',
+  'confirmed',
+]);
+
+const axes = {
+  appealStatus: ApplicationAppealStatusSchema.optional(),
+  disbursementStatus: ApplicationDisbursementStatusSchema.optional(),
+};
 
 export const ApplicationSchema = z.object({
   id: IdSchema,
@@ -47,8 +60,8 @@ export const ApplicationSchema = z.object({
   decision: ReviewDecisionSchema.nullable().optional(),
   appeal: AppealRecordSchema.nullable().optional(),
   publicationConsent: PublicationConsentRecordSchema.nullable().optional(),
+  ...axes,
 });
-
 export const CreateApplicationInputSchema = z.object({
   applicantId: IdSchema,
   programId: IdSchema,
@@ -56,7 +69,6 @@ export const CreateApplicationInputSchema = z.object({
   notes: z.string().max(1000).nullable().optional(),
   payload: ApplicationPayloadSchema.optional(),
 });
-
 /** Applicant-editable fields + workflow metadata. Status is NOT patchable here. */
 export const UpdateApplicationInputSchema = z.object({
   requestedAmount: z.number().nonnegative().optional(),
@@ -67,8 +79,8 @@ export const UpdateApplicationInputSchema = z.object({
   decision: ReviewDecisionSchema.nullable().optional(),
   appeal: AppealRecordSchema.nullable().optional(),
   publicationConsent: PublicationConsentRecordSchema.nullable().optional(),
+  ...axes,
 });
-
 export const ApplicationListQuerySchema = z.object({
   limit: z.number().int().positive().optional(),
   offset: z.number().int().nonnegative().optional(),
