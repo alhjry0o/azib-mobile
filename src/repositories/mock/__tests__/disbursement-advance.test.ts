@@ -11,7 +11,7 @@ async function proposal() {
   return { repo, id: created.value.id };
 }
 
-describe('MockDisbursementRepository — P09 additions', () => {
+describe('MockDisbursementRepository — advance', () => {
   it('creates a proposal with a maker and no checker', async () => {
     const { repo, id } = await proposal();
     const found = await repo.getById(id);
@@ -40,7 +40,7 @@ describe('MockDisbursementRepository — P09 additions', () => {
     await repo.advance(id, { type: 'beneficiary_confirm' }, 'beneficiary');
     const confirmed = await repo.getById(id);
     if (confirmed.ok && confirmed.value) {
-      expect(confirmed.value.status).toBe('confirmed_by_beneficiary');
+      expect(confirmed.value.status).toBe('confirmed');
       expect(confirmed.value.beneficiaryConfirmedAt).toBeTruthy();
     }
   });
