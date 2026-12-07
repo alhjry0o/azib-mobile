@@ -25,9 +25,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: mockId }),
 }));
 
-jest.mock('../components/DocumentUploader', () => ({
-  DocumentUploader: () => null,
-}));
+jest.mock('../components/DocumentUploader', () => ({ DocumentUploader: () => null }));
 
 function Probe() {
   const providerContainer = useProviderContainer();
@@ -77,7 +75,16 @@ describe('InfoRequestScreen', () => {
         { applications: repos.applications, audit: repos.audit },
         {
           applicationId: mockId,
-          to: 'info_requested',
+          to: 'under_review',
+          actor: 'reviewer',
+          actorId: 'reviewer-1',
+        },
+      );
+      await applyTransition(
+        { applications: repos.applications, audit: repos.audit },
+        {
+          applicationId: mockId,
+          to: 'info_required',
           actor: 'reviewer',
           actorId: 'reviewer-1',
           patch: {
@@ -110,7 +117,7 @@ describe('InfoRequestScreen', () => {
     expect(screen.getByTestId('info-request-intro')).toBeTruthy();
   });
 
-  it('updates figures and resubmits, clearing the request', async () => {
+  it('updates figures and resubmits into review, clearing the request', async () => {
     await setup();
     await fireEvent.changeText(screen.getByTestId('info-income'), '95000');
     await fireEvent.changeText(screen.getByTestId('info-notes'), 'Updated income proof attached.');
@@ -121,7 +128,7 @@ describe('InfoRequestScreen', () => {
     const found = await container!.repositories.applications.getById(mockId);
     expect(found.ok).toBe(true);
     if (found.ok && found.value) {
-      expect(found.value.status).toBe('submitted');
+      expect(found.value.status).toBe('under_review');
       expect(found.value.infoRequest).toBeNull();
       expect(found.value.payload?.income.monthlyIncome).toBe(95000);
     }
