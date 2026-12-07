@@ -93,12 +93,12 @@ describe('cross-axis invariants', () => {
   });
 
   it('a live disbursement requires approved, closed or suspended', () => {
-    for (const status of ['approved', 'closed', 'suspended']) {
+    for (const status of ['approved', 'closed', 'suspended'] as const) {
       expect(
         crossAxisViolations({ status, appeal: 'none', disbursement: 'paid_recorded' }),
       ).toEqual([]);
     }
-    for (const status of ['draft', 'submitted', 'under_review', 'rejected', 'withdrawn']) {
+    for (const status of ['draft', 'submitted', 'under_review', 'rejected', 'withdrawn'] as const) {
       expect(
         crossAxisViolations({ status, appeal: 'none', disbursement: 'proposed' }),
       ).toContain('DISBURSEMENT_REQUIRES_APPROVED');
