@@ -23,7 +23,7 @@ function disbursement(index: number, patch: Partial<Disbursement> = {}): Disburs
     applicationId: `app-${index}`,
     amount: 5000,
     currency: 'YER',
-    status: 'confirmed_by_beneficiary',
+    status: 'confirmed',
     providerReference: `proof-${index}`,
     createdAt: '2026-11-01T00:00:00.000Z',
     updatedAt: '2026-11-01T00:00:00.000Z',
@@ -36,9 +36,7 @@ describe('impact report', () => {
   it('excludes demo data entirely', () => {
     const report = computeImpactReport({
       donations: Array.from({ length: 20 }, (_, i) => donation(i, { dataOrigin: 'demo' })),
-      disbursements: Array.from({ length: 20 }, (_, i) =>
-        disbursement(i, { dataOrigin: 'demo' }),
-      ),
+      disbursements: Array.from({ length: 20 }, (_, i) => disbursement(i, { dataOrigin: 'demo' })),
     });
     expect(report.hasRealData).toBe(false);
     for (const metric of report.metrics) expect(metric.count.kind).toBe('suppressed');
@@ -46,12 +44,8 @@ describe('impact report', () => {
 
   it('excludes unverified donations and unconfirmed disbursements', () => {
     const report = computeImpactReport({
-      donations: Array.from({ length: 20 }, (_, i) =>
-        donation(i, { status: 'provider_confirmed' }),
-      ),
-      disbursements: Array.from({ length: 20 }, (_, i) =>
-        disbursement(i, { status: 'paid_recorded' }),
-      ),
+      donations: Array.from({ length: 20 }, (_, i) => donation(i, { status: 'provider_confirmed' })),
+      disbursements: Array.from({ length: 20 }, (_, i) => disbursement(i, { status: 'paid_recorded' })),
     });
     expect(report.hasRealData).toBe(false);
   });
@@ -69,10 +63,7 @@ describe('impact report', () => {
   });
 
   it('withholds the amount whenever the count is small', () => {
-    const report = computeImpactReport({
-      donations: [donation(1)],
-      disbursements: [],
-    });
+    const report = computeImpactReport({ donations: [donation(1)], disbursements: [] });
     const metric = report.metrics.find((m) => m.key === 'verifiedDonations');
     expect(metric?.count.kind).toBe('suppressed');
     expect(metric?.total?.kind).toBe('suppressed');
