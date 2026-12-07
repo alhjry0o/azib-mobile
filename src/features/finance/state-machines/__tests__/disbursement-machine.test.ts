@@ -31,12 +31,8 @@ describe('disbursement machine', () => {
   it('only a checker approves, only the beneficiary confirms', () => {
     expect(canDisbursementTransition('proposed', 'approved', 'checker')).toBe(true);
     expect(canDisbursementTransition('proposed', 'approved', 'maker')).toBe(false);
-    expect(
-      canDisbursementTransition('paid_recorded', 'confirmed_by_beneficiary', 'beneficiary'),
-    ).toBe(true);
-    expect(
-      canDisbursementTransition('paid_recorded', 'confirmed_by_beneficiary', 'finance_officer'),
-    ).toBe(false);
+    expect(canDisbursementTransition('paid_recorded', 'confirmed', 'beneficiary')).toBe(true);
+    expect(canDisbursementTransition('paid_recorded', 'confirmed', 'finance_officer')).toBe(false);
   });
 
   it('never pays before approval', () => {
@@ -49,10 +45,10 @@ describe('disbursement machine', () => {
   });
 
   it('terminal statuses and legacy mapping', () => {
-    expect(isDisbursementTerminal('confirmed_by_beneficiary')).toBe(true);
+    expect(isDisbursementTerminal('confirmed')).toBe(true);
     expect(isDisbursementTerminal('rejected')).toBe(true);
     expect(nextDisbursementStatuses('rejected')).toEqual([]);
     expect(toDisbursementWorkflowStatus('pending')).toBe('proposed');
-    expect(toDisbursementWorkflowStatus('confirmed')).toBe('paid_recorded');
+    expect(toDisbursementWorkflowStatus('confirmed')).toBe('confirmed');
   });
 });
