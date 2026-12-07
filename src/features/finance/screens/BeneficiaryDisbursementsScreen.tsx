@@ -30,7 +30,7 @@ export function BeneficiaryDisbursementsScreen() {
   const [noteError, setNoteError] = useState<string | null>(null);
 
   const confirm = async (id: string): Promise<void> => {
-    await actions.respond(id, 'confirmed_by_beneficiary');
+    await actions.respond(id, 'confirmed');
   };
 
   const submitDispute = async (): Promise<void> => {
@@ -60,7 +60,6 @@ export function BeneficiaryDisbursementsScreen() {
         message={t('assistance:finance.disbursements.awaitingNote')}
         testID="disbursements-note"
       />
-
       {list.isLoading ? <Skeleton variant="rect" height={120} /> : null}
       {list.error ? (
         <ErrorState
@@ -82,7 +81,6 @@ export function BeneficiaryDisbursementsScreen() {
           testID="disbursements-empty"
         />
       ) : null}
-
       {actions.error ? (
         <Banner
           variant="error"
@@ -90,7 +88,6 @@ export function BeneficiaryDisbursementsScreen() {
           testID="disbursements-action-error"
         />
       ) : null}
-
       {list.rows.map((row) => (
         <DisbursementCard
           key={row.disbursement.id}
@@ -144,7 +141,6 @@ export function BeneficiaryDisbursementsScreen() {
           ) : null}
         </DisbursementCard>
       ))}
-
       <Text variant="caption" color="secondary">
         {t('assistance:finance.disbursements.capNote')}
       </Text>
