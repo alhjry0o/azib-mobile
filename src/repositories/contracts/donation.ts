@@ -1,29 +1,14 @@
 import type { Result } from '@/core/result';
+import type {
+  DonationActor,
+  DonationEvent,
+  DonationStatus,
+} from '@/contracts/enums/donation';
 import type { AppendOnlyRepository, BaseEntity, ListQuery, PagedResult } from '../types';
 
-// P09.1 extends the union additively. 'pending' and 'confirmed' remain valid
-// legacy values (read-only aliases) so P03 contract tests keep passing.
-// 'confirmed' NEVER implies 'verified' — verification is a separate stage.
-export type DonationStatus =
-  | 'pending'
-  | 'confirmed'
-  | 'declined'
-  | 'intent_created'
-  | 'provider_pending'
-  | 'provider_confirmed'
-  | 'verified'
-  | 'cancelled';
-
-/** Workflow actor. The client may only ever act as 'donor'. */
-export type DonationActor = 'donor' | 'provider' | 'finance_officer' | 'system';
-
-export type DonationEvent =
-  | { readonly type: 'handoff'; readonly providerReference: string }
-  | { readonly type: 'provider_confirm'; readonly providerReference: string }
-  | { readonly type: 'provider_decline' }
-  | { readonly type: 'verify'; readonly verifiedBy: string; readonly receiptNumber: string }
-  | { readonly type: 'verification_decline'; readonly verifiedBy: string }
-  | { readonly type: 'cancel' };
+// M2.3: the vocabulary moved into the contracts boundary. Names are re-exported
+// unchanged; 'confirmed' still NEVER implies 'verified'.
+export type { DonationActor, DonationEvent, DonationStatus };
 
 export interface Donation extends BaseEntity {
   readonly donorId: string;
@@ -42,7 +27,6 @@ export interface Donation extends BaseEntity {
   readonly verifiedAt?: string | null;
   readonly verifiedBy?: string | null;
 }
-
 export interface CreateDonationInput {
   readonly donorId: string;
   readonly amount: number;
@@ -51,7 +35,6 @@ export interface CreateDonationInput {
   readonly anonymous?: boolean;
   readonly idempotencyKey?: string | null;
 }
-
 export interface DonationRepository extends AppendOnlyRepository<Donation, CreateDonationInput> {
   listByDonor(donorId: string): Promise<Result<PagedResult<Donation>>>;
   list(query?: ListQuery): Promise<Result<PagedResult<Donation>>>;
