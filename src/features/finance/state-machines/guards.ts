@@ -1,7 +1,8 @@
-// Pure financial guards (P09.1). No IO, no React.
+// Pure financial guards. No IO, no React.
+// M2.2: typed against the unified ApplicationStatus from contracts/enums only.
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
-import type { ApplicationStatus } from '@/repositories/contracts/application';
+import type { ApplicationStatus } from '@/contracts/enums';
 
 /** Maker and Checker must be different people; a missing maker cannot be separated. */
 export function assertDistinctMakerChecker(
@@ -20,9 +21,7 @@ export function assertDistinctMakerChecker(
   return ok(undefined);
 }
 
-export function assertProofReference(
-  reference: string | null | undefined,
-): Result<string> {
+export function assertProofReference(reference: string | null | undefined): Result<string> {
   const trimmed = (reference ?? '').trim();
   if (trimmed.length === 0) {
     return { ok: false, error: AppError.validation({ code: 'PROOF_REQUIRED' }) };
@@ -57,11 +56,11 @@ export function assertAmountWithinCap(
   return ok(undefined);
 }
 
-/** 'disbursed' is the legacy alias of 'disbursing' and stays readable. */
+/** HRD invariant: a live disbursement requires approved, closed or suspended. */
 export const DISBURSABLE_APPLICATION_STATUSES: readonly ApplicationStatus[] = [
   'approved',
-  'disbursing',
-  'disbursed',
+  'closed',
+  'suspended',
 ];
 
 export function assertApplicationDisbursable(status: ApplicationStatus): Result<void> {
