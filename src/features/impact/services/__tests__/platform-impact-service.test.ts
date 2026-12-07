@@ -45,7 +45,7 @@ const base = {
 };
 
 describe('platform impact delegates and separates', () => {
-  it('counts in_review (and the legacy reviewing alias) plus completed/disbursed', () => {
+  it('counts review stages, and completed only with a confirmed receipt', () => {
     const report = computePlatformImpact({
       ...base,
       mode: 'demo',
@@ -63,7 +63,9 @@ describe('platform impact delegates and separates', () => {
     const completed = report.metrics.find((m) => m.key === 'assistanceCompleted');
     expect(inReview?.count?.kind).toBe('value');
     if (inReview?.count?.kind === 'value') expect(inReview.count.value).toBe(3);
-    if (completed?.count?.kind === 'value') expect(completed.count.value).toBe(2);
+    // 'disbursed' migrates to closed + paid_recorded (no receipt evidence),
+    // so it is NOT a completed case. Only 'completed' migrates to confirmed.
+    if (completed?.count?.kind === 'value') expect(completed.count.value).toBe(1);
   });
 
   it('never mixes real rows into the demo bucket', () => {
