@@ -1,24 +1,17 @@
-// Strict, pure workflow machine (P08.1). Legacy repository statuses are
-// mapped on read; the machine itself only speaks the P08 vocabulary.
+// M2.2: the machine speaks the UNIFIED 11-value axis and implements the HRD
+// transition table row by row. Appeal and disbursement are separate axes and
+// are handled by the service, never as application statuses.
 import { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
-import type { ApplicationStatus } from '@/repositories/contracts/application';
+import {
+  APPLICATION_STATUSES,
+  isApplicationStatus,
+  isApplicationTerminal,
+  type ApplicationStatus,
+} from '@/contracts/enums';
 
-export const WORKFLOW_STATUSES = [
-  'draft',
-  'submitted',
-  'in_review',
-  'info_requested',
-  'approved',
-  'rejected',
-  'appealed',
-  'appeal_resolved',
-  'disbursing',
-  'completed',
-  'cancelled',
-] as const;
-export type WorkflowStatus = (typeof WORKFLOW_STATUSES)[number];
-
+export const WORKFLOW_STATUSES = APPLICATION_STATUSES;
+export type WorkflowStatus = ApplicationStatus;
 export type WorkflowActor = 'applicant' | 'reviewer' | 'finance' | 'system';
 
 export interface WorkflowTransition {
@@ -29,40 +22,49 @@ export interface WorkflowTransition {
 
 export const WORKFLOW_TRANSITIONS: readonly WorkflowTransition[] = Object.freeze([
   Object.freeze({ from: 'draft', to: 'submitted', actor: 'applicant' }),
-  Object.freeze({ from: 'draft', to: 'cancelled', actor: 'applicant' }),
-  Object.freeze({ from: 'submitted', to: 'in_review', actor: 'reviewer' }),
-  Object.freeze({ from: 'submitted', to: 'info_requested', actor: 'reviewer' }),
-  Object.freeze({ from: 'submitted', to: 'cancelled', actor: 'applicant' }),
-  Object.freeze({ from: 'in_review', to: 'approved', actor: 'reviewer' }),
-  Object.freeze({ from: 'in_review', to: 'rejected', actor: 'reviewer' }),
-  Object.freeze({ from: 'in_review', to: 'info_requested', actor: 'reviewer' }),
-  Object.freeze({ from: 'info_requested', to: 'submitted', actor: 'applicant' }),
-  Object.freeze({ from: 'info_requested', to: 'cancelled', actor: 'applicant' }),
-  Object.freeze({ from: 'approved', to: 'disbursing', actor: 'finance' }),
-  Object.freeze({ from: 'rejected', to: 'appealed', actor: 'applicant' }),
-  Object.freeze({ from: 'rejected', to: 'cancelled', actor: 'applicant' }),
-  Object.freeze({ from: 'appealed', to: 'appeal_resolved', actor: 'reviewer' }),
-  Object.freeze({ from: 'appeal_resolved', to: 'approved', actor: 'reviewer' }),
-  Object.freeze({ from: 'appeal_resolved', to: 'rejected', actor: 'reviewer' }),
-  Object.freeze({ from: 'appeal_resolved', to: 'cancelled', actor: 'reviewer' }),
-  Object.freeze({ from: 'disbursing', to: 'completed', actor: 'finance' }),
+  Object.freeze({ from: 'draft', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'submitted', to: 'under_review', actor: 'reviewer' }),
+  Object.freeze({ from: 'submitted', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'under_review', to: 'info_required', actor: 'reviewer' }),
+  Object.freeze({ from: 'under_review', to: 'committee_review', actor: 'reviewer' }),
+  Object.freeze({ from: 'under_review', to: 'waitlisted', actor: 'reviewer' }),
+  Object.freeze({ from: 'under_review', to: 'rejected', actor: 'reviewer' }),
+  Object.freeze({ from: 'under_review', to: 'suspended', actor: 'reviewer' }),
+  Object.freeze({ from: 'under_review', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'info_required', to: 'under_review', actor: 'applicant' }),
+  Object.freeze({ from: 'info_required', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'committee_review', to: 'approved', actor: 'reviewer' }),
+  Object.freeze({ from: 'committee_review', to: 'rejected', actor: 'reviewer' }),
+  Object.freeze({ from: 'committee_review', to: 'waitlisted', actor: 'reviewer' }),
+  Object.freeze({ from: 'committee_review', to: 'info_required', actor: 'reviewer' }),
+  Object.freeze({ from: 'committee_review', to: 'suspended', actor: 'reviewer' }),
+  Object.freeze({ from: 'committee_review', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'waitlisted', to: 'committee_review', actor: 'reviewer' }),
+  Object.freeze({ from: 'waitlisted', to: 'approved', actor: 'reviewer' }),
+  Object.freeze({ from: 'waitlisted', to: 'closed', actor: 'reviewer' }),
+  Object.freeze({ from: 'waitlisted', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'approved', to: 'suspended', actor: 'reviewer' }),
+  Object.freeze({ from: 'approved', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'approved', to: 'closed', actor: 'reviewer' }),
+  Object.freeze({ from: 'rejected', to: 'under_review', actor: 'reviewer' }),
+  Object.freeze({ from: 'rejected', to: 'closed', actor: 'reviewer' }),
+  Object.freeze({ from: 'suspended', to: 'under_review', actor: 'reviewer' }),
+  Object.freeze({ from: 'suspended', to: 'closed', actor: 'reviewer' }),
+  Object.freeze({ from: 'suspended', to: 'withdrawn', actor: 'applicant' }),
+  Object.freeze({ from: 'withdrawn', to: 'closed', actor: 'reviewer' }),
 ] as const);
 
-const TERMINAL: readonly WorkflowStatus[] = ['completed', 'cancelled'];
-
 export function isWorkflowStatus(value: string): value is WorkflowStatus {
-  return (WORKFLOW_STATUSES as readonly string[]).includes(value);
+  return isApplicationStatus(value);
 }
 
-/** Legacy aliases are read-only: 'reviewing' → in_review, 'disbursed' → disbursing. */
+/** The repository already speaks the unified axis; unknown values fall back. */
 export function toWorkflowStatus(status: ApplicationStatus): WorkflowStatus {
-  if (status === 'reviewing') return 'in_review';
-  if (status === 'disbursed') return 'disbursing';
   return isWorkflowStatus(status) ? status : 'draft';
 }
 
 export function isTerminal(status: WorkflowStatus): boolean {
-  return TERMINAL.includes(status);
+  return isApplicationTerminal(status);
 }
 
 export function canTransition(
