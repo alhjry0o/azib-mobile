@@ -68,15 +68,24 @@ describe('amounts', () => {
   });
 });
 
-describe('application gate', () => {
-  it('allows approved / disbursing (and the legacy alias)', () => {
+describe('application gate (unified axis)', () => {
+  it('allows approved, closed and suspended', () => {
     expect(assertApplicationDisbursable('approved').ok).toBe(true);
-    expect(assertApplicationDisbursable('disbursing').ok).toBe(true);
-    expect(assertApplicationDisbursable('disbursed').ok).toBe(true);
+    expect(assertApplicationDisbursable('closed').ok).toBe(true);
+    expect(assertApplicationDisbursable('suspended').ok).toBe(true);
   });
 
   it('refuses every other status', () => {
-    for (const status of ['draft', 'submitted', 'in_review', 'rejected', 'completed'] as const) {
+    for (const status of [
+      'draft',
+      'submitted',
+      'under_review',
+      'info_required',
+      'committee_review',
+      'rejected',
+      'waitlisted',
+      'withdrawn',
+    ] as const) {
       const result = assertApplicationDisbursable(status);
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.meta.code).toBe('APPLICATION_NOT_APPROVED');
