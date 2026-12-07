@@ -1,17 +1,17 @@
 import { z } from 'zod';
 import { CurrencySchema, DataOriginSchema, IdSchema, IsoDateSchema } from './common';
 
+// M2.2: 'confirmed' now means beneficiary confirmation. The old
+// 'confirmed_by_beneficiary' spelling is rejected.
 export const DisbursementStatusSchema = z.enum([
   'pending',
-  'confirmed',
   'proposed',
   'approved',
   'paid_recorded',
-  'confirmed_by_beneficiary',
+  'confirmed',
   'disputed',
   'rejected',
 ]);
-
 export const DisbursementSchema = z.object({
   id: IdSchema,
   applicationId: IdSchema,
@@ -30,7 +30,6 @@ export const DisbursementSchema = z.object({
   rejectionReasonKey: z.string().max(160).nullable().optional(),
   disputeNote: z.string().max(1000).nullable().optional(),
 });
-
 export const CreateDisbursementInputSchema = z.object({
   applicationId: IdSchema,
   amount: z.number().int().positive(),
