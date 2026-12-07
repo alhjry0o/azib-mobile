@@ -1,8 +1,8 @@
 // Platform-wide impact. The three FINANCIAL metrics are DELEGATED to the
 // existing computeImpactReport (rule 7 — no second implementation).
-// hasRealData from that report is NOT used as a gate for the demo bucket:
-// the two buckets are independent (D-10).
+// hasRealData from that report is NOT used as a gate for the demo bucket.
 import { SMALL_NUMBER_THRESHOLD } from '@/features/home/stats-privacy';
+import { normalizeApplicationState } from '@/contracts/enums';
 import {
   computeImpactReport,
   type ImpactReport,
@@ -26,15 +26,6 @@ import {
 import { PLATFORM_METRICS } from '../state/metrics-registry';
 import { isWithinPeriod, type ImpactPeriod } from '../state/period';
 
-// Plain string sets: they do not depend on an unverified status union.
-// 'reviewing' is the legacy P03 alias of 'in_review' and is counted too.
-const COMPLETED_STATUSES: readonly string[] = ['completed', 'disbursed'];
-const IN_REVIEW_STATUSES: readonly string[] = [
-  'in_review',
-  'reviewing',
-  'info_requested',
-  'appealed',
-];
 const WEDDING_COUNTED_STATUSES: readonly string[] = ['agreed', 'completed', 'closed'];
 const HANDED_OVER_STATUSES: readonly string[] = ['handed_over', 'claimed'];
 
@@ -49,7 +40,6 @@ export interface PlatformImpactInput {
   readonly soukItems: readonly SoukItem[];
   readonly donations: readonly Donation[];
   readonly disbursements: readonly Disbursement[];
-  /** Partner ids with a LIVE verification record (badge from the record only). */
   readonly verifiedPartnerIds: readonly string[];
   readonly period: ImpactPeriod | null;
   readonly evaluatedAt: string;
@@ -63,7 +53,6 @@ export interface PlatformImpactReport {
   readonly threshold: number;
   readonly evaluatedAt: string;
   readonly metrics: readonly MetricResult[];
-  /** Delegated financial report — real+verified only, by its own contract. */
   readonly financial: ImpactReport;
 }
 
@@ -72,6 +61,33 @@ function inPeriod<T extends { readonly createdAt: string }>(
   period: ImpactPeriod | null,
 ): readonly T[] {
   return rows.filter((row) => isWithinPeriod(row.createdAt, period));
+}
+
+/** Completed assistance = a closed request with a beneficiary-confirmed receipt. */
+function isAssistanceCompleted(application: Application): boolean {
+  const state = normalizeApplicationState(
+    application.status,
+    application.appealStatus ?? null,
+    application.disbursementStatus ?? null,
+  );
+  return state !== null && state.status === 'closed' && state.disbursement === 'confirmed';
+}
+
+/** In review = any live review stage, plus a rejected request with an open appeal. */
+function isAssistanceInReview(application: Application): boolean {
+  const state = normalizeApplicationState(
+    application.status,
+    application.appealStatus ?? null,
+    application.disbursementStatus ?? null,
+  );
+  if (!state) return false;
+  if (state.status === 'rejected') return state.appeal === 'open';
+  return (
+    state.status === 'under_review' ||
+    state.status === 'info_required' ||
+    state.status === 'committee_review' ||
+    state.status === 'waitlisted'
+  );
 }
 
 export function computePlatformImpact(input: PlatformImpactInput): PlatformImpactReport {
@@ -102,8 +118,8 @@ export function computePlatformImpact(input: PlatformImpactInput): PlatformImpac
   const soukItems = inPeriod(selectBucket(input.soukItems, input.bucket), input.period);
 
   const counts: Readonly<Record<string, number | null>> = {
-    assistanceCompleted: applications.filter((a) => COMPLETED_STATUSES.includes(a.status)).length,
-    assistanceInReview: applications.filter((a) => IN_REVIEW_STATUSES.includes(a.status)).length,
+    assistanceCompleted: applications.filter(isAssistanceCompleted).length,
+    assistanceInReview: applications.filter(isAssistanceInReview).length,
     groupWeddings: weddings.filter((w) => WEDDING_COUNTED_STATUSES.includes(w.status)).length,
     verifiedPartners: input.verifiedPartnerIds.length,
     activeOffers: offers.filter((o) => o.status === 'active').length,
@@ -114,12 +130,7 @@ export function computePlatformImpact(input: PlatformImpactInput): PlatformImpac
   };
 
   const metrics = PLATFORM_METRICS.map((definition) =>
-    buildMetricResult(
-      definition,
-      counts[definition.key] ?? null,
-      input.evaluatedAt,
-      threshold,
-    ),
+    buildMetricResult(definition, counts[definition.key] ?? null, input.evaluatedAt, threshold),
   );
 
   return Object.freeze({
