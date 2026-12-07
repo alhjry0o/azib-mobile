@@ -1,11 +1,6 @@
-import { getLanguage, setLanguage, translate } from '@/i18n';
-import { toApplicantView } from '../applicant-view';
-import {
-  LEGACY_APPLICATION_STATUSES,
-  isLegacyApplicationStatus,
-  legacyMigrationCoverage,
-  migrateLegacyApplicationState,
-} from '../legacy-application';
+// PURE migration tests — copyable to azib-contracts (no i18n, no app imports).
+// The display round-trip lives in legacy-view-roundtrip.test.ts and stays in Mobile.
+import { LEGACY_APPLICATION_STATUSES, isLegacyApplicationStatus, legacyMigrationCoverage, migrateLegacyApplicationState } from '../legacy-application';
 import { isUnifiedStateValid } from '../axes';
 
 describe('legacy migration covers all thirteen values', () => {
@@ -83,41 +78,5 @@ describe('legacy migration covers all thirteen values', () => {
     expect(migrateLegacyApplicationState({ status: 'received' })).toBeNull();
     expect(migrateLegacyApplicationState({ status: '' })).toBeNull();
     expect(isLegacyApplicationStatus('under_review')).toBe(false);
-  });
-});
-
-describe('applicant-view round-trip preserves the visible wording', () => {
-  afterEach(async () => {
-    await setLanguage('ar');
-  });
-
-  it('renders the same Arabic label for all thirteen legacy values', async () => {
-    await setLanguage('ar');
-    expect(getLanguage()).toBe('ar');
-    for (const legacy of LEGACY_APPLICATION_STATUSES) {
-      const migrated = migrateLegacyApplicationState({ status: legacy });
-      expect(migrated).not.toBeNull();
-      if (!migrated) continue;
-      const viewKey = toApplicantView(
-        migrated.status as never,
-        migrated.appeal,
-        migrated.disbursement,
-      );
-      expect(translate(viewKey)).toBe(translate(`assistance:workflow.status.${legacy}`));
-    }
-  });
-
-  it('renders the same English label for all thirteen legacy values', async () => {
-    await setLanguage('en');
-    for (const legacy of LEGACY_APPLICATION_STATUSES) {
-      const migrated = migrateLegacyApplicationState({ status: legacy });
-      if (!migrated) continue;
-      const viewKey = toApplicantView(
-        migrated.status as never,
-        migrated.appeal,
-        migrated.disbursement,
-      );
-      expect(translate(viewKey)).toBe(translate(`assistance:workflow.status.${legacy}`));
-    }
   });
 });
