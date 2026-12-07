@@ -13,14 +13,14 @@ import { scoreApplication } from '../engine/score-application';
 import { createMockDedupService, type DedupService } from './dedup-service';
 import { applyTransition } from './workflow-service';
 
-const PRIOR_STATUSES: readonly string[] = ['approved', 'disbursed', 'completed'];
+// M2.2: unified axis. A prior assistance is an approved or closed request.
+const PRIOR_STATUSES: readonly string[] = ['approved', 'closed'];
 
 export interface SubmissionDeps {
   readonly applications: ApplicationRepository;
   readonly audit: AuditRepository;
   readonly dedup?: DedupService;
 }
-
 export interface SubmissionInput {
   readonly applicantId: string;
   readonly programId: string;
@@ -37,11 +37,9 @@ export async function submitAssistance(
 ): Promise<Result<Application>> {
   const existing = await deps.applications.listByApplicant(input.applicantId);
   if (!existing.ok) return existing;
-
   const priorAssistanceCount = existing.value.filter((a) =>
     PRIOR_STATUSES.includes(a.status),
   ).length;
-
   const dedup = deps.dedup ?? createMockDedupService();
   const signals = await dedup.inspect(
     {
@@ -54,7 +52,6 @@ export async function submitAssistance(
     existing.value,
     input.rules.thresholds.rapidResubmissionWindowDays,
   );
-
   const evaluation = scoreApplication(
     {
       payload: input.payload,
@@ -65,7 +62,6 @@ export async function submitAssistance(
     },
     input.rules,
   );
-
   const created = await deps.applications.create({
     applicantId: input.applicantId,
     programId: input.programId,
@@ -74,10 +70,8 @@ export async function submitAssistance(
     payload: input.payload,
   });
   if (!created.ok) return created;
-
   const attached = await deps.applications.update(created.value.id, { evaluation });
   if (!attached.ok) return attached;
-
   const submitted = await applyTransition(
     { applications: deps.applications, audit: deps.audit },
     {
