@@ -38,6 +38,7 @@ export {
   isLegacyApplicationStatus,
   legacyMigrationCoverage,
   migrateLegacyApplicationState,
+  normalizeApplicationState,
 } from './legacy-application';
 export { toApplicantView } from './applicant-view';
 export type { DonationDisplayCategory } from './donation-display';
