@@ -8,14 +8,13 @@ import type {
 } from '@/repositories/contracts/application';
 import { useProviderContainer } from '@/providers';
 import { useAuth } from '@/features/auth';
-import { applyTransition } from '../services/workflow-service';
+import { applyTransition, openAppeal } from '../services/workflow-service';
 import { useEligibilityRules } from './use-assistance-query';
 
 export interface ResubmitInput {
   readonly payload: ApplicationPayload;
   readonly notes: string | null;
 }
-
 export interface AssistanceActionsApi {
   readonly busy: boolean;
   readonly error: AppError | null;
@@ -64,11 +63,14 @@ export function useAssistanceActions(id: string): AssistanceActionsApi {
           notes: input.notes,
         });
         if (!patched.ok) return patched;
+        // HRD table: info_required → under_review (not back to submitted).
+        const completingInfo = patched.value.status === 'info_required';
         return applyTransition(deps, {
           applicationId: id,
-          to: 'submitted',
-          actor: 'applicant',
+          to: completingInfo ? 'under_review' : 'submitted',
+          actor: completingInfo ? 'applicant' : 'applicant',
           actorId,
+          ...(completingInfo ? { patch: { infoRequest: null } } : {}),
         });
       }),
     [settle, auth.user, container, id, deps],
@@ -79,21 +81,12 @@ export function useAssistanceActions(id: string): AssistanceActionsApi {
       settle(async () => {
         const actorId = auth.user?.id;
         if (!actorId) return { ok: false, error: AppError.auth({ code: 'NO_SESSION' }) };
-        return applyTransition(deps, {
+        return openAppeal(deps, {
           applicationId: id,
-          to: 'appealed',
-          actor: 'applicant',
           actorId,
+          statement,
+          documentIds,
           appealWindowDays: rules.data.appealWindowDays,
-          patch: {
-            appeal: {
-              submittedAt: new Date().toISOString(),
-              statement,
-              documentIds: [...documentIds],
-              status: 'pending',
-              resolution: null,
-            },
-          },
         });
       }),
     [settle, auth.user, id, deps, rules.data],
@@ -106,7 +99,7 @@ export function useAssistanceActions(id: string): AssistanceActionsApi {
         if (!actorId) return { ok: false, error: AppError.auth({ code: 'NO_SESSION' }) };
         return applyTransition(deps, {
           applicationId: id,
-          to: 'cancelled',
+          to: 'withdrawn',
           actor: 'applicant',
           actorId,
         });
