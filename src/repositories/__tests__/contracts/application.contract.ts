@@ -11,11 +11,7 @@ export function applicationRepositoryContract(getRepo: () => ApplicationReposito
 
     it('create returns a draft application with dataOrigin=demo', async () => {
       const repo = getRepo();
-      const r = await repo.create({
-        applicantId: 'a1',
-        programId: 'p1',
-        requestedAmount: 5000,
-      });
+      const r = await repo.create({ applicantId: 'a1', programId: 'p1', requestedAmount: 5000 });
       expect(r.ok).toBe(true);
       if (r.ok) {
         expect(r.value.status).toBe('draft');
@@ -26,15 +22,12 @@ export function applicationRepositoryContract(getRepo: () => ApplicationReposito
 
     it('rejects invalid input via Validation error', async () => {
       const repo = getRepo();
-      const r = await repo.create({
-        applicantId: '',
-        programId: '',
-        requestedAmount: -1,
-      });
+      const r = await repo.create({ applicantId: '', programId: '', requestedAmount: -1 });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.kind).toBe('Validation');
     });
 
+    // M2.2 (ADR-0124): the shared contract now exercises the unified axis.
     it('updateStatus changes status and preserves dataOrigin', async () => {
       const repo = getRepo();
       const created = await repo.create({
@@ -43,10 +36,10 @@ export function applicationRepositoryContract(getRepo: () => ApplicationReposito
         requestedAmount: 3000,
       });
       if (!created.ok) throw new Error('setup failed');
-      const r = await repo.updateStatus(created.value.id, 'reviewing');
+      const r = await repo.updateStatus(created.value.id, 'under_review');
       expect(r.ok).toBe(true);
       if (r.ok) {
-        expect(r.value.status).toBe('reviewing');
+        expect(r.value.status).toBe('under_review');
         expect(r.value.dataOrigin).toBe('demo');
       }
     });
@@ -73,11 +66,7 @@ export function applicationRepositoryContract(getRepo: () => ApplicationReposito
 
     it('list filters by status and programId', async () => {
       const repo = getRepo();
-      const c1 = await repo.create({
-        applicantId: 'x',
-        programId: 'pA',
-        requestedAmount: 100,
-      });
+      const c1 = await repo.create({ applicantId: 'x', programId: 'pA', requestedAmount: 100 });
       await repo.create({ applicantId: 'x', programId: 'pB', requestedAmount: 200 });
       if (!c1.ok) throw new Error('setup failed');
       await repo.updateStatus(c1.value.id, 'approved');
