@@ -12,10 +12,10 @@ interface BoundaryModule {
   checkFiles(files: readonly { path: string; source: string }[]): Violation[];
 }
 
-// The guard is an .mjs module with no side effects on import (the CLI only runs
+// The guard is CommonJS (.cjs) with no side effects on require (the CLI only runs
 // when invoked directly), so requiring it here is safe and never scans the repo.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const boundary = require('../../../scripts/check-contracts-boundary.mjs') as BoundaryModule;
+const boundary = require('../../../scripts/check-contracts-boundary.cjs') as BoundaryModule;
 
 const FILE = 'src/contracts/machines/workflow.ts';
 
