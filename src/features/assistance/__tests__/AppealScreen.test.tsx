@@ -25,9 +25,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: mockId }),
 }));
 
-jest.mock('../components/DocumentUploader', () => ({
-  DocumentUploader: () => null,
-}));
+jest.mock('../components/DocumentUploader', () => ({ DocumentUploader: () => null }));
 
 function Probe() {
   const providerContainer = useProviderContainer();
@@ -54,7 +52,7 @@ async function rejectedApplication(decidedAt: string): Promise<string> {
   const deps = { applications: repos.applications, audit: repos.audit };
   await applyTransition(deps, {
     applicationId: created.value.id,
-    to: 'in_review',
+    to: 'under_review',
     actor: 'reviewer',
     actorId: 'r1',
   });
@@ -90,7 +88,7 @@ describe('AppealScreen', () => {
   async function setup(decidedAt: string) {
     const client = createTestQueryClient();
     client.setQueryData(sessionQueryKey('demo'), { ok: true, value: makeDemoSession() });
-    await render(
+    const view = await render(
       <ShellProviders client={client}>
         <Probe />
         <AppealScreen />
@@ -102,6 +100,12 @@ describe('AppealScreen', () => {
     await act(async () => {
       await client.invalidateQueries({ queryKey: ['assistance'] });
     });
+    await view.rerender(
+      <ShellProviders client={client}>
+        <Probe />
+        <AppealScreen />
+      </ShellProviders>,
+    );
     return client;
   }
 
@@ -117,7 +121,7 @@ describe('AppealScreen', () => {
     });
   });
 
-  it('submits one appeal and returns to the detail screen', async () => {
+  it('submits one appeal as an axis and returns to the detail screen', async () => {
     await setup(new Date().toISOString());
     await waitFor(() => {
       expect(screen.getByTestId('appeal-window')).toBeTruthy();
@@ -132,7 +136,8 @@ describe('AppealScreen', () => {
     });
     const found = await container!.repositories.applications.getById(mockId);
     if (found.ok && found.value) {
-      expect(found.value.status).toBe('appealed');
+      expect(found.value.status).toBe('rejected');
+      expect(found.value.appealStatus).toBe('open');
       expect(found.value.appeal?.status).toBe('pending');
     }
   });
