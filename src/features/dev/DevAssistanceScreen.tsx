@@ -1,5 +1,5 @@
-// Demo-only review simulator (D-11). Executes reviewer/finance transitions
-// through the same workflow service the real console will use in P17.
+// Demo-only review simulator (D-11). Executes reviewer transitions through the
+// same workflow service the real console will use in P17.
 // Never runs in backend mode and never produces an automated user decision.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,13 +21,13 @@ import { ROUTES, href } from '@/constants/routes';
 import { useProviderContainer } from '@/providers';
 import { useDirection } from '@/hooks';
 import { useTheme } from '@/theme';
-import {
-  INFO_REQUEST_FIELDS,
-  reasonsFor,
-} from '../assistance/config/reason-catalog';
+import { INFO_REQUEST_FIELDS, reasonsFor } from '../assistance/config/reason-catalog';
 import { RULES_V1 } from '../assistance/engine';
 import { submitAssistance } from '../assistance/services/submission-service';
-import { applyTransition } from '../assistance/services/workflow-service';
+import {
+  applyTransition,
+  resolveAppeal,
+} from '../assistance/services/workflow-service';
 import {
   WORKFLOW_TRANSITIONS,
   toWorkflowStatus,
@@ -45,13 +45,13 @@ export function DevAssistanceScreen() {
   const { isRTL } = useDirection();
   const container = useProviderContainer();
   const client = useQueryClient();
-
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pending, setPending] = useState<{ to: WorkflowStatus; actor: WorkflowActor } | null>(null);
   const [reasons, setReasons] = useState<readonly string[]>([]);
   const [fields, setFields] = useState<readonly string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
   const { data: applications = [], refetch: refresh } = useQuery({
     queryKey: ['dev', 'applications', container.mode],
     enabled: container.mode === 'demo',
@@ -64,7 +64,10 @@ export function DevAssistanceScreen() {
   if (container.mode !== 'demo') {
     return (
       <Screen testID="dev-assistance-screen" style={styles.center}>
-        <NotConnectedState title={t('assistance:dev.notDemo')} description={t('assistance:mine.notConnectedDescription')} />
+        <NotConnectedState
+          title={t('assistance:dev.notDemo')}
+          description={t('assistance:mine.notConnectedDescription')}
+        />
       </Screen>
     );
   }
@@ -74,6 +77,21 @@ export function DevAssistanceScreen() {
   const options = current
     ? WORKFLOW_TRANSITIONS.filter((tr) => tr.from === current && tr.actor !== 'applicant')
     : [];
+  const appealOpen = (selected?.appealStatus ?? 'none') === 'open';
+
+  const settle = async (run: () => Promise<{ ok: boolean }>): Promise<void> => {
+    setBusy(true);
+    const result = await run();
+    await refresh();
+    await client.invalidateQueries({ queryKey: ['assistance'] });
+    setBusy(false);
+    setPending(null);
+    setReasons([]);
+    setFields([]);
+    setMessage(
+      result.ok ? t('assistance:dev.applied') : t('assistance:workflow.errors.invalidTransition'),
+    );
+  };
 
   const createDemo = async (): Promise<void> => {
     setBusy(true);
@@ -100,23 +118,21 @@ export function DevAssistanceScreen() {
     setMessage(t('assistance:dev.created'));
   };
 
-  const runTransition = async (
-    to: WorkflowStatus,
-    actor: WorkflowActor,
-  ): Promise<void> => {
+  const runTransition = async (to: WorkflowStatus, actor: WorkflowActor): Promise<void> => {
     if (!selected) return;
-    setBusy(true);
     const patch: Record<string, unknown> = {};
     if (to === 'approved' || to === 'rejected') {
+      const outcome = to === 'approved' ? 'approved' : 'rejected';
       patch.decision = {
-        outcome: to === 'approved' ? 'approved' : 'rejected',
-        reasonKeys: reasons.length > 0 ? reasons : [reasonsFor(to === 'approved' ? 'approved' : 'rejected')[0]?.labelKey ?? ''],
+        outcome,
+        reasonKeys:
+          reasons.length > 0 ? reasons : [reasonsFor(outcome)[0]?.labelKey ?? ''],
         reviewerId: 'dev-reviewer',
         decidedAt: new Date().toISOString(),
         note: null,
       };
     }
-    if (to === 'info_requested') {
+    if (to === 'info_required') {
       const chosen = INFO_REQUEST_FIELDS.filter((f) => fields.includes(f.key));
       const items = (chosen.length > 0 ? chosen : INFO_REQUEST_FIELDS.slice(0, 1)).map((f) => ({
         fieldKey: f.labelKey,
@@ -128,44 +144,43 @@ export function DevAssistanceScreen() {
         reviewerId: 'dev-reviewer',
       };
     }
-    if (to === 'appeal_resolved') {
-      patch.appeal = selected.appeal
-        ? {
-            ...selected.appeal,
-            status: 'resolved',
-            resolution: {
-              outcome: 'rejected',
-              reasonKeys: [reasonsFor('rejected')[0]?.labelKey ?? ''],
-              reviewerId: 'dev-reviewer-2',
-              decidedAt: new Date().toISOString(),
-            },
-          }
-        : null;
-    }
-    const result = await applyTransition(
-      {
-        applications: container.repositories.applications,
-        audit: container.repositories.audit,
-      },
-      {
-        applicationId: selected.id,
-        to,
-        actor,
-        actorId: 'dev-reviewer',
-        patch: patch as never,
-      },
+    await settle(() =>
+      applyTransition(
+        {
+          applications: container.repositories.applications,
+          audit: container.repositories.audit,
+        },
+        {
+          applicationId: selected.id,
+          to,
+          actor,
+          actorId: 'dev-reviewer',
+          patch: patch as never,
+        },
+      ),
     );
-    await refresh();
-    await client.invalidateQueries({ queryKey: ['assistance'] });
-    setBusy(false);
-    setPending(null);
-    setReasons([]);
-    setFields([]);
-    setMessage(result.ok ? t('assistance:dev.applied') : t('assistance:workflow.errors.invalidTransition'));
+  };
+
+  const runResolveAppeal = async (): Promise<void> => {
+    if (!selected) return;
+    await settle(() =>
+      resolveAppeal(
+        {
+          applications: container.repositories.applications,
+          audit: container.repositories.audit,
+        },
+        {
+          applicationId: selected.id,
+          actorId: 'dev-reviewer-2',
+          outcome: 'rejected',
+          reasonKeys: [reasonsFor('rejected')[0]?.labelKey ?? ''],
+        },
+      ),
+    );
   };
 
   const choose = (to: WorkflowStatus, actor: WorkflowActor): void => {
-    if (REASONS_REQUIRED.includes(to) || to === 'info_requested' || to === 'appeal_resolved') {
+    if (REASONS_REQUIRED.includes(to) || to === 'info_required') {
       setPending({ to, actor });
       return;
     }
@@ -201,10 +216,7 @@ export function DevAssistanceScreen() {
         }}
         testID="dev-assistance-create"
       />
-      {message ? (
-        <Banner variant="info" message={message} testID="dev-assistance-message" />
-      ) : null}
-
+      {message ? <Banner variant="info" message={message} testID="dev-assistance-message" /> : null}
       {applications.length === 0 ? (
         <Text variant="body" color="secondary" testID="dev-assistance-empty">
           {t('assistance:dev.empty')}
@@ -221,11 +233,14 @@ export function DevAssistanceScreen() {
           />
         ))
       )}
-
       {selected && current ? (
         <Card style={{ gap: theme.spacing[3] }} testID="dev-assistance-panel">
           <Text variant="h3">{t('assistance:dev.current')}</Text>
-          <Badge variant="accent" label={t(`assistance:workflow.status.${selected.status}`)} testID="dev-current-status" />
+          <Badge
+            variant="accent"
+            label={t(`assistance:workflow.status.${selected.status}`)}
+            testID="dev-current-status"
+          />
           {options.length === 0 ? (
             <Text variant="body" color="secondary" testID="dev-no-transitions">
               {t('assistance:dev.noTransitions')}
@@ -242,17 +257,28 @@ export function DevAssistanceScreen() {
               />
             ))
           )}
+          {appealOpen ? (
+            <Button
+              variant="secondary"
+              fullWidth
+              loading={busy}
+              label={t('assistance:workflow.status.appeal_resolved')}
+              onPress={() => {
+                void runResolveAppeal();
+              }}
+              testID="dev-resolve-appeal"
+            />
+          ) : null}
         </Card>
       ) : null}
-
       {pending ? (
         <Card style={{ gap: theme.spacing[2] }} testID="dev-assistance-picker">
           <Text variant="h3">
-            {pending.to === 'info_requested'
+            {pending.to === 'info_required'
               ? t('assistance:dev.fieldsRequired')
               : t('assistance:dev.reasonsRequired')}
           </Text>
-          {pending.to === 'info_requested'
+          {pending.to === 'info_required'
             ? INFO_REQUEST_FIELDS.map((field) => (
                 <Checkbox
                   key={field.key}
