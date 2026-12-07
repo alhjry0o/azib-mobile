@@ -7,16 +7,13 @@ import { useProviderContainer } from '@/providers';
 import { useAuth } from '@/features/auth';
 import { beneficiaryRespond } from '../services/disbursement-service';
 
-export type BeneficiaryOutcome = 'confirmed_by_beneficiary' | 'disputed';
+/** M2.2: 'confirmed' is the beneficiary's own confirmation of receipt. */
+export type BeneficiaryOutcome = 'confirmed' | 'disputed';
 
 export interface DisbursementActionsApi {
   readonly busy: boolean;
   readonly error: AppError | null;
-  respond(
-    id: string,
-    outcome: BeneficiaryOutcome,
-    note?: string,
-  ): Promise<Result<Disbursement>>;
+  respond(id: string, outcome: BeneficiaryOutcome, note?: string): Promise<Result<Disbursement>>;
   clearError(): void;
 }
 
@@ -51,11 +48,7 @@ export function useDisbursementActions(): DisbursementActionsApi {
         setBusy(false);
         return { ok: false, error: failure };
       }
-      const result = await beneficiaryRespond(deps, id, {
-        beneficiaryUserId,
-        outcome,
-        note,
-      });
+      const result = await beneficiaryRespond(deps, id, { beneficiaryUserId, outcome, note });
       if (result.ok) await client.invalidateQueries({ queryKey: ['finance'] });
       else setError(result.error);
       setBusy(false);
