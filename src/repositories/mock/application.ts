@@ -1,5 +1,6 @@
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
+import { isApplicationStatus, normalizeApplicationState } from '@/contracts/enums';
 import {
   CreateApplicationInputSchema,
   UpdateApplicationInputSchema,
@@ -16,13 +17,41 @@ import { PUBLICATION_CONSENT_VERSION } from '../contracts/application';
 import type { PagedResult } from '../types';
 import type { MockRepositoryOptions } from './profile';
 
-const SUBMITTABLE: readonly ApplicationStatus[] = ['draft', 'info_requested'];
+const SUBMITTABLE: readonly ApplicationStatus[] = ['draft', 'info_required'];
+
+/**
+ * M2.2 — migration ON READ. A persisted row may still carry a legacy status;
+ * the legacy vocabulary lives only in the contracts migration table.
+ */
+function migrateOnRead(row: Application): Application {
+  const normalized = normalizeApplicationState(
+    row.status,
+    row.appealStatus ?? null,
+    row.disbursementStatus ?? null,
+  );
+  if (!normalized) return row;
+  if (
+    normalized.status === row.status &&
+    (row.appealStatus ?? 'none') === normalized.appeal &&
+    (row.disbursementStatus ?? 'none') === normalized.disbursement
+  ) {
+    return row;
+  }
+  return Object.freeze({
+    ...row,
+    status: normalized.status,
+    appealStatus: normalized.appeal,
+    disbursementStatus: normalized.disbursement,
+  });
+}
 
 export function createMockApplicationRepository(
   options: MockRepositoryOptions = {},
+  seed: readonly Application[] = [],
 ): ApplicationRepository {
   const { delayMs = 0, forceErrorKind = null } = options;
   const byId = new Map<string, Application>();
+  for (const row of seed) byId.set(row.id, row);
   let referenceCounter = 0;
 
   async function simulate(): Promise<AppError | null> {
@@ -44,7 +73,8 @@ export function createMockApplicationRepository(
     async getById(id: string): Promise<Result<Application | null>> {
       const f = await simulate();
       if (f) return { ok: false, error: f };
-      return ok(byId.get(id) ?? null);
+      const row = byId.get(id);
+      return ok(row ? migrateOnRead(row) : null);
     },
 
     async list(query?: ApplicationListQuery): Promise<Result<PagedResult<Application>>> {
@@ -52,7 +82,7 @@ export function createMockApplicationRepository(
       if (f) return { ok: false, error: f };
       const limit = query?.limit ?? 20;
       const offset = query?.offset ?? 0;
-      let items: Application[] = Array.from(byId.values());
+      let items: Application[] = Array.from(byId.values()).map(migrateOnRead);
       if (query?.status) items = items.filter((a) => a.status === query.status);
       if (query?.programId) items = items.filter((a) => a.programId === query.programId);
       if (query?.applicantId) items = items.filter((a) => a.applicantId === query.applicantId);
@@ -64,7 +94,9 @@ export function createMockApplicationRepository(
     async listByApplicant(applicantId: string): Promise<Result<readonly Application[]>> {
       const f = await simulate();
       if (f) return { ok: false, error: f };
-      const items = Array.from(byId.values()).filter((a) => a.applicantId === applicantId);
+      const items = Array.from(byId.values())
+        .filter((a) => a.applicantId === applicantId)
+        .map(migrateOnRead);
       return ok(items);
     },
 
@@ -82,6 +114,8 @@ export function createMockApplicationRepository(
         applicantId: parsed.data.applicantId,
         programId: parsed.data.programId,
         status: 'draft' as const,
+        appealStatus: 'none' as const,
+        disbursementStatus: 'none' as const,
         requestedAmount: parsed.data.requestedAmount,
         currency: 'YER' as const,
         notes: parsed.data.notes ?? null,
@@ -109,12 +143,15 @@ export function createMockApplicationRepository(
     ): Promise<Result<Application>> {
       const f = await simulate();
       if (f) return { ok: false, error: f };
+      if (!isApplicationStatus(status)) {
+        return { ok: false, error: AppError.validation({ code: 'UNKNOWN_STATUS' }) };
+      }
       const existing = byId.get(id);
       if (!existing) {
         return { ok: false, error: AppError.notFound({ code: 'APPLICATION_NOT_FOUND' }) };
       }
       const updated: Application = Object.freeze({
-        ...existing,
+        ...migrateOnRead(existing),
         status,
         ...(reviewerNote !== undefined && { reviewerNote }),
         updatedAt: new Date().toISOString(),
@@ -136,7 +173,7 @@ export function createMockApplicationRepository(
       }
       const patch = parsed.data;
       const updated: Application = Object.freeze({
-        ...existing,
+        ...migrateOnRead(existing),
         ...(patch.requestedAmount !== undefined && { requestedAmount: patch.requestedAmount }),
         ...(patch.notes !== undefined && { notes: patch.notes }),
         ...(patch.payload !== undefined && { payload: patch.payload }),
@@ -146,6 +183,10 @@ export function createMockApplicationRepository(
         ...(patch.appeal !== undefined && { appeal: patch.appeal }),
         ...(patch.publicationConsent !== undefined && {
           publicationConsent: patch.publicationConsent,
+        }),
+        ...(patch.appealStatus !== undefined && { appealStatus: patch.appealStatus }),
+        ...(patch.disbursementStatus !== undefined && {
+          disbursementStatus: patch.disbursementStatus,
         }),
         updatedAt: new Date().toISOString(),
       });
@@ -160,21 +201,22 @@ export function createMockApplicationRepository(
       if (!existing) {
         return { ok: false, error: AppError.notFound({ code: 'APPLICATION_NOT_FOUND' }) };
       }
-      if (!SUBMITTABLE.includes(existing.status)) {
+      const current = migrateOnRead(existing);
+      if (!SUBMITTABLE.includes(current.status)) {
         return {
           ok: false,
           error: AppError.conflict({
             code: 'INVALID_TRANSITION',
-            context: { from: existing.status, to: 'submitted' },
+            context: { from: current.status, to: 'submitted' },
           }),
         };
       }
       const now = new Date().toISOString();
-      const wantsPublication = existing.payload?.declarations.publicationConsent === true;
+      const wantsPublication = current.payload?.declarations.publicationConsent === true;
       const updated: Application = Object.freeze({
-        ...existing,
+        ...current,
         status: 'submitted' as const,
-        referenceNumber: existing.referenceNumber ?? mintReference(),
+        referenceNumber: current.referenceNumber ?? mintReference(),
         submittedAt: now,
         infoRequest: null,
         publicationConsent: wantsPublication
