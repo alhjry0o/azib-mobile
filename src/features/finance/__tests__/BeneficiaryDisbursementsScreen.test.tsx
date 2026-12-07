@@ -144,9 +144,7 @@ describe('BeneficiaryDisbursementsScreen', () => {
       expect(screen.queryByTestId(`disbursement-confirm-${id}`)).toBeNull();
     });
     const found = await container!.repositories.disbursements.getById(id);
-    if (found.ok && found.value) {
-      expect(found.value.status).toBe('confirmed_by_beneficiary');
-    }
+    if (found.ok && found.value) expect(found.value.status).toBe('confirmed');
   });
 
   it('requires a reason before submitting a dispute', async () => {
@@ -179,9 +177,7 @@ describe('BeneficiaryDisbursementsScreen', () => {
     });
     await fireEvent.press(screen.getByTestId('dispute-submit'));
     const stillPaid = await container!.repositories.disbursements.getById(id);
-    if (stillPaid.ok && stillPaid.value) {
-      expect(stillPaid.value.status).toBe('paid_recorded');
-    }
+    if (stillPaid.ok && stillPaid.value) expect(stillPaid.value.status).toBe('paid_recorded');
     await fireEvent.changeText(screen.getByTestId('dispute-note'), 'Amount not received in full.');
     await fireEvent.press(screen.getByTestId('dispute-submit'));
     await waitFor(() => {
