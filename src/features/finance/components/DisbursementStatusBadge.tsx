@@ -26,10 +26,9 @@ export const DISBURSEMENT_CERTAINTIES: readonly DisbursementCertainty[] = [
 
 export function disbursementCertaintyOf(status: DisbursementStatus): DisbursementCertainty {
   switch (status) {
-    case 'confirmed_by_beneficiary':
+    case 'confirmed':
       return 'beneficiaryConfirmed';
     case 'paid_recorded':
-    case 'confirmed':
       return 'paidRecorded';
     case 'approved':
       return 'approved';
@@ -52,7 +51,6 @@ export function DisbursementStatusBadge({ status, testID }: DisbursementStatusBa
   const { t } = useTranslation();
   const { isRTL } = useDirection();
   const certainty = disbursementCertaintyOf(status);
-
   const spec: { readonly icon: IconName; readonly color: string } =
     certainty === 'beneficiaryConfirmed'
       ? { icon: 'checkCircle', color: theme.colors.state.success }
