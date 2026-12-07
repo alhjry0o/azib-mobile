@@ -12,10 +12,10 @@ function setup() {
 
 describe('applicationEventType mapping', () => {
   it('maps the three dedicated types and falls back for everything else', () => {
-    expect(applicationEventType('info_requested')).toBe('application.info_requested');
+    expect(applicationEventType('info_required')).toBe('application.info_required');
     expect(applicationEventType('approved')).toBe('application.approved');
     expect(applicationEventType('rejected')).toBe('application.rejected');
-    for (const other of ['submitted', 'in_review', 'disbursed', 'completed', 'cancelled']) {
+    for (const other of ['submitted', 'under_review', 'committee_review', 'waitlisted', 'closed']) {
       expect(applicationEventType(other)).toBe('application.status_updated');
     }
   });
