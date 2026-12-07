@@ -50,18 +50,17 @@ describe('DevAssistanceScreen', () => {
     await waitFor(() => {
       expect(screen.getAllByTestId(/dev-application-/).length).toBeGreaterThan(0);
     });
-    const rows = screen.getAllByTestId(/dev-application-/);
-    await fireEvent.press(rows[0]!);
+    await fireEvent.press(screen.getAllByTestId(/dev-application-/)[0]!);
     await waitFor(() => {
-      expect(screen.getByTestId('dev-transition-in_review')).toBeTruthy();
+      expect(screen.getByTestId('dev-transition-under_review')).toBeTruthy();
     });
-    await fireEvent.press(screen.getByTestId('dev-transition-in_review'));
+    await fireEvent.press(screen.getByTestId('dev-transition-under_review'));
     await waitFor(() => {
-      expect(screen.getByTestId('dev-transition-approved')).toBeTruthy();
+      expect(screen.getByTestId('dev-transition-committee_review')).toBeTruthy();
     });
   });
 
-  it('asks for reasons before approving', async () => {
+  it('asks for reasons before approving from committee review', async () => {
     await render(
       <ShellProviders client={createTestQueryClient()}>
         <DevAssistanceScreen />
@@ -73,9 +72,13 @@ describe('DevAssistanceScreen', () => {
     });
     await fireEvent.press(screen.getAllByTestId(/dev-application-/)[0]!);
     await waitFor(() => {
-      expect(screen.getByTestId('dev-transition-in_review')).toBeTruthy();
+      expect(screen.getByTestId('dev-transition-under_review')).toBeTruthy();
     });
-    await fireEvent.press(screen.getByTestId('dev-transition-in_review'));
+    await fireEvent.press(screen.getByTestId('dev-transition-under_review'));
+    await waitFor(() => {
+      expect(screen.getByTestId('dev-transition-committee_review')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('dev-transition-committee_review'));
     await waitFor(() => {
       expect(screen.getByTestId('dev-transition-approved')).toBeTruthy();
     });
