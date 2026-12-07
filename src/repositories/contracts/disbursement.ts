@@ -1,28 +1,14 @@
 import type { Result } from '@/core/result';
+import type {
+  DisbursementActor,
+  DisbursementEvent,
+  DisbursementStatus,
+} from '@/contracts/enums/disbursement';
 import type { AppendOnlyRepository, BaseEntity, ListQuery, PagedResult } from '../types';
 
-// M2.2: 'confirmed_by_beneficiary' is renamed to 'confirmed'. The former
-// legacy meaning of 'confirmed' (a recorded payment) is REMOVED — a recorded
-// payment is 'paid_recorded'. 'pending' stays readable and maps to 'proposed'.
-// 'disputed' and 'rejected' are kept: the unified admin axis is a projection,
-// it does not erase working finance states.
-export type DisbursementStatus =
-  | 'pending'
-  | 'proposed'
-  | 'approved'
-  | 'paid_recorded'
-  | 'confirmed'
-  | 'disputed'
-  | 'rejected';
-
-export type DisbursementActor = 'maker' | 'checker' | 'finance_officer' | 'beneficiary' | 'system';
-export type DisbursementEvent =
-  | { readonly type: 'approve'; readonly checkerId: string }
-  | { readonly type: 'reject'; readonly checkerId: string; readonly reasonKey: string }
-  | { readonly type: 'record_payment'; readonly providerReference: string }
-  | { readonly type: 're_record_payment'; readonly providerReference: string }
-  | { readonly type: 'beneficiary_confirm' }
-  | { readonly type: 'beneficiary_dispute'; readonly note: string };
+// M2.3: the vocabulary moved into the contracts boundary so the pure machine
+// can live there. Names are re-exported unchanged for every existing consumer.
+export type { DisbursementActor, DisbursementEvent, DisbursementStatus };
 
 export interface Disbursement extends BaseEntity {
   readonly applicationId: string;
