@@ -3,7 +3,6 @@ import { selectPublicSupportCases, toPublicSupportCase } from '../anonymize';
 import type { PublicationConsent } from '../consent-gate';
 
 const NOW = new Date('2026-11-16T12:00:00.000Z');
-
 const application: Application = {
   id: 'app-1',
   applicantId: 'seed-user-1',
@@ -17,7 +16,6 @@ const application: Application = {
   updatedAt: '2026-11-02T00:00:00.000Z',
   dataOrigin: 'demo',
 };
-
 const consent: PublicationConsent = {
   subjectId: 'app-1',
   grantedAt: '2026-11-01T00:00:00.000Z',
@@ -30,7 +28,7 @@ describe('toPublicSupportCase', () => {
   });
 
   it('publishes nothing for non-publishable statuses', () => {
-    for (const status of ['draft', 'submitted', 'reviewing', 'rejected'] as const) {
+    for (const status of ['draft', 'submitted', 'under_review', 'rejected'] as const) {
       expect(toPublicSupportCase({ ...application, status }, consent, { now: NOW })).toBeNull();
     }
   });
@@ -64,6 +62,14 @@ describe('toPublicSupportCase', () => {
   it('drops a case whose consent was revoked', () => {
     const revoked: PublicationConsent = { ...consent, revokedAt: '2026-11-10T00:00:00.000Z' };
     expect(toPublicSupportCase(application, revoked, { now: NOW })).toBeNull();
+  });
+
+  it('publishes a closed case only with a confirmed receipt', () => {
+    const closed = { ...application, status: 'closed' as const };
+    expect(toPublicSupportCase(closed, consent, { now: NOW })).toBeNull();
+    expect(
+      toPublicSupportCase({ ...closed, disbursementStatus: 'confirmed' }, consent, { now: NOW }),
+    ).not.toBeNull();
   });
 });
 
