@@ -1,0 +1,657 @@
+===============================================
+### FILE: src/config/env.ts
+===============================================
+
+```
+/**
+ * env — الإعدادات العامة (EXPO_PUBLIC_*) مع تحقق Zod وفشل مبكر.
+ *
+ * ما هو هنا: متغيرات آمنة للنشر (تبدأ بـ EXPO_PUBLIC_*).
+ * ما ليس هنا: أي سر (service_role، مفاتيح دفع، إلخ) — تلك لا تصل العميل أصلاً.
+ *
+ * إن غاب متغير مطلوب أو كان غير صحيح، نرمي فوراً برسالة واضحة
+ * لأن التطبيق لا يمكن أن يعمل في حالة غامضة.
+ */
+
+import { z } from 'zod';
+
+const RawEnvSchema = z.object({
+  EXPO_PUBLIC_APP_MODE: z.enum(['development', 'staging', 'production']).default('development'),
+  EXPO_PUBLIC_ENV: z.enum(['local', 'dev', 'staging', 'prod']).default('local'),
+  EXPO_PUBLIC_SUPABASE_URL: z.string().trim().optional().or(z.literal('')),
+  EXPO_PUBLIC_SUPABASE_ANON_KEY: z.string().trim().optional().or(z.literal('')),
+});
+
+export type RawEnvInput = z.infer<typeof RawEnvSchema>;
+
+export interface AppEnv {
+  readonly APP_MODE: 'development' | 'staging' | 'production';
+  readonly ENV: 'local' | 'dev' | 'staging' | 'prod';
+  readonly SUPABASE_URL: string | null;
+  readonly SUPABASE_ANON_KEY: string | null;
+  /** true فقط عندما يكون كلا المتغيرين موجودين معاً وصحيحَين. */
+  readonly isSupabaseConfigured: boolean;
+}
+
+export class EnvValidationError extends Error {
+  readonly issues: readonly string[];
+  constructor(issues: readonly string[]) {
+    super(`Invalid environment variables:\n - ${issues.join('\n - ')}`);
+    this.name = 'EnvValidationError';
+    this.issues = issues;
+    Object.freeze(this.issues);
+  }
+}
+
+/**
+ * parseEnv — دالة نقية قابلة للاختبار.
+ * تمرير `process.env` أو كائن اختباري.
+ */
+export function parseEnv(source: Record<string, string | undefined>): AppEnv {
+  const result = RawEnvSchema.safeParse(source);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+    throw new EnvValidationError(issues);
+  }
+
+  const { EXPO_PUBLIC_APP_MODE, EXPO_PUBLIC_ENV, EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY } =
+    result.data;
+
+  const url = EXPO_PUBLIC_SUPABASE_URL && EXPO_PUBLIC_SUPABASE_URL.length > 0 ? EXPO_PUBLIC_SUPABASE_URL : null;
+  const key = EXPO_PUBLIC_SUPABASE_ANON_KEY && EXPO_PUBLIC_SUPABASE_ANON_KEY.length > 0 ? EXPO_PUBLIC_SUPABASE_ANON_KEY : null;
+
+  // إذا وُجد أحدهما فقط، الإعداد ناقص — فشل مبكر بدل تشغيل بنصف إعداد.
+  if ((url && !key) || (!url && key)) {
+    throw new EnvValidationError([
+      'EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY must be set together or both absent.',
+    ]);
+  }
+
+  return Object.freeze({
+    APP_MODE: EXPO_PUBLIC_APP_MODE,
+    ENV: EXPO_PUBLIC_ENV,
+    SUPABASE_URL: url,
+    SUPABASE_ANON_KEY: key,
+    isSupabaseConfigured: url !== null && key !== null,
+  });
+}
+
+/**
+ * env — القيمة المحسوبة مرة واحدة عند الاستيراد.
+ * أي متغير غير صحيح يُفشل التطبيق عند البدء برسالة واضحة.
+ */
+export const env: AppEnv = parseEnv(process.env as Record<string, string | undefined>);
+```
+
+===============================================
+### FILE: src/config/index.ts
+===============================================
+
+```
+export type { AppEnv, RawEnvInput } from './env';
+export { env, parseEnv, EnvValidationError } from './env';
+```
+
+===============================================
+### FILE: app/(dev)/_layout.tsx
+===============================================
+
+```
+// Dev-only gate. In production builds every (dev) route (including the
+// existing Gallery) resolves to NotFound. Dev screens themselves land in P05.3.
+import { Redirect, Stack } from 'expo-router';
+import { env } from '@/config';
+import { ROUTES, href } from '@/constants/routes';
+
+export default function DevLayout() {
+  if (env.APP_MODE === 'production') {
+    return <Redirect href={href(ROUTES.notFound)} />;
+  }
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+```
+
+===============================================
+### FILE: app/(staff)/_layout.tsx
+===============================================
+
+```
+import { StaffLayoutGate } from '@/features/shell';
+
+export default function StaffLayout() {
+  return <StaffLayoutGate />;
+}
+```
+
+===============================================
+### FILE: app/(staff)/index.tsx
+===============================================
+
+```
+import { useTranslation } from 'react-i18next';
+import { RoutePlaceholder } from '@/components/shell';
+
+export default function StaffIndexScreen() {
+  const { t } = useTranslation();
+  return (
+    <RoutePlaceholder
+      icon="shield"
+      title={t('common:shell.features.staff.title')}
+      description={t('common:shell.features.staff.description')}
+      phase="P17"
+      testID="staff-screen"
+    />
+  );
+}
+```
+
+===============================================
+### FILE: src/features/shell/StaffLayoutGate.tsx
+===============================================
+
+```
+// Staff group guard. UI convenience only; real enforcement is RLS (P18).
+// Requires an explicit staff role on the session (P06 delivers roles).
+import { Redirect, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet } from 'react-native';
+import { ErrorState, NotConnectedState, Screen } from '@/components/ui';
+import { ForbiddenView, GateLoading } from '@/components/shell';
+import { ROUTES, href } from '@/constants/routes';
+import { hasStaffRole } from './routing';
+import { useSession } from './use-session';
+import { useShellGate } from './use-shell-gate';
+
+export function StaffLayoutGate() {
+  const gate = useShellGate();
+  const session = useSession();
+  const { t } = useTranslation();
+
+  if (gate.status === 'loading') return <GateLoading />;
+  if (gate.status === 'onboarding') return <Redirect href={href(ROUTES.onboarding)} />;
+  if (gate.status === 'auth') return <Redirect href={href(ROUTES.signIn)} />;
+  if (gate.status === 'verify') return <Redirect href={href(ROUTES.auth.verify)} />;
+  if (gate.status === 'not-connected') {
+    return (
+      <Screen testID="staff-not-connected" style={styles.center}>
+        <NotConnectedState
+          title={t('common:shell.notConnected.title')}
+          description={t('common:shell.notConnected.description')}
+          onRetry={gate.refetch}
+        />
+      </Screen>
+    );
+  }
+  if (gate.status === 'error') {
+    return (
+      <Screen testID="staff-error" style={styles.center}>
+        <ErrorState
+          title={t('common:shell.error.title')}
+          description={t('common:shell.error.description')}
+          onRetry={gate.refetch}
+        />
+      </Screen>
+    );
+  }
+
+  const user = session.result?.ok ? session.result.value?.user : null;
+  if (!user || !hasStaffRole(user)) {
+    return <ForbiddenView />;
+  }
+
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+
+const styles = StyleSheet.create({
+  center: { justifyContent: 'center' },
+});
+```
+
+===============================================
+### FILE: src/features/shell/__tests__/StaffLayoutGate.test.tsx
+===============================================
+
+```
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useOnboardingStore } from '@/stores';
+import { StaffLayoutGate } from '../StaffLayoutGate';
+import { sessionQueryKey } from '../use-session';
+import {
+  ShellProviders,
+  createTestQueryClient,
+  makeDemoSession,
+  resetShellStores,
+} from './test-utils';
+
+const mockReplace = jest.fn();
+
+jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { View } = require('react-native');
+    return <View testID={`redirect:${href}`} />;
+  },
+  Stack: () => null,
+  useRouter: () => ({ replace: mockReplace, push: jest.fn(), navigate: jest.fn() }),
+}));
+
+describe('StaffLayoutGate', () => {
+  beforeEach(async () => {
+    mockReplace.mockClear();
+    await resetShellStores();
+    await act(async () => {
+      useOnboardingStore.setState({ completed: true, hydrated: true });
+    });
+  });
+
+  it('redirects guests to sign-in', async () => {
+    render(
+      <ShellProviders>
+        <StaffLayoutGate />
+      </ShellProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('redirect:/(auth)/sign-in')).toBeTruthy();
+    });
+  });
+
+  it('shows Forbidden for signed-in users without a staff role', async () => {
+    const client = createTestQueryClient();
+    client.setQueryData(sessionQueryKey('demo'), { ok: true, value: makeDemoSession() });
+    render(
+      <ShellProviders client={client}>
+        <StaffLayoutGate />
+      </ShellProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('forbidden-view')).toBeTruthy();
+    });
+    fireEvent.press(screen.getByTestId('forbidden-back-home'));
+    expect(mockReplace).toHaveBeenCalledWith('/');
+  });
+});
+```
+
+===============================================
+### FILE: src/features/home/sections/role/StaffShortcutSection.tsx
+===============================================
+
+```
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Icon, ListItem } from '@/components/ui';
+import { ROUTES, href } from '@/constants/routes';
+import { useTheme } from '@/theme';
+
+export function StaffShortcutSection() {
+  const theme = useTheme();
+  const router = useRouter();
+  const { t } = useTranslation();
+
+  return (
+    <ListItem
+      variant="card"
+      style={{ marginHorizontal: theme.spacing[4] }}
+      title={t('home:roles.staff.title')}
+      subtitle={t('home:roles.staff.description')}
+      leading={<Icon name="shield" size={20} />}
+      onPress={() => router.navigate(href(ROUTES.staff))}
+      testID="role-staff"
+    />
+  );
+}
+```
+
+===============================================
+### FILE: src/features/shell/routing.ts
+===============================================
+
+```
+// Pure routing decisions for the shell. No React, fully unit-testable.
+import type { AuthSession, AuthUser } from '@/providers';
+import { STAFF_ROLES } from '@/providers';
+import type { Result } from '@/core/result';
+
+export type GateStatus =
+  | 'loading'
+  | 'onboarding'
+  | 'auth'
+  | 'verify'
+  | 'ready'
+  | 'not-connected'
+  | 'error';
+
+export interface GateInput {
+  /** Persisted stores (app-mode + onboarding + auth) finished hydrating. */
+  readonly hydrated: boolean;
+  readonly onboardingCompleted: boolean;
+  readonly sessionLoading: boolean;
+  readonly session: Result<AuthSession | null> | undefined;
+  /** Local guest session (no server data). Defaults to false. */
+  readonly isGuest?: boolean;
+}
+
+export function resolveGate(input: GateInput): GateStatus {
+  if (!input.hydrated || input.sessionLoading || input.session === undefined) {
+    return 'loading';
+  }
+  if (!input.onboardingCompleted) return 'onboarding';
+  if (!input.session.ok) {
+    return input.session.error.kind === 'NotConnected' ? 'not-connected' : 'error';
+  }
+  if (input.session.value !== null) {
+    return input.session.value.pendingVerification ? 'verify' : 'ready';
+  }
+  return input.isGuest ? 'ready' : 'auth';
+}
+
+/** Removes Expo Router group segments: '/(tabs)/services' -> '/services'. */
+export function stripGroups(path: string): string {
+  const segments = path
+    .split('/')
+    .filter((s) => s.length > 0 && !(s.startsWith('(') && s.endsWith(')')));
+  return `/${segments.join('/')}`;
+}
+
+export function isTabActive(pathname: string, tabPath: string): boolean {
+  const current = stripGroups(pathname);
+  if (tabPath === '/') return current === '/' || current === '/index';
+  return current === tabPath;
+}
+
+/**
+ * Staff access is granted only by an explicit staff role on the session.
+ * Absent roles (older sessions) deny by default. Self-declared sign-up intents
+ * are never staff roles. The UI guard is a convenience only; real enforcement
+ * is server-side RLS (P18), per rule #19.
+ */
+export function hasStaffRole(user: AuthUser): boolean {
+  const roles = user.roles;
+  if (!roles || roles.length === 0) return false;
+  return roles.some((role) => STAFF_ROLES.includes(role));
+}
+```
+
+===============================================
+### FILE: src/features/shell/__tests__/routing-auth.test.ts
+===============================================
+
+```
+import type { AuthSession } from '@/providers';
+import { hasStaffRole, resolveGate } from '../routing';
+
+const baseUser: AuthSession['user'] = {
+  id: 'u1',
+  email: 'demo@azib.invalid',
+  phone: null,
+  displayName: 'Demo User',
+  dataOrigin: 'demo',
+  createdAt: new Date().toISOString(),
+};
+
+const session: AuthSession = { user: baseUser, expiresAt: new Date().toISOString() };
+const pending: AuthSession = {
+  ...session,
+  pendingVerification: { channel: 'email', target: 'demo@azib.invalid' },
+};
+
+const base = {
+  hydrated: true,
+  onboardingCompleted: true,
+  sessionLoading: false,
+};
+
+describe('resolveGate with guests and verification (P06.1)', () => {
+  it('sends signed-out users to auth', () => {
+    expect(resolveGate({ ...base, session: { ok: true, value: null } })).toBe('auth');
+  });
+
+  it('lets a local guest into the tabs', () => {
+    expect(resolveGate({ ...base, isGuest: true, session: { ok: true, value: null } })).toBe('ready');
+  });
+
+  it('routes pending verification to verify', () => {
+    expect(resolveGate({ ...base, session: { ok: true, value: pending } })).toBe('verify');
+  });
+
+  it('routes a verified session to ready', () => {
+    expect(resolveGate({ ...base, session: { ok: true, value: session } })).toBe('ready');
+  });
+});
+
+describe('hasStaffRole with real roles', () => {
+  it('denies when roles are absent or empty', () => {
+    expect(hasStaffRole(baseUser)).toBe(false);
+    expect(hasStaffRole({ ...baseUser, roles: [] })).toBe(false);
+  });
+
+  it('denies self-declared intents', () => {
+    expect(hasStaffRole({ ...baseUser, roles: ['member', 'applicant', 'donor'] })).toBe(false);
+  });
+
+  it('allows explicit staff roles', () => {
+    expect(hasStaffRole({ ...baseUser, roles: ['member', 'reviewer'] })).toBe(true);
+    expect(hasStaffRole({ ...baseUser, roles: ['admin'] })).toBe(true);
+  });
+});
+```
+
+===============================================
+### FILE: src/locales/ar/staff.json
+===============================================
+
+```
+{
+  "title": "لوحة الفريق",
+  "notConnectedYet": "لوحة الفريق ستُبنى في P17."
+}
+```
+
+===============================================
+### FILE: src/locales/en/staff.json
+===============================================
+
+```
+{
+  "title": "Staff Console",
+  "notConnectedYet": "Staff console will be built in P17."
+}
+```
+
+===============================================
+### FILE: src/repositories/contracts/audit.ts
+===============================================
+
+```
+import type { Result } from '@/core/result';
+
+import type { BaseEntity, ListQuery, PagedResult } from '../types';
+
+export interface AuditEntry extends BaseEntity {
+  readonly actorId: string;
+  readonly action: string;
+  readonly target: string;
+  readonly meta: Readonly<Record<string, unknown>>;
+}
+
+export interface CreateAuditEntryInput {
+  readonly actorId: string;
+  readonly action: string;
+  readonly target: string;
+  readonly meta?: Readonly<Record<string, unknown>>;
+}
+
+/** Append-only: no update, no delete. Entries are immutable for compliance. */
+export interface AuditRepository {
+  getById(id: string): Promise<Result<AuditEntry | null>>;
+  list(query?: ListQuery): Promise<Result<PagedResult<AuditEntry>>>;
+  append(input: CreateAuditEntryInput): Promise<Result<AuditEntry>>;
+}
+```
+
+===============================================
+### FILE: src/features/shell/__tests__/routing.test.ts
+===============================================
+
+```
+import { AppError } from '@/core/errors';
+import type { AuthSession } from '@/providers';
+import { hasStaffRole, isTabActive, resolveGate, stripGroups } from '../routing';
+
+const session: AuthSession = {
+  user: {
+    id: 'u1',
+    email: 'demo@azib.invalid',
+    phone: null,
+    displayName: 'Demo User',
+    dataOrigin: 'demo',
+    createdAt: new Date().toISOString(),
+  },
+  expiresAt: new Date().toISOString(),
+};
+
+describe('resolveGate', () => {
+  it('returns loading while stores are not hydrated', () => {
+    expect(
+      resolveGate({
+        hydrated: false,
+        onboardingCompleted: false,
+        sessionLoading: false,
+        session: { ok: true, value: null },
+      }),
+    ).toBe('loading');
+  });
+
+  it('returns loading while the session query is pending', () => {
+    expect(
+      resolveGate({
+        hydrated: true,
+        onboardingCompleted: true,
+        sessionLoading: true,
+        session: undefined,
+      }),
+    ).toBe('loading');
+  });
+
+  it('routes to onboarding when not completed', () => {
+    expect(
+      resolveGate({
+        hydrated: true,
+        onboardingCompleted: false,
+        sessionLoading: false,
+        session: { ok: true, value: null },
+      }),
+    ).toBe('onboarding');
+  });
+
+  it('routes to auth when completed with no session', () => {
+    expect(
+      resolveGate({
+        hydrated: true,
+        onboardingCompleted: true,
+        sessionLoading: false,
+        session: { ok: true, value: null },
+      }),
+    ).toBe('auth');
+  });
+
+  it('routes to ready when a session exists', () => {
+    expect(
+      resolveGate({
+        hydrated: true,
+        onboardingCompleted: true,
+        sessionLoading: false,
+        session: { ok: true, value: session },
+      }),
+    ).toBe('ready');
+  });
+
+  it('routes to not-connected for NotConnected errors', () => {
+    expect(
+      resolveGate({
+        hydrated: true,
+        onboardingCompleted: true,
+        sessionLoading: false,
+        session: { ok: false, error: AppError.notConnected() },
+      }),
+    ).toBe('not-connected');
+  });
+
+  it('routes to error for other errors', () => {
+    expect(
+      resolveGate({
+        hydrated: true,
+        onboardingCompleted: true,
+        sessionLoading: false,
+        session: { ok: false, error: AppError.network() },
+      }),
+    ).toBe('error');
+  });
+});
+
+describe('stripGroups', () => {
+  it('removes group segments', () => {
+    expect(stripGroups('/(tabs)/services')).toBe('/services');
+    expect(stripGroups('/(features)/(main)/souk')).toBe('/souk');
+  });
+
+  it('keeps root for group-only paths', () => {
+    expect(stripGroups('/(tabs)')).toBe('/');
+    expect(stripGroups('/')).toBe('/');
+  });
+});
+
+describe('isTabActive', () => {
+  it('matches home for root and index', () => {
+    expect(isTabActive('/', '/')).toBe(true);
+    expect(isTabActive('/index', '/')).toBe(true);
+    expect(isTabActive('/(tabs)', '/')).toBe(true);
+  });
+
+  it('matches non-home tabs with and without groups', () => {
+    expect(isTabActive('/services', '/services')).toBe(true);
+    expect(isTabActive('/(tabs)/services', '/services')).toBe(true);
+    expect(isTabActive('/services', '/account')).toBe(false);
+  });
+});
+
+describe('hasStaffRole', () => {
+  it('denies everyone until roles exist (P06/P17)', () => {
+    expect(hasStaffRole(session.user)).toBe(false);
+  });
+});
+```
+
+===============================================
+### FILE: src/features/home/sections/registry.ts
+===============================================
+
+```
+// All eight home sections are implemented (P07.1 + P07.2).
+// The config layer filters by this list, so adding a section here is the only
+// step needed to make it appear and become customizable.
+import type { ComponentType } from 'react';
+import { HOME_SECTION_IDS, type HomeSectionId } from '../config/home-config.types';
+import { CommunityStatsSection } from './CommunityStatsSection';
+import { InitiativesSection } from './InitiativesSection';
+import { JobsSection } from './JobsSection';
+import { OffersSection } from './OffersSection';
+import { SoukSection } from './SoukSection';
+import { SuccessStoriesSection } from './SuccessStoriesSection';
+import { SupportCasesSection } from './SupportCasesSection';
+import { WeddingsSection } from './WeddingsSection';
+
+export const SECTION_REGISTRY: Partial<Record<HomeSectionId, ComponentType>> = Object.freeze({
+  'support-cases': SupportCasesSection,
+  weddings: WeddingsSection,
+  offers: OffersSection,
+  souk: SoukSection,
+  jobs: JobsSection,
+  'community-stats': CommunityStatsSection,
+  initiatives: InitiativesSection,
+  'success-stories': SuccessStoriesSection,
+});
+
+export const REGISTERED_SECTION_IDS: readonly HomeSectionId[] = HOME_SECTION_IDS;
+```
+

@@ -1,0 +1,15 @@
+src/config/env.ts
+src/config/index.ts
+app/(dev)/_layout.tsx
+app/(staff)/_layout.tsx
+app/(staff)/index.tsx
+src/features/shell/StaffLayoutGate.tsx
+src/features/shell/__tests__/StaffLayoutGate.test.tsx
+src/features/home/sections/role/StaffShortcutSection.tsx
+src/features/shell/routing.ts
+src/features/shell/__tests__/routing-auth.test.ts
+src/locales/ar/staff.json
+src/locales/en/staff.json
+src/repositories/contracts/audit.ts
+src/features/shell/__tests__/routing.test.ts
+src/features/home/sections/registry.ts
