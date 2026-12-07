@@ -112,28 +112,26 @@ describe('disbursement service', () => {
     if (!proposed.ok) throw new Error('setup failed');
     const early = await beneficiaryRespond(deps, proposed.value.id, {
       beneficiaryUserId: 'beneficiary-1',
-      outcome: 'confirmed_by_beneficiary',
+      outcome: 'confirmed',
     });
     expect(early.ok).toBe(false);
-
     await decideDisbursement(deps, proposed.value.id, {
       checkerId: 'checker-2',
       outcome: 'approved',
     });
     await recordDisbursementPayment(deps, proposed.value.id, 'proof-1', 'finance-1');
-
     const stranger = await beneficiaryRespond(deps, proposed.value.id, {
       beneficiaryUserId: 'someone-else',
-      outcome: 'confirmed_by_beneficiary',
+      outcome: 'confirmed',
     });
     expect(stranger.ok).toBe(false);
     if (!stranger.ok) expect(stranger.error.kind).toBe('Forbidden');
-
     const owner = await beneficiaryRespond(deps, proposed.value.id, {
       beneficiaryUserId: 'beneficiary-1',
-      outcome: 'confirmed_by_beneficiary',
+      outcome: 'confirmed',
     });
     expect(owner.ok).toBe(true);
+    if (owner.ok) expect(owner.value.status).toBe('confirmed');
   });
 
   it('writes one audit entry per transition and no amounts in meta', async () => {
