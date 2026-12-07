@@ -26,7 +26,6 @@ export interface DisbursementDeps {
   readonly applications: ApplicationRepository;
   readonly audit: AuditRepository;
 }
-
 export interface ProposeInput {
   readonly applicationId: string;
   readonly amount: number;
@@ -44,7 +43,6 @@ export async function proposeDisbursement(
   }
   const disbursable = assertApplicationDisbursable(application.value.status);
   if (!disbursable.ok) return disbursable;
-
   const existing = await deps.disbursements.listByApplication(input.applicationId);
   if (!existing.ok) return existing;
   const cap = assertAmountWithinCap(
@@ -53,7 +51,6 @@ export async function proposeDisbursement(
     application.value.requestedAmount,
   );
   if (!cap.ok) return cap;
-
   const created = await deps.disbursements.create({
     applicationId: input.applicationId,
     amount: input.amount,
@@ -84,14 +81,11 @@ export async function decideDisbursement(
   if (!found.ok) return found;
   const existing = found.value;
   if (!existing) return { ok: false, error: AppError.notFound({ code: 'DISBURSEMENT_NOT_FOUND' }) };
-
   const separation = assertDistinctMakerChecker(existing.makerId, input.checkerId);
   if (!separation.ok) return separation;
-
   const from = toDisbursementWorkflowStatus(existing.status);
   const allowed = assertDisbursementTransition(from, input.outcome, 'checker');
   if (!allowed.ok) return allowed;
-
   const moved = await deps.disbursements.advance(
     id,
     input.outcome === 'approved'
@@ -124,14 +118,11 @@ export async function recordDisbursementPayment(
   if (!found.ok) return found;
   const existing = found.value;
   if (!existing) return { ok: false, error: AppError.notFound({ code: 'DISBURSEMENT_NOT_FOUND' }) };
-
   const reference = assertProofReference(providerReference);
   if (!reference.ok) return reference;
-
   const from = toDisbursementWorkflowStatus(existing.status);
   const allowed = assertDisbursementTransition(from, 'paid_recorded', 'finance_officer');
   if (!allowed.ok) return allowed;
-
   const moved = await deps.disbursements.advance(
     id,
     from === 'disputed'
@@ -152,7 +143,8 @@ export async function recordDisbursementPayment(
 
 export interface BeneficiaryResponseInput {
   readonly beneficiaryUserId: string;
-  readonly outcome: 'confirmed_by_beneficiary' | 'disputed';
+  /** M2.2: 'confirmed' is the beneficiary's own confirmation. */
+  readonly outcome: 'confirmed' | 'disputed';
   readonly note?: string;
 }
 
@@ -165,7 +157,6 @@ export async function beneficiaryRespond(
   if (!found.ok) return found;
   const existing = found.value;
   if (!existing) return { ok: false, error: AppError.notFound({ code: 'DISBURSEMENT_NOT_FOUND' }) };
-
   const application = await deps.applications.getById(existing.applicationId);
   if (!application.ok) return application;
   if (!application.value) {
@@ -174,14 +165,12 @@ export async function beneficiaryRespond(
   if (application.value.applicantId !== input.beneficiaryUserId) {
     return { ok: false, error: AppError.forbidden({ code: 'NOT_BENEFICIARY' }) };
   }
-
   const from = toDisbursementWorkflowStatus(existing.status);
   const allowed = assertDisbursementTransition(from, input.outcome, 'beneficiary');
   if (!allowed.ok) return allowed;
-
   const moved = await deps.disbursements.advance(
     id,
-    input.outcome === 'confirmed_by_beneficiary'
+    input.outcome === 'confirmed'
       ? { type: 'beneficiary_confirm' }
       : { type: 'beneficiary_dispute', note: input.note ?? '' },
     'beneficiary',
