@@ -24,7 +24,9 @@ export const NOTIFICATION_TYPES: readonly NotificationTypeDefinition[] = Object.
     route: '/assistance/:id',
   }),
   Object.freeze({
-    type: 'application.info_requested',
+    // M2.2: the event follows the unified status name `info_required`, while the
+    // display keys keep `infoRequested`. That separation is intentional.
+    type: 'application.info_required',
     category: 'assistance',
     priority: 'high',
     titleKey: 'common:notifications.types.infoRequested.title',
@@ -145,9 +147,7 @@ export const NOTIFICATION_TYPES: readonly NotificationTypeDefinition[] = Object.
   }),
 ] as const);
 
-export function notificationDefinition(
-  type: string,
-): NotificationTypeDefinition | null {
+export function notificationDefinition(type: string): NotificationTypeDefinition | null {
   return NOTIFICATION_TYPES.find((entry) => entry.type === type) ?? null;
 }
 
