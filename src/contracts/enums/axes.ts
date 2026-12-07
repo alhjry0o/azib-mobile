@@ -2,6 +2,8 @@
 // The disbursement axis here is the UNIFIED ADMIN PROJECTION (5 values).
 // It does NOT delete the working finance statuses 'disputed' / 'rejected'
 // (owner decision D-6) — those stay in the finance contract.
+import type { ApplicationStatus } from './application-status';
+
 export const APPEAL_STATUSES = ['none', 'open', 'resolved'] as const;
 export type AppealStatus = (typeof APPEAL_STATUSES)[number];
 
@@ -71,7 +73,7 @@ export function canStartDisbursement(
 }
 
 export interface UnifiedApplicationState {
-  readonly status: string;
+  readonly status: ApplicationStatus;
   readonly appeal: AppealStatus;
   readonly disbursement: DisbursementStatus;
 }
