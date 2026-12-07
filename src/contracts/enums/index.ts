@@ -47,3 +47,16 @@ export {
   donationDisplayCategory,
   donationDisplayKey,
 } from './donation-display';
+// M2.3 — finance vocabularies. Aliased here because `DisbursementStatus` above
+// is the UNIFIED ADMIN axis; consumers wanting the finance union import it from
+// './disbursement' directly (or use the Finance* alias).
+export type {
+  DisbursementActor,
+  DisbursementEvent,
+  DisbursementStatus as FinanceDisbursementStatus,
+} from './disbursement';
+export type {
+  DonationActor,
+  DonationEvent,
+  DonationStatus as FinanceDonationStatus,
+} from './donation';
