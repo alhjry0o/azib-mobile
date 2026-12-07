@@ -1323,7 +1323,7 @@
 - **السياق:** AD03 سينسخ المنطق النقي إلى مستودع `azib-contracts` لتستهلكه لوحة Admin. وأي استيراد من خارج الحدود يجعل النسخ مستحيلاً بلا تعديل يدوي. كما أن `home/stats-privacy.ts` يستورد أنواع كيانات، والآلات المالية تستورد أنواعها من `repositories/contracts` ⇒ نقلها كما هي يخالف الحدود.
 - **القرار:**
   - **كل استيراد داخل `src/contracts` نسبي** (`../enums/...`, `../errors`) — **لا `@/` ولا حزمة خارجية ولا مسار مطلق** ⇒ النسخ حرفي بلا تعديل.
-  - **الترتيب الإلزامي للاتجاه:** الاتحادات المالية إلى `contracts/enums/{disbursement,donation}.ts` **أولاً** → `repositories/contracts/{disbursement,donation}.ts` **تستوردها وتعيد تصديرها** (خارج→داخل مسموح) → **ثم** الآلات.这样 لا يستورد الداخلُ الخارجَ أبداً.
+  - **الترتيب الإلزامي للاتجاه:** الاتحادات المالية إلى `contracts/enums/{disbursement,donation}.ts` **أولاً** → `repositories/contracts/{disbursement,donation}.ts` **تستوردها وتعيد تصديرها** (خارج→داخل مسموح) → **ثم** الآلات.وبذلك لا يستورد الداخلُ الخارجَ أبداً.
   - **النقي فقط من الإخفاء:** `SMALL_NUMBER_THRESHOLD` (**يبقى 10**) · `StatValue` · `StatCell` · `suppressSmallNumber` · `buildStatCell` في `contracts/privacy/suppression.ts`. **و`computeCommunityStats`/`totalRecordCount`/`buildBucket`/`sumAmounts` بقيت في `home/stats-privacy.ts`** لأنها تستورد أنواع الكيانات.
   - **`core/logger.ts` لم يُنقل** (غير نقي: `console` + `globalThis.process`)؛ و`errors.ts` بلا استيرادات و`result.ts` type-only ⇒ نقلهما آمن.
   - **8 shims تعيد التصدير الكامل** في المسارات القديمة (`core/{errors,result}` · `core/text/normalize-arabic` · `assistance/state-machine/workflow` · `finance/state-machines/{disbursement-machine,donation-machine,guards}` · `home/stats-privacy`) ⇒ كل مستهلك واختبار قائم بلا تغيير. **تُحذف في M2b.**
