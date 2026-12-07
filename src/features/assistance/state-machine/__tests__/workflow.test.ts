@@ -9,12 +9,11 @@ import {
   type WorkflowStatus,
 } from '../workflow';
 
-describe('workflow machine', () => {
+describe('workflow machine (unified axis)', () => {
   it('accepts every declared transition', () => {
     for (const transition of WORKFLOW_TRANSITIONS) {
       expect(canTransition(transition.from, transition.to, transition.actor)).toBe(true);
-      const result = assertTransition(transition.from, transition.to, transition.actor);
-      expect(result.ok).toBe(true);
+      expect(assertTransition(transition.from, transition.to, transition.actor).ok).toBe(true);
     }
   });
 
@@ -22,8 +21,7 @@ describe('workflow machine', () => {
     let rejected = 0;
     for (const from of WORKFLOW_STATUSES) {
       for (const to of WORKFLOW_STATUSES) {
-        const declared = WORKFLOW_TRANSITIONS.some((t) => t.from === from && t.to === to);
-        if (declared) continue;
+        if (WORKFLOW_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
         rejected += 1;
         expect(canTransition(from, to)).toBe(false);
         const result = assertTransition(from, to);
@@ -35,35 +33,37 @@ describe('workflow machine', () => {
   });
 
   it('enforces the actor when one is supplied', () => {
-    expect(canTransition('in_review', 'approved', 'reviewer')).toBe(true);
-    expect(canTransition('in_review', 'approved', 'applicant')).toBe(false);
-    expect(canTransition('approved', 'disbursing', 'finance')).toBe(true);
-    expect(canTransition('approved', 'disbursing', 'reviewer')).toBe(false);
+    expect(canTransition('under_review', 'rejected', 'reviewer')).toBe(true);
+    expect(canTransition('under_review', 'rejected', 'applicant')).toBe(false);
+    expect(canTransition('committee_review', 'approved', 'reviewer')).toBe(true);
+    expect(canTransition('under_review', 'approved')).toBe(false);
   });
 
-  it('terminal statuses have no outgoing transitions', () => {
-    for (const status of ['completed', 'cancelled'] as const) {
-      expect(isTerminal(status)).toBe(true);
-      expect(nextStatuses(status)).toEqual([]);
+  it('only closed is terminal and has no outgoing transitions', () => {
+    expect(isTerminal('closed')).toBe(true);
+    expect(nextStatuses('closed')).toEqual([]);
+    for (const status of WORKFLOW_STATUSES) {
+      if (status !== 'closed') expect(isTerminal(status)).toBe(false);
     }
   });
 
   it('lists the applicant options from draft', () => {
-    expect(nextStatuses('draft', 'applicant')).toEqual(['submitted', 'cancelled']);
+    expect(nextStatuses('draft', 'applicant')).toEqual(['submitted', 'withdrawn']);
   });
 
-  it('maps legacy repository statuses onto the workflow vocabulary', () => {
-    expect(toWorkflowStatus('reviewing')).toBe('in_review');
-    expect(toWorkflowStatus('disbursed')).toBe('disbursing');
-    expect(toWorkflowStatus('info_requested')).toBe('info_requested');
+  it('maps the unified repository vocabulary identically', () => {
+    expect(toWorkflowStatus('under_review')).toBe('under_review');
+    expect(toWorkflowStatus('info_required')).toBe('info_required');
+    expect(toWorkflowStatus('closed')).toBe('closed');
   });
 
-  it('covers all eleven workflow statuses in the transition table', () => {
+  it('covers all eleven statuses in the transition table', () => {
     const touched = new Set<WorkflowStatus>();
     for (const transition of WORKFLOW_TRANSITIONS) {
       touched.add(transition.from);
       touched.add(transition.to);
     }
+    expect(WORKFLOW_STATUSES.length).toBe(11);
     for (const status of WORKFLOW_STATUSES) expect(touched.has(status)).toBe(true);
   });
 });
