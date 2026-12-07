@@ -2,17 +2,18 @@
 // Guarantees: no applicantId, no programId, no notes, no reviewerNote,
 // no requestedAmount (not even rounded), no contact data.
 // What may appear: a need category key and a governorate key only.
+import { normalizeApplicationState } from '@/contracts/enums';
 import type { Application } from '@/repositories/contracts/application';
 import { indexConsents, isConsentActive, type PublicationConsent } from './consent-gate';
 
-export const PUBLISHABLE_STATUSES: readonly Application['status'][] = ['approved', 'disbursed'];
+// M2.2: unified axis. 'closed' is publishable ONLY with a confirmed receipt.
+export const PUBLISHABLE_STATUSES: readonly Application['status'][] = ['approved', 'closed'];
 
 export interface SupportCaseContext {
   readonly categoryKey?: string | null;
   readonly governorateKey?: string | null;
   readonly now?: Date;
 }
-
 export interface PublicSupportCase {
   /** Opaque case id. No public route resolves it to a person. */
   readonly id: string;
@@ -26,7 +27,15 @@ export function toPublicSupportCase(
   consent: PublicationConsent | undefined,
   context: SupportCaseContext = {},
 ): PublicSupportCase | null {
-  if (!PUBLISHABLE_STATUSES.includes(application.status)) return null;
+  // Read boundary: legacy rows are migrated through the contracts table only.
+  const state = normalizeApplicationState(
+    application.status,
+    application.appealStatus ?? null,
+    application.disbursementStatus ?? null,
+  );
+  if (!state) return null;
+  if (!PUBLISHABLE_STATUSES.includes(state.status)) return null;
+  if (state.status === 'closed' && state.disbursement !== 'confirmed') return null;
   if (!isConsentActive(consent, context.now ?? new Date())) return null;
   return {
     id: application.id,
