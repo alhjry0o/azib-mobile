@@ -15,13 +15,11 @@ export interface ImpactMetric {
   readonly count: StatValue;
   readonly total: StatValue | null;
 }
-
 export interface ImpactReport {
   readonly hasRealData: boolean;
   readonly threshold: number;
   readonly metrics: readonly ImpactMetric[];
 }
-
 export interface ImpactInput {
   readonly donations: readonly Donation[];
   readonly disbursements: readonly Disbursement[];
@@ -36,22 +34,20 @@ function sum(rows: readonly { readonly amount: number }[]): number {
 
 export function computeImpactReport(input: ImpactInput): ImpactReport {
   const threshold = input.threshold ?? SMALL_NUMBER_THRESHOLD;
-
   const verifiedDonations = input.donations.filter(
     (d) => d.dataOrigin === 'real' && d.status === 'verified',
   );
+  // M2.2: 'confirmed' is the beneficiary's confirmation of receipt.
   const confirmedDisbursements = input.disbursements.filter(
-    (d) => d.dataOrigin === 'real' && d.status === 'confirmed_by_beneficiary',
+    (d) => d.dataOrigin === 'real' && d.status === 'confirmed',
   );
   const distinctApplications = new Set(confirmedDisbursements.map((d) => d.applicationId));
-
   const donationCell = buildStatCell(verifiedDonations.length, sum(verifiedDonations), threshold);
   const disbursementCell = buildStatCell(
     confirmedDisbursements.length,
     sum(confirmedDisbursements),
     threshold,
   );
-
   const metrics: readonly ImpactMetric[] = [
     Object.freeze({
       key: 'verifiedDonations',
@@ -72,7 +68,6 @@ export function computeImpactReport(input: ImpactInput): ImpactReport {
       total: null,
     }),
   ];
-
   return Object.freeze({
     hasRealData: verifiedDonations.length > 0 || confirmedDisbursements.length > 0,
     threshold,
