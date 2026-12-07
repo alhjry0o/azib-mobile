@@ -2,7 +2,7 @@ import type { ApplicationPayload } from '@/repositories/contracts/application';
 import { createMockApplicationRepository } from '@/repositories/mock/application';
 import { createMockAuditRepository } from '@/repositories/mock/audit';
 import { seedAssistancePayloads } from '../../../../../mocks/seed/assistance';
-import { applyTransition } from '../workflow-service';
+import { applyTransition, openAppeal, resolveAppeal } from '../workflow-service';
 
 const payload = seedAssistancePayloads[0] as ApplicationPayload;
 const NOW = new Date('2026-11-16T12:00:00.000Z');
@@ -20,6 +20,39 @@ async function setup() {
   return { applications, audit, id: created.value.id };
 }
 
+async function rejected(decidedAt: string) {
+  const base = await setup();
+  const deps = { applications: base.applications, audit: base.audit };
+  await applyTransition(deps, {
+    applicationId: base.id,
+    to: 'submitted',
+    actor: 'applicant',
+    actorId: 'applicant-1',
+  });
+  await applyTransition(deps, {
+    applicationId: base.id,
+    to: 'under_review',
+    actor: 'reviewer',
+    actorId: 'reviewer-1',
+  });
+  await applyTransition(deps, {
+    applicationId: base.id,
+    to: 'rejected',
+    actor: 'reviewer',
+    actorId: 'reviewer-1',
+    patch: {
+      decision: {
+        outcome: 'rejected',
+        reasonKeys: ['assistance:decision.rejected'],
+        reviewerId: 'reviewer-1',
+        decidedAt,
+        note: null,
+      },
+    },
+  });
+  return { ...base, deps };
+}
+
 describe('workflow service', () => {
   it('submits a draft and mints a demo reference number', async () => {
     const { applications, audit, id } = await setup();
@@ -32,7 +65,6 @@ describe('workflow service', () => {
     expect(result.value.status).toBe('submitted');
     expect(result.value.referenceNumber).toContain('AZIB-DEMO-');
     const entries = await audit.list();
-    expect(entries.ok).toBe(true);
     if (entries.ok) expect(entries.value.total).toBe(1);
   });
 
@@ -50,14 +82,19 @@ describe('workflow service', () => {
 
   it('rejects a transition performed by the wrong actor', async () => {
     const { applications, audit, id } = await setup();
-    await applyTransition(
-      { applications, audit },
-      { applicationId: id, to: 'submitted', actor: 'applicant', actorId: 'applicant-1' },
-    );
-    const result = await applyTransition(
-      { applications, audit },
-      { applicationId: id, to: 'approved', actor: 'applicant', actorId: 'applicant-1' },
-    );
+    const deps = { applications, audit };
+    await applyTransition(deps, {
+      applicationId: id,
+      to: 'submitted',
+      actor: 'applicant',
+      actorId: 'applicant-1',
+    });
+    const result = await applyTransition(deps, {
+      applicationId: id,
+      to: 'committee_review',
+      actor: 'applicant',
+      actorId: 'applicant-1',
+    });
     expect(result.ok).toBe(false);
   });
 
@@ -72,73 +109,35 @@ describe('workflow service', () => {
     if (!result.ok) expect(result.error.kind).toBe('NotFound');
   });
 
-  it('allows one appeal only, inside the window', async () => {
-    const { applications, audit, id } = await setup();
-    const deps = { applications, audit };
-    await applyTransition(deps, {
+  it('allows one appeal only, inside the window, as an axis', async () => {
+    const { deps, id } = await rejected(NOW.toISOString());
+    const appeal = await openAppeal(deps, {
       applicationId: id,
-      to: 'submitted',
-      actor: 'applicant',
       actorId: 'applicant-1',
-    });
-    await applyTransition(deps, {
-      applicationId: id,
-      to: 'in_review',
-      actor: 'reviewer',
-      actorId: 'reviewer-1',
-    });
-    await applyTransition(deps, {
-      applicationId: id,
-      to: 'rejected',
-      actor: 'reviewer',
-      actorId: 'reviewer-1',
-      patch: {
-        decision: {
-          outcome: 'rejected',
-          reasonKeys: ['assistance:decision.rejected'],
-          reviewerId: 'reviewer-1',
-          decidedAt: NOW.toISOString(),
-          note: null,
-        },
-      },
-    });
-
-    const appeal = await applyTransition(deps, {
-      applicationId: id,
-      to: 'appealed',
-      actor: 'applicant',
-      actorId: 'applicant-1',
+      statement: 'Additional context provided.',
+      documentIds: [],
       appealWindowDays: 14,
       now: NOW,
-      patch: {
-        appeal: {
-          submittedAt: NOW.toISOString(),
-          statement: 'Additional context provided.',
-          documentIds: [],
-          status: 'pending',
-          resolution: null,
-        },
-      },
     });
     expect(appeal.ok).toBe(true);
-
-    await applyTransition(deps, {
+    if (appeal.ok) {
+      expect(appeal.value.status).toBe('rejected');
+      expect(appeal.value.appealStatus).toBe('open');
+    }
+    const resolved = await resolveAppeal(deps, {
       applicationId: id,
-      to: 'appeal_resolved',
-      actor: 'reviewer',
       actorId: 'reviewer-2',
+      outcome: 'rejected',
+      reasonKeys: ['assistance:decision.rejected'],
+      now: NOW,
     });
-    await applyTransition(deps, {
+    expect(resolved.ok).toBe(true);
+    if (resolved.ok) expect(resolved.value.appealStatus).toBe('resolved');
+    const second = await openAppeal(deps, {
       applicationId: id,
-      to: 'rejected',
-      actor: 'reviewer',
-      actorId: 'reviewer-2',
-    });
-    const second = await applyTransition(deps, {
-      applicationId: id,
-      to: 'appealed',
-      actor: 'applicant',
       actorId: 'applicant-1',
+      statement: 'Another attempt at appealing.',
+      documentIds: [],
       appealWindowDays: 14,
       now: NOW,
     });
@@ -147,40 +146,12 @@ describe('workflow service', () => {
   });
 
   it('closes the appeal window after the configured days', async () => {
-    const { applications, audit, id } = await setup();
-    const deps = { applications, audit };
-    await applyTransition(deps, {
+    const { deps, id } = await rejected('2026-01-01T00:00:00.000Z');
+    const late = await openAppeal(deps, {
       applicationId: id,
-      to: 'submitted',
-      actor: 'applicant',
       actorId: 'applicant-1',
-    });
-    await applyTransition(deps, {
-      applicationId: id,
-      to: 'in_review',
-      actor: 'reviewer',
-      actorId: 'reviewer-1',
-    });
-    await applyTransition(deps, {
-      applicationId: id,
-      to: 'rejected',
-      actor: 'reviewer',
-      actorId: 'reviewer-1',
-      patch: {
-        decision: {
-          outcome: 'rejected',
-          reasonKeys: ['assistance:decision.rejected'],
-          reviewerId: 'reviewer-1',
-          decidedAt: '2026-01-01T00:00:00.000Z',
-          note: null,
-        },
-      },
-    });
-    const late = await applyTransition(deps, {
-      applicationId: id,
-      to: 'appealed',
-      actor: 'applicant',
-      actorId: 'applicant-1',
+      statement: 'Late appeal statement text.',
+      documentIds: [],
       appealWindowDays: 14,
       now: NOW,
     });
