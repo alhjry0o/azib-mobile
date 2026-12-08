@@ -9,8 +9,15 @@ import { sessionQueryKey } from '@/features/shell/use-session';
 import { useAuthStore, useSettingsStore, useShellStore } from '@/stores';
 import { HomeScreen } from '../HomeScreen';
 
+let mockStaffEnabled = false;
 const mockNavigate = jest.fn();
 const mockPush = jest.fn();
+
+jest.mock('@/config/featureFlags', () => ({
+  get featureFlags() {
+    return { FEATURE_STAFF_CONSOLE: mockStaffEnabled };
+  },
+}));
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mockNavigate, push: mockPush, replace: jest.fn() }),
@@ -28,6 +35,7 @@ function clientWithSession(roles?: readonly string[]) {
 
 describe('HomeScreen', () => {
   beforeEach(async () => {
+    mockStaffEnabled = false;
     mockNavigate.mockClear();
     mockPush.mockClear();
     await resetShellStores();
@@ -105,7 +113,21 @@ describe('HomeScreen', () => {
     );
     expect(screen.getByTestId('role-partner')).toBeTruthy();
     expect(screen.getByTestId('section-volunteer')).toBeTruthy();
+    // P17.1: the staff entry is hidden while FEATURE_STAFF_CONSOLE is off,
+    // even for a session that holds a staff role.
+    expect(screen.queryByTestId('role-staff', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('shows the staff entry for a staff role once the flag is on', async () => {
+    mockStaffEnabled = true;
+    await render(
+      <ShellProviders client={clientWithSession(['member', 'reviewer'])}>
+        <HomeScreen />
+      </ShellProviders>,
+    );
     expect(screen.getByTestId('role-staff')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('role-staff'));
+    expect(mockNavigate).toHaveBeenCalledWith('/(staff)');
   });
 
   it('opens the customize sheet from the header', async () => {
