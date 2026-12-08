@@ -3,7 +3,7 @@
 > كل قرار تقني/معماري مؤثر يُسجَّل هنا.
 > لا يُغيَّر قرار **Accepted** إلا بـ ADR جديد يشير إلى القديم ويشرح السبب، وبموافقة المالك.
 > **عام المستودع:** لا أسرار ولا بيانات حقيقية.
-> **العدد الحالي: 125 قراراً (ADR-0001 … ADR-0125).**
+> **العدد الحالي: 126 قراراً (ADR-0001 … ADR-0126).**
 
 ---
 
@@ -1340,3 +1340,29 @@
   - − **8 shims دَين مؤقت** يُحذف في M2b · ** ازدواج أسماء** بين محور الإدارة وآلة التمويل يفرض الاستهلاك بمسار الوحدة.
 - **معايير المراجعة:** M2b (حذف الـshims) · AD03 (الاستخراج الفعلي).
 - **المراجع:** `src/contracts/**`, `scripts/check-contracts-boundary.cjs`, `package.json` (`lint`), `jest.setup.ts` (لم يُمسّ), `docs/STATE_UNIFICATION.md`.
+
+---
+
+## ADR-0126 — تأجيل لوحة الموظفين إلى AZIB Admin واكتمال جانب مقدّم الطلب (P17 Lite)
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted
+- **السياق:** مشروع **AZIB Admin** المستقل سيكون الواجهة الإدارية الأساسية (طوابير المراجعة، الصرف بضبط مزدوج، الإشراف، إدارة قواعد الأهلية). وبناء لوحة موظفين داخل الهاتف يكرّر النطاق ويوسّع سطح الصلاحيات في عميل لا يملك RLS بعد. وفي المقابل كانت دورة مقدّم الطلب تحمل فجوات حقيقية بعد M2: محور الصرف لا يُنشر إلى الطلب، والاعتراض يُقرأ من السجل لا من المحور، وقائمة السحب مكرّرة عن الآلة، وشارة الحالة تكشف تفصيلاً داخلياً.
+- **القرار:**
+  - **علم `FEATURE_STAFF_CONSOLE` في `src/config/featureFlags.ts`:** افتراضي **`false`**، **مفروض `false` عندما `env.APP_MODE === 'production'`** حتى لو طُلب تفعيله — **نفس محمول كشف الإنتاج الذي تستخدمه بوابة `(dev)`**، ولا استخدام لـ`ENV` (قيمه `local/dev/staging/prod`). `resolveFeatureFlags` نقية ومُختبَرة، و`featureFlags` محسوبة مرة واحدة.
+  - **العلم يُخفي فقط ولا يمنح صلاحية:** فحص الأدوار في `StaffLayoutGate` **باقٍ كما هو ويعمل بعده** (deny-by-default). والتحقق الفعلي RLS في P18.
+  - **`(staff)` صفحة صادقة:** تشرح أن الإدارة تتم عبر AZIB Admin، **بلا طوابير ولا إجراءات ولا أزرار مراجعة**، بشارة تجريبية وزر رجوع واحد يعمل. **لم يُحذف أي عمل سابق**: `testID="staff-screen"` محفوظ، و`_layout` و`deep-links` و`HomeScreen.tsx` لم تُمسّ.
+  - **`AuditSink` إلحاق فقط** في `src/core/audit`: واجهة `append` وحدها + **مُهايئ `createAuditSink` يُسقط القراءة**؛ **بلا أنواع مستودعات** (أنواع بنيوية أدنى) تفادياً لانقلاب طبقات core→repositories. و**تضييق معامل `appendApplicationAudit`** إليه — تضييق معامل = صفر كسر للمستدعين، ونوع الإرجاع ضاق إلى `Result<AuditAppendResult>` **معلَناً**.
+  - **اشتقاق محور الصرف من كل صفوف الطلب** (`deriveDisbursementAxis`) لا من سجل واحد: **قاعدة `min`** ⇒ لا ادعاء تأكيد بينما أي صرف حيّ غير مؤكَّد. **إسقاط صريح:** `rejected ⇒ مُتجاهَل` (لا يستهلك السقف) · **`disputed ⇒ approved`** (إسقاط ناقص معلن؛ تفصيل الاعتراض في شاشة الصرف فقط) · `pending ⇒ proposed`.
+  - **`crossAxisViolations` قبل أي كتابة:** إن خالف ⇒ **لا كتابة** + تحذير. **المزامنة غير ذرّية معلَنة:** فشلها يُسجّل ولا يُفشل عملية صرف ناجحة (P18 يجعلها ذرّية).
+  - **لا إغلاق تلقائي للطلب:** الإغلاق قرار المراجع في Admin ⇒ **`assistanceCompleted` يبقى 0** حتى ذلك الحين (بند #124).
+  - **`toApplicantView` في كل شارة حالة facing-applicant**، و**تصحيح `approved + confirmed ⇒ disbursed`** كي لا يُقرأ تأكيد المستفيد كـ«قيد الصرف». **لا يمسّ أي صف من صفوف الهجرة الـ13** ⇒ round-trip يبقى أخضر.
+  - **الخط الزمني يرشّح أحداث الطلب فقط:** `action.startsWith('application.')` + `isApplicationStatus` ⇒ **لا تُمرَّر `confirmed`/`paid_recorded` إلى `toApplicantView` كأنها حالة طلب**.
+  - **مصدر واحد للقرار:** `canTransition(status,'withdrawn','applicant')` بدل ثابت `CANCELLABLE` المكرّر، و`canOpenAppeal(status, appealStatus)` + نافذة القرار بدل قراءة `application.appeal` ⇒ **إغلاق #119**.
+- **البدائل المدروسة:** بناء لوحة موظفين داخل الهاتف (تكرار نطاق + سطح صلاحيات قبل RLS)؛ حذف مجموعة `(staff)` (حذف لعمل ناجح — مرفوض)؛ العلم يمنح دوراً (يخالف القاعدة 19)؛ تحديث محور الصرف من آخر سجل (ادعاء تأكيد كاذب)؛ إغلاق الطلب تلقائياً عند التأكيد (تجاوز لجدول الانتقالات الذي يجعل الإغلاق فعل مراجع)؛ إبقاء `CANCELLABLE` (مصدر ثانٍ يناقض الآلة).
+- **التبعات:**
+  - + نطاق الهاتف واضح: مقدّم طلب/متبرع/شريك/متطوع فقط، والإدارة في Admin.
+  - + دورة مقدّم الطلب مكتملة بالحالات الموحّدة ومُختبَرة من الطرف إلى الطرف.
+  - + صفر انحدار: 2011 اختباراً بقيت خضراء، و**350 suite · 2025 اختباراً** عند الإغلاق.
+  - − **`assistanceCompleted` = 0** حتى الإغلاق في Admin (#124) · **مزامنة المحور غير ذرّية** (#125) · **`disputed ⇒ approved` إسقاط ناقص** (#126).
+  − `donationDisplayKey` ما زال بلا مستهلك (#118).
+- **معايير المراجعة:** P18 (RLS + مزامنة ذرّية) · Admin AD01/AD02 (اللوحة الفعلية) · M2b (حذف الـshims).
+- **المراجع:** `src/config/featureFlags.ts`, `src/core/audit/AuditSink.ts`, `src/features/shell/{StaffLayoutGate,StaffConsoleNotice}.tsx`, `src/features/home/sections/role/StaffShortcutSection.tsx`, `src/contracts/enums/disbursement-axis.ts`, `src/features/finance/services/disbursement-service.ts`, `src/features/assistance/{hooks/use-assistance-applications.ts,components/StatusTimeline.tsx,screens/*}`.
