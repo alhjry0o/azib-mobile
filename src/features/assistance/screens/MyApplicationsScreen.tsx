@@ -13,6 +13,7 @@ import {
   Text,
 } from '@/components/ui';
 import { ROUTES, href } from '@/constants/routes';
+import { toApplicantView } from '@/contracts/enums';
 import { useProviderContainer } from '@/providers';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';
@@ -57,7 +58,6 @@ export function MyApplicationsScreen() {
       <Text variant="body" color="secondary">
         {t('assistance:mine.subtitle')}
       </Text>
-
       {mine.isLoading ? <Skeleton variant="rect" height={110} /> : null}
       {mine.error ? (
         <ErrorState
@@ -79,7 +79,6 @@ export function MyApplicationsScreen() {
           testID="mine-empty"
         />
       ) : null}
-
       {mine.applications.map((application) => (
         <Card
           key={application.id}
@@ -94,7 +93,13 @@ export function MyApplicationsScreen() {
           </Text>
           <Badge
             variant={application.status === 'approved' ? 'success' : 'pending'}
-            label={t(`assistance:workflow.status.${application.status}`)}
+            label={t(
+              toApplicantView(
+                application.status,
+                application.appealStatus ?? 'none',
+                application.disbursementStatus ?? 'none',
+              ),
+            )}
             testID={`application-status-${application.id}`}
           />
           <Text variant="caption" color="secondary">
