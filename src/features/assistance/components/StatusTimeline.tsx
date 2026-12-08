@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui';
+import { isApplicationStatus, toApplicantView } from '@/contracts/enums';
 import { useDirection } from '@/hooks';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';
@@ -26,6 +27,11 @@ export function StatusTimeline({ createdAt, entries }: StatusTimelineProps) {
     <View style={{ gap: theme.spacing[3] }} testID="status-timeline">
       {nodes.map((node, index) => {
         const isLast = index === nodes.length - 1;
+        // The hook already filters to application events; this guard keeps a
+        // disbursement status from ever being read as an application stage.
+        const labelKey = isApplicationStatus(node.status)
+          ? toApplicantView(node.status, 'none', 'none')
+          : `assistance:workflow.status.${node.status}`;
         return (
           <View
             key={node.id}
@@ -51,8 +57,8 @@ export function StatusTimeline({ createdAt, entries }: StatusTimelineProps) {
               ) : null}
             </View>
             <View style={styles.body}>
-              <Text variant="bodyStrong">
-                {t(`assistance:workflow.status.${node.status}`)}
+              <Text variant="bodyStrong" testID={`timeline-label-${node.status}-${index}`}>
+                {t(labelKey)}
               </Text>
               <Text variant="caption" color="secondary">
                 {format.date(node.at)}
