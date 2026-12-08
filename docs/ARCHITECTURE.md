@@ -39,6 +39,7 @@
 │  core (Result/AppError/logger) · config · i18n · theme   │
 │  contracts (نقي ذاتي الاكتفاء): enums · machines · text ·  │
 │    privacy · errors/result — كل استيراد نسبي              │
+│  core/audit (AuditSink إلحاق فقط) · config/featureFlags   │
 │  core/events (ناقل متزامن) · core/text (shim)             │
 │  providers/adapters/expo-notifications (حدود Push/محلي)  │
 │  وحدات حدود SDK: token-vault · image-pipeline ·          │
@@ -116,6 +117,7 @@ app/
 | **`impact/**` (index · stories)** | **عام** بإسقاط مجهول/محجوب · **backend لا يعرض demo** |
 | **`notifications/**` (index · preferences)** | **`RequireAuth`** + **الملكية في الخدمة قبل أي قراءة/تعليم/حذف** |
 | **`search` (index)** | **عام** بإسقاط عام · **7 أنواع سماح فقط** · لا طلبات ولا مستندات ولا أفراد |
+| **`(staff)/**`** | **`FEATURE_STAFF_CONSOLE`** (افتراضي false · مفروض في الإنتاج) ⇒ `not-found`؛ **ثم** `StaffLayoutGate` بأدوار Staff (deny-by-default). **العلم لا يمنح صلاحية.** |
 
 > الحارس واجهة فقط؛ الحماية الفعلية RLS في P18 (قاعدة 19).
 
@@ -325,6 +327,28 @@ privacy/suppression.ts       # النقي فقط · الحد 10
 
 ---
 
+## 15-د) حدود Mobile مقابل AZIB Admin (P17 Lite / ADR-0126)
+
+| النطاق | Mobile (هذا المستودع) | AZIB Admin (مستقل) |
+|---|---|---|
+| مقدّم الطلب | ✅ استكمال · قرار · اعتراض · متابعة صرف · تأكيد استلام · سحب | — |
+| متبرع / شريك / متطوع | ✅ مساراتهم الكاملة | — |
+| طوابير المراجعة | ⛔ **لا شيء** | ✅ الطلبات/الشركاء/السوق/الوظائف |
+| الصرف بضبط مزدوج | محاكي `(dev)` فقط | ✅ Maker/Checker حقيقي |
+| الإشراف والبلاغات | تقديم بلاغ فقط | ✅ الفرز والتعيين والحسم |
+| إدارة قواعد الأهلية | ⛔ قراءة فقط | ✅ التحرير والنسخ |
+| **إغلاق الطلب** | ⛔ لا إغلاق تلقائي | ✅ قرار المراجع ⇒ يفعّل `assistanceCompleted` (#124) |
+
+**العلم:** `src/config/featureFlags.ts` → `FEATURE_STAFF_CONSOLE` افتراضي **false**، **مفروض false عند `env.APP_MODE === 'production'`** (نفس محمول بوابة `(dev)`؛ **لا استخدام لـ`ENV`**). يُخفي مجموعة `(staff)` و`StaffShortcutSection`. **العلم لا يمنح صلاحية** — فحص الأدوار في `StaffLayoutGate` باقٍ بعده وdeny-by-default، والتحقق الفعلي RLS في P18.
+
+**`AuditSink` (`src/core/audit`):** واجهة **`append` فقط** + `createAuditSink(repo)` **يُسقط `getById`/`list`**. أنواع بنيوية أدنى ⇒ **لا استيراد لأنواع المستودعات في `core`**. و`appendApplicationAudit` ضُيّق معامله إليه (صفر كسر للمستدعين).
+
+**اشتقاق محور الصرف (`contracts/enums/disbursement-axis.ts`):** من **كل صفوف الطلب** بقاعدة **`min`**؛ `rejected ⇒ مُتجاهَل` · `disputed ⇒ approved` (ناقص معلن) · `pending ⇒ proposed`. **`crossAxisViolations` قبل أي كتابة**، وفشل المزامنة **يُسجّل ولا يُفشل** عملية ناجحة (**غير ذرّية** ⇒ P18).
+
+**عرض الحالة:** كل شارة facing-applicant عبر `toApplicantView`؛ و**الخط الزمني يرشّح `application.*` + `isApplicationStatus`** ⇒ لا تُمرَّر حالة صرف كأنها حالة طلب. **السحب والاعتراض من `contracts` حصراً** (`canTransition` / `canOpenAppeal`).
+
+---
+
 ## 16) AppMode
 
 | الوضع | Adapters | Registry |
@@ -393,7 +417,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 24) Testing
-- **Jest + jest-expo + RNTL v14** — **343 suites · 1993 tests** عند إغلاق M2 (بتقرير المالك).
+- **Jest + jest-expo + RNTL v14** — **350 suites · 2025 tests** عند إغلاق P17 Lite (بتقرير المالك).
+- **كل اختبار يرسم `Screen`** يلفّ بـ`SafeAreaProvider` + `initialMetrics` صريحة، و**كل `render` بـ`await`**.
 - **فاحص الحدود مُختبَر وحدوياً** على حالات مصطنعة عبر `require('...cjs')` — لا يمسّ المستودع عند الاستيراد.
 - **موك عام في `jest.setup.ts`** لـ`expo-notifications` و`expo-device`؛ موك ملف الاختبار يفوز عليه.
 - اصطلاحات: `__tests__` · `await render/fireEvent/unmount` · **`rerender` بعد متغيّر وحدة (إلزامي)** · **لا تعيين لمتغيّر وحدة أثناء الرسم** · `AsyncStorage.clear()` أول سطر للمستودع المثبّت · موكات بمعاملات المستدعي · الساعة توافق التخزين · **لا توكيد شكلي**.
@@ -493,3 +518,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 81. **لا برميل جذري لـ`contracts` عند تصادم أسماء نطاقين؛ الاستهلاك بمسار الوحدة.**
 82. **النقي فقط يُنقل؛ ما يستورد أنواع كيانات يبقى في ميزته.**
 83. **سكربت CLI قابل للاختبار الوحدوي ⇒ `.cjs` بـ`module.exports`؛ لا تعديل إعداد Jest العام لأجل ملف.**
+84. **لوحة الموظفين في AZIB Admin لا في الهاتف؛ `FEATURE_STAFF_CONSOLE` افتراضي false ومفروض في الإنتاج.**
+85. **العلم يُخفي فقط ولا يمنح صلاحية؛ فحص الأدوار باقٍ بعده وdeny-by-default.**
+86. **`AuditSink` إلحاق فقط؛ لا قراءة ولا تعديل ولا حذف، ولا أنواع مستودعات في `core`.**
+87. **محور الصرف يُشتق من كل الصفوف بقاعدة `min`؛ إسقاط `rejected/disputed` صريح ومُختبَر.**
+88. **لا إغلاق تلقائي للطلب؛ وكل عرض حالة facing-applicant عبر `toApplicantView`، والخط الزمني لأحداث الطلب فقط.**
