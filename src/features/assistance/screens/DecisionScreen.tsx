@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Badge, Banner, Button, Card, EmptyState, Screen, Text } from '@/components/ui';
 import { ROUTES, href } from '@/constants/routes';
+import { canOpenAppeal } from '@/contracts/enums';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';
 import { useApplicationDetail } from '../hooks/use-assistance-applications';
@@ -45,8 +46,9 @@ export function DecisionScreen() {
     );
   }
 
-  const appeal = application.appeal ?? null;
-  const canAppeal = decision.outcome === 'rejected' && appeal === null && withinWindow;
+  // Single source of truth: the appeal AXIS decides, not the appeal record.
+  const canAppeal =
+    canOpenAppeal(application.status, application.appealStatus ?? 'none') && withinWindow;
 
   return (
     <Screen
@@ -64,7 +66,6 @@ export function DecisionScreen() {
         style={styles.back}
       />
       <Text variant="h1">{t('assistance:decision.title')}</Text>
-
       <Card variant="crest" style={{ gap: theme.spacing[2] }} testID="decision-card">
         <Badge
           variant={decision.outcome === 'approved' ? 'success' : 'danger'}
@@ -78,7 +79,6 @@ export function DecisionScreen() {
           {format.date(decision.decidedAt)}
         </Text>
       </Card>
-
       <Text variant="h3">{t('assistance:decision.reasons')}</Text>
       <View style={{ gap: theme.spacing[2] }} testID="decision-reasons">
         {decision.reasonKeys.map((key) => (
@@ -87,13 +87,11 @@ export function DecisionScreen() {
           </Text>
         ))}
       </View>
-
       <Banner
         variant="info"
         message={t('assistance:decision.noScores')}
         testID="decision-no-scores"
       />
-
       {canAppeal ? (
         <Button
           fullWidth
