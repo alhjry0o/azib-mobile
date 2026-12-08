@@ -1,7 +1,12 @@
 // Disbursement orchestration with Maker≠Checker, an approved application,
 // a proof reference, and a cumulative cap. Beneficiary actions verify ownership.
+// P17.2: after every successful transition the application's unified
+// disbursement axis is DERIVED from ALL of its disbursements (never from one
+// record), and cross-axis invariants are checked before any write.
 import { AppError } from '@/core/errors';
+import { logger } from '@/core/logger';
 import type { Result } from '@/core/result';
+import { crossAxisViolations, deriveDisbursementAxis } from '@/contracts/enums';
 import type { ApplicationRepository } from '@/repositories/contracts/application';
 import type { AuditRepository } from '@/repositories/contracts/audit';
 import type {
@@ -26,6 +31,46 @@ export interface DisbursementDeps {
   readonly applications: ApplicationRepository;
   readonly audit: AuditRepository;
 }
+
+/**
+ * Best-effort axis sync. The disbursement transition already succeeded, so a
+ * sync failure is logged, never thrown over a successful operation.
+ * Known limitation: status + axis are two calls; P18 makes them atomic.
+ */
+async function syncApplicationAxis(
+  deps: DisbursementDeps,
+  applicationId: string,
+): Promise<void> {
+  const listed = await deps.disbursements.listByApplication(applicationId);
+  if (!listed.ok) {
+    logger.warn('disbursement axis sync: list failed', { applicationId });
+    return;
+  }
+  const axis = deriveDisbursementAxis(listed.value.items);
+  const found = await deps.applications.getById(applicationId);
+  if (!found.ok || !found.value) {
+    logger.warn('disbursement axis sync: application unavailable', { applicationId });
+    return;
+  }
+  const application = found.value;
+  if ((application.disbursementStatus ?? 'none') === axis) return;
+
+  const violations = crossAxisViolations({
+    status: application.status,
+    appeal: application.appealStatus ?? 'none',
+    disbursement: axis,
+  });
+  if (violations.length > 0) {
+    // Never write a state that breaks the invariants.
+    logger.warn('disbursement axis sync: invariant violation', { applicationId, violations });
+    return;
+  }
+  const updated = await deps.applications.update(applicationId, { disbursementStatus: axis });
+  if (!updated.ok) {
+    logger.warn('disbursement axis sync: update failed', { applicationId });
+  }
+}
+
 export interface ProposeInput {
   readonly applicationId: string;
   readonly amount: number;
@@ -63,6 +108,7 @@ export async function proposeDisbursement(
     target: `disbursement:${created.value.id}`,
     to: 'proposed',
   });
+  await syncApplicationAxis(deps, input.applicationId);
   return created;
 }
 
@@ -105,6 +151,7 @@ export async function decideDisbursement(
     from,
     to: input.outcome,
   });
+  await syncApplicationAxis(deps, existing.applicationId);
   return moved;
 }
 
@@ -138,12 +185,13 @@ export async function recordDisbursementPayment(
     from,
     to: 'paid_recorded',
   });
+  await syncApplicationAxis(deps, existing.applicationId);
   return moved;
 }
 
 export interface BeneficiaryResponseInput {
   readonly beneficiaryUserId: string;
-  /** M2.2: 'confirmed' is the beneficiary's own confirmation. */
+  /** 'confirmed' is the beneficiary's own confirmation of receipt. */
   readonly outcome: 'confirmed' | 'disputed';
   readonly note?: string;
 }
@@ -183,5 +231,6 @@ export async function beneficiaryRespond(
     from,
     to: input.outcome,
   });
+  await syncApplicationAxis(deps, existing.applicationId);
   return moved;
 }
