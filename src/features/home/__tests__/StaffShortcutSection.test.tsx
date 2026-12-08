@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme';
-import { StaffShortcutSection } from '../StaffShortcutSection';
+import { StaffShortcutSection } from '../sections/role/StaffShortcutSection';
 
 let mockStaffEnabled = false;
 const mockNavigate = jest.fn();
