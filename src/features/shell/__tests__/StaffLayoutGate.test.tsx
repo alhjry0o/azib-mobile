@@ -9,7 +9,14 @@ import {
   resetShellStores,
 } from './test-utils';
 
+let mockStaffEnabled = true;
 const mockReplace = jest.fn();
+
+jest.mock('@/config/featureFlags', () => ({
+  get featureFlags() {
+    return { FEATURE_STAFF_CONSOLE: mockStaffEnabled };
+  },
+}));
 
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {
@@ -23,6 +30,7 @@ jest.mock('expo-router', () => ({
 
 describe('StaffLayoutGate', () => {
   beforeEach(async () => {
+    mockStaffEnabled = true;
     mockReplace.mockClear();
     await resetShellStores();
     await act(async () => {
@@ -54,5 +62,33 @@ describe('StaffLayoutGate', () => {
     });
     fireEvent.press(screen.getByTestId('forbidden-back-home'));
     expect(mockReplace).toHaveBeenCalledWith('/');
+  });
+
+  it('hides the whole group when the flag is off, even for guests', async () => {
+    mockStaffEnabled = false;
+    render(
+      <ShellProviders>
+        <StaffLayoutGate />
+      </ShellProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('redirect:/+not-found')).toBeTruthy();
+    });
+    expect(screen.queryByTestId('redirect:/(auth)/sign-in')).toBeNull();
+  });
+
+  it('the flag grants no permission: a non-staff session is still forbidden', async () => {
+    mockStaffEnabled = true;
+    const client = createTestQueryClient();
+    client.setQueryData(sessionQueryKey('demo'), { ok: true, value: makeDemoSession() });
+    render(
+      <ShellProviders client={client}>
+        <StaffLayoutGate />
+      </ShellProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('forbidden-view')).toBeTruthy();
+    });
+    expect(screen.queryByTestId('redirect:/+not-found')).toBeNull();
   });
 });
