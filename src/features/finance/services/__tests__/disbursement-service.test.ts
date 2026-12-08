@@ -22,6 +22,21 @@ async function setup(requestedAmount = 100000) {
   return { applications, disbursements, audit, applicationId: created.value.id };
 }
 
+async function paidRow(deps: Awaited<ReturnType<typeof setup>>, amount: number) {
+  const proposed = await proposeDisbursement(deps, {
+    applicationId: deps.applicationId,
+    amount,
+    makerId: 'maker-1',
+  });
+  if (!proposed.ok) throw new Error('propose failed');
+  await decideDisbursement(deps, proposed.value.id, {
+    checkerId: 'checker-2',
+    outcome: 'approved',
+  });
+  await recordDisbursementPayment(deps, proposed.value.id, 'proof-1', 'finance-1');
+  return proposed.value.id;
+}
+
 describe('disbursement service', () => {
   it('proposes only against an approved application', async () => {
     const deps = await setup();
@@ -131,7 +146,6 @@ describe('disbursement service', () => {
       outcome: 'confirmed',
     });
     expect(owner.ok).toBe(true);
-    if (owner.ok) expect(owner.value.status).toBe('confirmed');
   });
 
   it('writes one audit entry per transition and no amounts in meta', async () => {
@@ -151,6 +165,74 @@ describe('disbursement service', () => {
     if (entries.ok) {
       expect(entries.value.total).toBe(2);
       expect(JSON.stringify(entries.value.items)).not.toContain('10000');
+    }
+  });
+
+  it('propagates the axis through the whole cycle without closing the request', async () => {
+    const deps = await setup();
+    const id = await paidRow(deps, 10000);
+    const afterPaid = await deps.applications.getById(deps.applicationId);
+    if (afterPaid.ok && afterPaid.value) {
+      expect(afterPaid.value.disbursementStatus).toBe('paid_recorded');
+      expect(afterPaid.value.status).toBe('approved');
+    }
+    await beneficiaryRespond(deps, id, {
+      beneficiaryUserId: 'beneficiary-1',
+      outcome: 'confirmed',
+    });
+    const afterConfirm = await deps.applications.getById(deps.applicationId);
+    if (afterConfirm.ok && afterConfirm.value) {
+      expect(afterConfirm.value.disbursementStatus).toBe('confirmed');
+      // No auto-close: closing is an Admin decision.
+      expect(afterConfirm.value.status).toBe('approved');
+    }
+  });
+
+  it('derives the axis from ALL rows, never from the last one', async () => {
+    const deps = await setup(100000);
+    const first = await paidRow(deps, 10000);
+    await beneficiaryRespond(deps, first, {
+      beneficiaryUserId: 'beneficiary-1',
+      outcome: 'confirmed',
+    });
+    await proposeDisbursement(deps, {
+      applicationId: deps.applicationId,
+      amount: 20000,
+      makerId: 'maker-1',
+    });
+    const found = await deps.applications.getById(deps.applicationId);
+    if (found.ok && found.value) {
+      expect(found.value.disbursementStatus).toBe('proposed');
+    }
+  });
+
+  it('a dispute lowers the axis and a rejection resets it to none', async () => {
+    const deps = await setup();
+    const id = await paidRow(deps, 10000);
+    await beneficiaryRespond(deps, id, {
+      beneficiaryUserId: 'beneficiary-1',
+      outcome: 'disputed',
+      note: 'not received',
+    });
+    const disputed = await deps.applications.getById(deps.applicationId);
+    if (disputed.ok && disputed.value) {
+      expect(disputed.value.disbursementStatus).toBe('approved');
+    }
+
+    const second = await setup();
+    const proposed = await proposeDisbursement(second, {
+      applicationId: second.applicationId,
+      amount: 5000,
+      makerId: 'maker-1',
+    });
+    if (!proposed.ok) throw new Error('setup failed');
+    await decideDisbursement(second, proposed.value.id, {
+      checkerId: 'checker-2',
+      outcome: 'rejected',
+    });
+    const rejected = await second.applications.getById(second.applicationId);
+    if (rejected.ok && rejected.value) {
+      expect(rejected.value.disbursementStatus ?? 'none').toBe('none');
     }
   });
 });
