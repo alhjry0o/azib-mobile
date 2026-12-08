@@ -1,0 +1,33 @@
+=== 1. index.d.ts ===
+src/features/shell/StaffLayoutGate.tsx:9:import { hasStaffRole } from './routing';
+src/features/shell/StaffLayoutGate.tsx:46:  if (!user || !hasStaffRole(user)) {
+src/features/shell/index.ts:2:export { hasStaffRole, isTabActive, resolveGate, stripGroups } from './routing';
+src/features/shell/__tests__/routing.test.ts:3:import { hasStaffRole, isTabActive, resolveGate, stripGroups } from '../routing';
+src/features/shell/__tests__/routing.test.ts:122:describe('hasStaffRole', () => {
+src/features/shell/__tests__/routing.test.ts:124:    expect(hasStaffRole(session.user)).toBe(false);
+src/features/shell/__tests__/routing-auth.test.ts:2:import { hasStaffRole, resolveGate } from '../routing';
+src/features/shell/__tests__/routing-auth.test.ts:43:describe('hasStaffRole with real roles', () => {
+src/features/shell/__tests__/routing-auth.test.ts:45:    expect(hasStaffRole(baseUser)).toBe(false);
+src/features/shell/__tests__/routing-auth.test.ts:46:    expect(hasStaffRole({ ...baseUser, roles: [] })).toBe(false);
+src/features/shell/__tests__/routing-auth.test.ts:50:    expect(hasStaffRole({ ...baseUser, roles: ['member', 'applicant', 'donor'] })).toBe(false);
+src/features/shell/__tests__/routing-auth.test.ts:54:    expect(hasStaffRole({ ...baseUser, roles: ['member', 'reviewer'] })).toBe(true);
+src/features/shell/__tests__/routing-auth.test.ts:55:    expect(hasStaffRole({ ...baseUser, roles: ['admin'] })).toBe(true);
+src/features/shell/routing.ts:3:import { STAFF_ROLES } from '@/providers';
+src/features/shell/routing.ts:59:export function hasStaffRole(user: AuthUser): boolean {
+src/features/shell/routing.ts:62:  return roles.some((role) => STAFF_ROLES.includes(role));
+src/features/home/sections/role/StaffShortcutSection.tsx:7:export function StaffShortcutSection() {
+src/features/home/sections/role/StaffShortcutSection.tsx:19:      onPress={() => router.navigate(href(ROUTES.staff))}
+src/features/home/HomeScreen.tsx:15:import { hasStaffRole } from '@/features/shell';
+src/features/home/HomeScreen.tsx:30:import { StaffShortcutSection } from './sections/role/StaffShortcutSection';
+src/features/home/HomeScreen.tsx:113:  const showStaff = auth.user !== null && hasStaffRole(auth.user);
+src/features/home/HomeScreen.tsx:122:      {showStaff ? <StaffShortcutSection /> : null}
+src/constants/routes.ts:155:  staff: '/(staff)',
+src/providers/contracts/index.ts:24:export { AUTH_ROLES, STAFF_ROLES } from './auth';
+src/providers/contracts/auth.ts:26:export const STAFF_ROLES: readonly AuthRole[] = [
+
+=== 2. class File ===
+src/config/env.ts:15:  EXPO_PUBLIC_ENV: z.enum(['local', 'dev', 'staging', 'prod']).default('local'),
+src/config/env.ts:52:  const { EXPO_PUBLIC_APP_MODE, EXPO_PUBLIC_ENV, EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY } =
+src/config/env.ts:67:    ENV: EXPO_PUBLIC_ENV,
+src/config/__tests__/env.test.ts:16:      EXPO_PUBLIC_ENV: 'prod',
+src/config/__tests__/env.test.ts:32:    expect(() => parseEnv({ EXPO_PUBLIC_ENV: 'production' })).toThrow(EnvValidationError);
