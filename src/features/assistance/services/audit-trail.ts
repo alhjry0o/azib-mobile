@@ -1,7 +1,8 @@
 // Append-only audit trail. Metadata is minimized: ids, statuses, rule version.
 // Never payloads, never documents, never raw identifiers (THREAT_MODEL A7).
+// P17.1: the port is narrowed to AuditSink — this service cannot read audit.
 import type { Result } from '@/core/result';
-import type { AuditEntry, AuditRepository } from '@/repositories/contracts/audit';
+import type { AuditAppendResult, AuditSink } from '@/core/audit';
 
 export interface AuditEventInput {
   readonly actorId: string;
@@ -13,9 +14,9 @@ export interface AuditEventInput {
 }
 
 export async function appendApplicationAudit(
-  audit: AuditRepository,
+  audit: AuditSink,
   event: AuditEventInput,
-): Promise<Result<AuditEntry>> {
+): Promise<Result<AuditAppendResult>> {
   const meta: Record<string, unknown> = { applicationId: event.applicationId };
   if (event.from !== undefined) meta.from = event.from;
   if (event.to !== undefined) meta.to = event.to;
