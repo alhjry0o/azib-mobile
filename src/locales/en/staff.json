@@ -1,4 +1,10 @@
 {
   "title": "Staff Console",
-  "notConnectedYet": "Staff console will be built in P17."
+  "notConnectedYet": "Staff console will be built in P17.",
+  "deferred": {
+    "title": "Administration lives in AZIB Admin",
+    "body": "There is no staff console inside the mobile app. This app serves applicants, donors, partners and volunteers only.",
+    "adminNote": "Review queues, dual-control disbursement, moderation and eligibility-rule management are built in the separate AZIB Admin project.",
+    "noQueues": "There are no queues, no administrative actions and no review buttons here. Real authorization is enforced on the server."
+  }
 }
