@@ -1,10 +1,13 @@
 // Staff group guard. UI convenience only; real enforcement is RLS (P18).
 // Requires an explicit staff role on the session (P06 delivers roles).
+// P17.1: FEATURE_STAFF_CONSOLE hides the whole group. The flag grants nothing —
+// the role check below is unchanged and still denies by default.
 import { Redirect, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 import { ErrorState, NotConnectedState, Screen } from '@/components/ui';
 import { ForbiddenView, GateLoading } from '@/components/shell';
+import { featureFlags } from '@/config';
 import { ROUTES, href } from '@/constants/routes';
 import { hasStaffRole } from './routing';
 import { useSession } from './use-session';
@@ -15,6 +18,9 @@ export function StaffLayoutGate() {
   const session = useSession();
   const { t } = useTranslation();
 
+  if (!featureFlags.FEATURE_STAFF_CONSOLE) {
+    return <Redirect href={href(ROUTES.notFound)} />;
+  }
   if (gate.status === 'loading') return <GateLoading />;
   if (gate.status === 'onboarding') return <Redirect href={href(ROUTES.onboarding)} />;
   if (gate.status === 'auth') return <Redirect href={href(ROUTES.signIn)} />;
@@ -46,7 +52,6 @@ export function StaffLayoutGate() {
   if (!user || !hasStaffRole(user)) {
     return <ForbiddenView />;
   }
-
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
