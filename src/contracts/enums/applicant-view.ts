@@ -25,7 +25,10 @@ export function toApplicantView(
     case 'info_required':
       return `${PREFIX}info_requested`;
     case 'approved':
-      return disbursement === 'none' ? `${PREFIX}approved` : `${PREFIX}disbursing`;
+      if (disbursement === 'none') return `${PREFIX}approved`;
+      // P17.2: a confirmed receipt must never read as "still disbursing".
+      if (disbursement === 'confirmed') return `${PREFIX}disbursed`;
+      return `${PREFIX}disbursing`;
     case 'rejected':
       if (appeal === 'open') return `${PREFIX}appealed`;
       if (appeal === 'resolved') return `${PREFIX}appeal_resolved`;
