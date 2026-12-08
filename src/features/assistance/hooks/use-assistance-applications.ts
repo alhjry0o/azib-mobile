@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
+import { isApplicationStatus } from '@/contracts/enums';
 import type { Application } from '@/repositories/contracts/application';
 import { useProviderContainer } from '@/providers';
 import { useAuth } from '@/features/auth';
@@ -56,7 +57,6 @@ export interface ApplicationDetail {
   readonly error: AppError | null;
   refetch(): void;
 }
-
 interface DetailPayload {
   readonly application: Application | null;
   readonly programNameKey: string | null;
@@ -111,7 +111,6 @@ export interface TimelineEntry {
   readonly status: string;
   readonly at: string;
 }
-
 export interface TimelineApi {
   readonly entries: readonly TimelineEntry[];
   readonly isLoading: boolean;
@@ -120,6 +119,8 @@ export interface TimelineApi {
 
 /**
  * AuditRepository has no target filter, so we filter client-side.
+ * P17.2: the timeline shows the APPLICATION axis only — disbursement events
+ * carry their own statuses and must never be rendered as application stages.
  * Server-side filtering arrives with the Supabase adapter (P18).
  */
 export function useApplicationTimeline(id: string): TimelineApi {
@@ -133,9 +134,10 @@ export function useApplicationTimeline(id: string): TimelineApi {
       if (!listed.ok) return listed;
       const entries: TimelineEntry[] = [];
       for (const entry of listed.value.items) {
+        if (!entry.action.startsWith('application.')) continue;
         if (entry.meta.applicationId !== id) continue;
         const status = typeof entry.meta.to === 'string' ? entry.meta.to : null;
-        if (!status) continue;
+        if (!status || !isApplicationStatus(status)) continue;
         entries.push({ id: entry.id, status, at: entry.createdAt });
       }
       entries.sort((a, b) => a.at.localeCompare(b.at));
