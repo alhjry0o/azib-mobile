@@ -42,6 +42,15 @@ describe('toApplicantView', () => {
     expect(toApplicantView('closed', 'none', 'none')).toBe('assistance:workflow.status.closed');
   });
 
+  it('never reads a confirmed receipt as still disbursing', () => {
+    expect(toApplicantView('approved', 'none', 'confirmed')).toBe(
+      'assistance:workflow.status.disbursed',
+    );
+    expect(toApplicantView('approved', 'none', 'paid_recorded')).toBe(
+      'assistance:workflow.status.disbursing',
+    );
+  });
+
   it('maps withdrawn onto the existing cancelled wording', () => {
     expect(toApplicantView('withdrawn', 'none', 'none')).toBe(
       'assistance:workflow.status.cancelled',
