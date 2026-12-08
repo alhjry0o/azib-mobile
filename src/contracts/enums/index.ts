@@ -60,3 +60,5 @@ export type {
   DonationEvent,
   DonationStatus as FinanceDonationStatus,
 } from './donation';
+// P17.2 — projection of the finance vocabulary onto the unified axis.
+export { deriveDisbursementAxis, projectDisbursementRow } from './disbursement-axis';
