@@ -16,12 +16,13 @@ import {
 } from '@/components/ui';
 import { ForbiddenView } from '@/components/shell';
 import { ROUTES, href } from '@/constants/routes';
+import { canOpenAppeal, toApplicantView } from '@/contracts/enums';
 import { useProviderContainer } from '@/providers';
 import { useShellStore } from '@/stores';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { authErrorKey } from '@/features/auth/errors';
 import { useTheme } from '@/theme';
-import { toWorkflowStatus } from '../state-machine';
+import { canTransition, toWorkflowStatus } from '../state-machine';
 import { StatusTimeline } from '../components/StatusTimeline';
 import {
   useApplicationDetail,
@@ -29,9 +30,6 @@ import {
 } from '../hooks/use-assistance-applications';
 import { useAssistanceActions } from '../hooks/use-assistance-actions';
 import { useEligibilityRules } from '../hooks/use-assistance-query';
-
-// M2.2: unified axis. Withdrawal is the applicant's own cancellation.
-const CANCELLABLE = ['draft', 'submitted', 'info_required', 'rejected'];
 
 export function ApplicationDetailScreen() {
   const theme = useTheme();
@@ -107,8 +105,11 @@ export function ApplicationDetailScreen() {
   }
 
   const status = toWorkflowStatus(application.status);
-  const appealOpen = (application.appealStatus ?? 'none') !== 'none';
-  const canAppeal = status === 'rejected' && !appealOpen && withinWindow;
+  const appealStatus = application.appealStatus ?? 'none';
+  const disbursementStatus = application.disbursementStatus ?? 'none';
+  const canAppeal = canOpenAppeal(status, appealStatus) && withinWindow;
+  // Single source of truth: the machine decides who may withdraw (D-5).
+  const canWithdraw = canTransition(status, 'withdrawn', 'applicant');
 
   const confirmCancel = (): void => {
     openDialog({
@@ -148,7 +149,7 @@ export function ApplicationDetailScreen() {
         </Text>
         <Badge
           variant={status === 'approved' ? 'success' : 'pending'}
-          label={t(`assistance:workflow.status.${application.status}`)}
+          label={t(toApplicantView(status, appealStatus, disbursementStatus))}
           testID="detail-status"
         />
         {detail.programNameKey ? (
@@ -208,7 +209,7 @@ export function ApplicationDetailScreen() {
             testID="detail-open-appeal"
           />
         ) : null}
-        {CANCELLABLE.includes(status) ? (
+        {canWithdraw ? (
           <Button
             fullWidth
             variant="ghost"
