@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 import { Banner, Button, EmptyState, Screen, Text, Textarea } from '@/components/ui';
 import { ROUTES, href } from '@/constants/routes';
+import { canOpenAppeal } from '@/contracts/enums';
 import type { ApplicationDocument } from '@/repositories/contracts/application';
 import { authErrorKey } from '@/features/auth/errors';
 import { useTheme } from '@/theme';
@@ -22,25 +23,26 @@ export function AppealScreen() {
   const detail = useApplicationDetail(id);
   const actions = useAssistanceActions(id);
   const rules = useEligibilityRules();
-
   const [statement, setStatement] = useState('');
   const [documents, setDocuments] = useState<readonly ApplicationDocument[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const application = detail.application;
-  const appeal = application?.appeal ?? null;
+  const appealStatus = application?.appealStatus ?? 'none';
   const decision = application?.decision ?? null;
   const decidedAt = decision?.decidedAt ? Date.parse(decision.decidedAt) : Number.NaN;
-
   const withinWindow = useMemo(() => {
     if (Number.isNaN(decidedAt)) return false;
     // eslint-disable-next-line react-hooks/purity
     return Date.now() - decidedAt <= rules.data.appealWindowDays * 24 * 60 * 60 * 1000;
   }, [decidedAt, rules.data.appealWindowDays]);
 
-  if (!application || appeal !== null || !withinWindow || decision?.outcome !== 'rejected') {
+  // The AXIS is the single source of truth for "already appealed" (#119).
+  const canOpen = application ? canOpenAppeal(application.status, appealStatus) : false;
+
+  if (!application || !canOpen || !withinWindow) {
     const messageKey =
-      appeal !== null ? 'assistance:appeal.used' : 'assistance:appeal.closed';
+      appealStatus !== 'none' ? 'assistance:appeal.used' : 'assistance:appeal.closed';
     return (
       <Screen testID="appeal-screen" style={styles.center}>
         <EmptyState
