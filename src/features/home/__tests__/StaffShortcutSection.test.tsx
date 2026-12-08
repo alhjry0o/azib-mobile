@@ -15,7 +15,8 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mockNavigate, push: jest.fn(), replace: jest.fn() }),
 }));
 
-function renderSection() {
+// RNTL v14: render is async. Without await, `screen` is never bound.
+async function renderSection() {
   return render(
     <ThemeProvider>
       <StaffShortcutSection />
@@ -29,14 +30,14 @@ describe('StaffShortcutSection', () => {
     mockNavigate.mockClear();
   });
 
-  it('renders nothing while the flag is off', () => {
-    renderSection();
+  it('renders nothing while the flag is off', async () => {
+    await renderSection();
     expect(screen.queryByTestId('role-staff', { includeHiddenElements: true })).toBeNull();
   });
 
   it('renders and navigates when the flag is on', async () => {
     mockStaffEnabled = true;
-    renderSection();
+    await renderSection();
     expect(screen.getByTestId('role-staff')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('role-staff'));
     expect(mockNavigate).toHaveBeenCalledWith('/(staff)');
