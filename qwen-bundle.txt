@@ -1,0 +1,1030 @@
+===============================================
+### FILE: src/features/partners/state/__tests__/machines.test.ts
+===============================================
+
+```
+import {
+  OFFER_STATUSES,
+  OFFER_TRANSITIONS,
+  PARTNER_STATUSES,
+  PARTNER_TRANSITIONS,
+  assertOfferTransition,
+  assertPartnerTransition,
+  canOfferTransition,
+  canPartnerTransition,
+  isClientWritableOfferStatus,
+  isOfferTerminal,
+  nextOfferStatuses,
+  nextPartnerStatuses,
+  toOfferWorkflowStatus,
+  toPartnerWorkflowStatus,
+} from '../index';
+
+describe('partner machine', () => {
+  it('declares exactly ten transitions and accepts all of them', () => {
+    expect(PARTNER_TRANSITIONS.length).toBe(10);
+    for (const t of PARTNER_TRANSITIONS) {
+      expect(canPartnerTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertPartnerTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of PARTNER_STATUSES) {
+      for (const to of PARTNER_STATUSES) {
+        if (PARTNER_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        const result = assertPartnerTransition(from, to);
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.meta.code).toBe('INVALID_TRANSITION');
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('enforces the actor', () => {
+    expect(canPartnerTransition('pending_verification', 'verified', 'partner_verifier')).toBe(true);
+    expect(canPartnerTransition('pending_verification', 'verified', 'partner_owner')).toBe(false);
+    expect(canPartnerTransition('verified', 'suspended', 'moderator')).toBe(true);
+    expect(canPartnerTransition('suspended', 'verified', 'moderator')).toBe(false);
+    expect(canPartnerTransition('suspended', 'verified', 'admin')).toBe(true);
+  });
+
+  it('keeps every legacy status inside the workflow vocabulary', () => {
+    expect(toPartnerWorkflowStatus('draft')).toBe('draft');
+    expect(toPartnerWorkflowStatus('verified')).toBe('verified');
+    expect(toPartnerWorkflowStatus('suspended')).toBe('suspended');
+  });
+
+  it('leaves no partner status terminal (all are recoverable)', () => {
+    for (const status of PARTNER_STATUSES) {
+      expect(nextPartnerStatuses(status).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('offer machine', () => {
+  it('declares exactly eight transitions and accepts all of them', () => {
+    expect(OFFER_TRANSITIONS.length).toBe(8);
+    for (const t of OFFER_TRANSITIONS) {
+      expect(canOfferTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertOfferTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of OFFER_STATUSES) {
+      for (const to of OFFER_STATUSES) {
+        if (OFFER_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        expect(assertOfferTransition(from, to).ok).toBe(false);
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('never lets the client write expired', () => {
+    expect(isClientWritableOfferStatus('expired')).toBe(false);
+    expect(isClientWritableOfferStatus('cancelled')).toBe(true);
+    expect(canOfferTransition('active', 'expired', 'partner_owner')).toBe(false);
+    expect(canOfferTransition('active', 'expired', 'system')).toBe(true);
+  });
+
+  it('requires review before publishing', () => {
+    expect(canOfferTransition('draft', 'active')).toBe(false);
+    expect(canOfferTransition('approved', 'active', 'reviewer')).toBe(true);
+    expect(nextOfferStatuses('draft', 'partner_owner')).toEqual(['in_review']);
+  });
+
+  it('treats cancelled as terminal and maps legacy statuses', () => {
+    expect(isOfferTerminal('cancelled')).toBe(true);
+    expect(nextOfferStatuses('cancelled')).toEqual([]);
+    expect(toOfferWorkflowStatus('active')).toBe('active');
+    expect(toOfferWorkflowStatus('expired')).toBe('expired');
+  });
+});
+```
+
+===============================================
+### FILE: src/features/souk/state/__tests__/machines.test.ts
+===============================================
+
+```
+import {
+  ITEM_STATUSES,
+  ITEM_TRANSITIONS,
+  REQUEST_STATUSES,
+  REQUEST_TRANSITIONS,
+  assertItemTransition,
+  assertRequestTransition,
+  canItemTransition,
+  canRequestTransition,
+  isActiveRequestStatus,
+  isClientWritableItemStatus,
+  isItemTerminal,
+  isRequestTerminal,
+  nextItemStatuses,
+  nextRequestStatuses,
+  toItemWorkflowStatus,
+  toRequestWorkflowStatus,
+} from '../index';
+
+describe('souk item machine', () => {
+  it('declares exactly ten transitions and accepts all of them', () => {
+    expect(ITEM_TRANSITIONS.length).toBe(10);
+    for (const t of ITEM_TRANSITIONS) {
+      expect(canItemTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertItemTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of ITEM_STATUSES) {
+      for (const to of ITEM_STATUSES) {
+        if (ITEM_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        const result = assertItemTransition(from, to);
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.meta.code).toBe('INVALID_TRANSITION');
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('enforces the actor', () => {
+    expect(canItemTransition('draft', 'available', 'donor')).toBe(true);
+    expect(canItemTransition('pending_review', 'available', 'donor')).toBe(false);
+    expect(canItemTransition('pending_review', 'available', 'moderator')).toBe(true);
+    expect(canItemTransition('available', 'reserved', 'donor')).toBe(false);
+    expect(canItemTransition('available', 'reserved', 'system')).toBe(true);
+  });
+
+  it('never lets the client write reserved / handed_over / expired', () => {
+    expect(isClientWritableItemStatus('reserved')).toBe(false);
+    expect(isClientWritableItemStatus('handed_over')).toBe(false);
+    expect(isClientWritableItemStatus('expired')).toBe(false);
+    expect(isClientWritableItemStatus('available')).toBe(true);
+  });
+
+  it('maps the legacy claimed alias and keeps terminal statuses closed', () => {
+    expect(toItemWorkflowStatus('claimed')).toBe('handed_over');
+    expect(toItemWorkflowStatus('available')).toBe('available');
+    expect(toItemWorkflowStatus('reserved')).toBe('reserved');
+    for (const status of ['handed_over', 'withdrawn', 'rejected'] as const) {
+      expect(isItemTerminal(status)).toBe(true);
+      expect(nextItemStatuses(status)).toEqual([]);
+    }
+  });
+
+  it('allows relisting an expired item back to draft', () => {
+    expect(nextItemStatuses('expired', 'donor')).toEqual(['draft']);
+  });
+});
+
+describe('souk request machine', () => {
+  it('declares exactly nine transitions and accepts all of them', () => {
+    expect(REQUEST_TRANSITIONS.length).toBe(9);
+    for (const t of REQUEST_TRANSITIONS) {
+      expect(canRequestTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertRequestTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of REQUEST_STATUSES) {
+      for (const to of REQUEST_STATUSES) {
+        if (REQUEST_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        expect(assertRequestTransition(from, to).ok).toBe(false);
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('only the system writes handed_over', () => {
+    expect(canRequestTransition('accepted', 'handed_over', 'system')).toBe(true);
+    expect(canRequestTransition('accepted', 'handed_over', 'donor')).toBe(false);
+    expect(canRequestTransition('accepted', 'handed_over', 'requester')).toBe(false);
+  });
+
+  it('deduplicates outgoing statuses and marks active ones', () => {
+    expect(nextRequestStatuses('pending', 'donor')).toEqual(['accepted', 'rejected']);
+    expect(isActiveRequestStatus('pending')).toBe(true);
+    expect(isActiveRequestStatus('accepted')).toBe(true);
+    expect(isActiveRequestStatus('handed_over')).toBe(false);
+    expect(toRequestWorkflowStatus('accepted')).toBe('accepted');
+  });
+
+  it('keeps terminal statuses closed', () => {
+    for (const status of ['rejected', 'cancelled', 'handed_over'] as const) {
+      expect(isRequestTerminal(status)).toBe(true);
+      expect(nextRequestStatuses(status)).toEqual([]);
+    }
+  });
+});
+```
+
+===============================================
+### FILE: src/features/jobs/state/__tests__/machines.test.ts
+===============================================
+
+```
+import {
+  APPLICATION_STATUSES,
+  APPLICATION_TRANSITIONS,
+  JOB_STATUSES,
+  JOB_TRANSITIONS,
+  assertApplicationTransition,
+  assertJobTransition,
+  buildTimeline,
+  canApplicationTransition,
+  canJobTransition,
+  isActiveApplicationStatus,
+  isApplicationTerminal,
+  isClientWritableJobStatus,
+  nextApplicationStatuses,
+  nextJobStatuses,
+  toApplicationWorkflowStatus,
+  toJobWorkflowStatus,
+} from '../index';
+
+describe('job machine', () => {
+  it('declares exactly nine transitions and accepts all of them', () => {
+    expect(JOB_TRANSITIONS.length).toBe(9);
+    expect(JOB_STATUSES.length).toBe(6);
+    for (const t of JOB_TRANSITIONS) {
+      expect(canJobTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertJobTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of JOB_STATUSES) {
+      for (const to of JOB_STATUSES) {
+        if (JOB_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        const result = assertJobTransition(from, to);
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.meta.code).toBe('INVALID_TRANSITION');
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('enforces the actor and never lets the client write expired', () => {
+    expect(canJobTransition('pending_review', 'open', 'moderator')).toBe(true);
+    expect(canJobTransition('pending_review', 'open', 'publisher')).toBe(false);
+    expect(canJobTransition('open', 'expired', 'system')).toBe(true);
+    expect(canJobTransition('open', 'expired', 'publisher')).toBe(false);
+    expect(isClientWritableJobStatus('expired')).toBe(false);
+    expect(isClientWritableJobStatus('open')).toBe(true);
+  });
+
+  it('maps legacy statuses and allows relisting', () => {
+    expect(toJobWorkflowStatus('draft')).toBe('draft');
+    expect(toJobWorkflowStatus('open')).toBe('open');
+    expect(toJobWorkflowStatus('closed')).toBe('closed');
+    expect(nextJobStatuses('expired', 'publisher')).toEqual(['draft']);
+    expect(nextJobStatuses('rejected', 'publisher')).toEqual(['draft']);
+  });
+});
+
+describe('application machine', () => {
+  it('declares exactly ten transitions and accepts all of them', () => {
+    expect(APPLICATION_TRANSITIONS.length).toBe(10);
+    expect(APPLICATION_STATUSES.length).toBe(6);
+    for (const t of APPLICATION_TRANSITIONS) {
+      expect(canApplicationTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertApplicationTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of APPLICATION_STATUSES) {
+      for (const to of APPLICATION_STATUSES) {
+        if (APPLICATION_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        expect(assertApplicationTransition(from, to).ok).toBe(false);
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('separates applicant and employer actors', () => {
+    expect(canApplicationTransition('submitted', 'withdrawn', 'applicant')).toBe(true);
+    expect(canApplicationTransition('submitted', 'withdrawn', 'employer')).toBe(false);
+    expect(canApplicationTransition('shortlisted', 'hired', 'employer')).toBe(true);
+    expect(canApplicationTransition('shortlisted', 'hired', 'applicant')).toBe(false);
+    expect(nextApplicationStatuses('submitted', 'employer')).toEqual([
+      'viewed',
+      'shortlisted',
+      'rejected',
+    ]);
+  });
+
+  it('frees an active slot on withdrawal and closes terminals', () => {
+    expect(isActiveApplicationStatus('submitted')).toBe(true);
+    expect(isActiveApplicationStatus('viewed')).toBe(true);
+    expect(isActiveApplicationStatus('shortlisted')).toBe(true);
+    expect(isActiveApplicationStatus('withdrawn')).toBe(false);
+    for (const status of ['rejected', 'hired', 'withdrawn'] as const) {
+      expect(isApplicationTerminal(status)).toBe(true);
+      expect(nextApplicationStatuses(status)).toEqual([]);
+    }
+    expect(toApplicationWorkflowStatus('submitted')).toBe('submitted');
+  });
+
+  it('builds a timeline only from real stamps, sorted', () => {
+    const timeline = buildTimeline({
+      submittedAt: '2026-06-01T00:00:00.000Z',
+      viewedAt: '2026-06-02T00:00:00.000Z',
+      shortlistedAt: null,
+      hiredAt: '2026-06-05T00:00:00.000Z',
+    });
+    expect(timeline.map((s) => s.status)).toEqual(['submitted', 'viewed', 'hired']);
+    expect(buildTimeline({ submittedAt: '2026-06-01T00:00:00.000Z' }).length).toBe(1);
+  });
+});
+```
+
+===============================================
+### FILE: src/features/volunteers/state/__tests__/task-machine.test.ts
+===============================================
+
+```
+import {
+  TASK_STATUSES,
+  TASK_TRANSITIONS,
+  assertTaskTransition,
+  canTaskTransition,
+  isTaskTerminal,
+  nextTaskStatuses,
+  toTaskWorkflowStatus,
+} from '../index';
+
+describe('volunteer task machine', () => {
+  it('declares exactly six transitions and accepts all of them', () => {
+    expect(TASK_TRANSITIONS.length).toBe(6);
+    expect(TASK_STATUSES.length).toBe(6);
+    for (const t of TASK_TRANSITIONS) {
+      expect(canTaskTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertTaskTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair exhaustively', () => {
+    let rejected = 0;
+    for (const from of TASK_STATUSES) {
+      for (const to of TASK_STATUSES) {
+        if (TASK_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        const result = assertTaskTransition(from, to);
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.meta.code).toBe('INVALID_TRANSITION');
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('separates volunteer and staff actors', () => {
+    expect(canTaskTransition('assigned', 'accepted', 'volunteer')).toBe(true);
+    expect(canTaskTransition('assigned', 'cancelled', 'volunteer')).toBe(false);
+    expect(canTaskTransition('assigned', 'cancelled', 'staff')).toBe(true);
+    expect(canTaskTransition('completed', 'reviewed', 'staff')).toBe(true);
+    expect(canTaskTransition('completed', 'reviewed', 'volunteer')).toBe(false);
+    expect(nextTaskStatuses('assigned', 'volunteer')).toEqual(['accepted', 'declined']);
+  });
+
+  it('closes terminal statuses and maps unknown to assigned', () => {
+    for (const status of ['declined', 'reviewed', 'cancelled'] as const) {
+      expect(isTaskTerminal(status)).toBe(true);
+      expect(nextTaskStatuses(status)).toEqual([]);
+    }
+    expect(toTaskWorkflowStatus('accepted')).toBe('accepted');
+  });
+});
+```
+
+===============================================
+### FILE: src/features/weddings/state/__tests__/group-machine.test.ts
+===============================================
+
+```
+import {
+  GROUP_STATUSES,
+  GROUP_TRANSITIONS,
+  assertGroupTransition,
+  canGroupTransition,
+  isGroupTerminal,
+  nextGroupStatuses,
+  toGroupStatus,
+} from '../group-machine';
+
+describe('group state machine', () => {
+  it('accepts every declared transition', () => {
+    for (const t of GROUP_TRANSITIONS) {
+      expect(canGroupTransition(t.from, t.to, t.actor)).toBe(true);
+      expect(assertGroupTransition(t.from, t.to, t.actor).ok).toBe(true);
+    }
+  });
+
+  it('rejects every undeclared pair', () => {
+    let rejected = 0;
+    for (const from of GROUP_STATUSES) {
+      for (const to of GROUP_STATUSES) {
+        if (GROUP_TRANSITIONS.some((t) => t.from === from && t.to === to)) continue;
+        rejected += 1;
+        const result = assertGroupTransition(from, to);
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.meta.code).toBe('INVALID_TRANSITION');
+      }
+    }
+    expect(rejected).toBeGreaterThan(0);
+  });
+
+  it('reserves lifecycle control to the organizer', () => {
+    expect(canGroupTransition('planning', 'agreed', 'organizer')).toBe(true);
+    expect(canGroupTransition('planning', 'agreed', 'co_organizer')).toBe(false);
+    expect(nextGroupStatuses('draft', 'organizer')).toEqual(['open', 'cancelled']);
+  });
+
+  it('terminal statuses have no outgoing transitions', () => {
+    for (const status of ['completed', 'cancelled'] as const) {
+      expect(isGroupTerminal(status)).toBe(true);
+      expect(nextGroupStatuses(status)).toEqual([]);
+    }
+  });
+
+  it('maps the legacy closed status onto planning', () => {
+    expect(toGroupStatus('closed')).toBe('planning');
+    expect(toGroupStatus('agreed')).toBe('agreed');
+    expect(toGroupStatus('open')).toBe('open');
+  });
+});
+```
+
+===============================================
+### FILE: src/features/weddings/state/__tests__/approvals.test.ts
+===============================================
+
+```
+import {
+  agreementComplete,
+  allApproved,
+  bumpVersion,
+  missingApprovals,
+  requiredApprovals,
+} from '../approvals';
+
+describe('unanimous approvals', () => {
+  const required = requiredApprovals(['a', 'b', 'c', 'a']);
+
+  it('deduplicates the required members', () => {
+    expect(required).toEqual(['a', 'b', 'c']);
+  });
+
+  it('is not adopted until everyone approves', () => {
+    expect(allApproved(required, [{ userId: 'a', approved: true }])).toBe(false);
+    expect(
+      allApproved(required, [
+        { userId: 'a', approved: true },
+        { userId: 'b', approved: true },
+        { userId: 'c', approved: false },
+      ]),
+    ).toBe(false);
+    expect(
+      allApproved(required, [
+        { userId: 'a', approved: true },
+        { userId: 'b', approved: true },
+        { userId: 'c', approved: true },
+      ]),
+    ).toBe(true);
+  });
+
+  it('never adopts an empty group', () => {
+    expect(allApproved([], [])).toBe(false);
+    expect(agreementComplete([], [])).toBe(false);
+  });
+
+  it('lists who is still missing', () => {
+    expect(missingApprovals(required, [{ userId: 'b', approved: true }])).toEqual(['a', 'c']);
+  });
+
+  it('bumps the version on every edit', () => {
+    expect(bumpVersion(null)).toBe(1);
+    expect(bumpVersion(undefined)).toBe(1);
+    expect(bumpVersion(3)).toBe(4);
+    expect(bumpVersion(-2)).toBe(1);
+  });
+
+  it('completes the agreement only when all acknowledge', () => {
+    expect(agreementComplete(required, ['a', 'b'])).toBe(false);
+    expect(agreementComplete(required, ['a', 'b', 'c'])).toBe(true);
+  });
+});
+```
+
+===============================================
+### FILE: src/features/search/state/__tests__/normalize-arabic.test.ts
+===============================================
+
+```
+import { matchesArabic, normalizeArabic, normalizeWithMap } from '../normalize-arabic';
+
+describe('Arabic normalisation', () => {
+  it('unifies hamza forms of alef', () => {
+    const forms = ['أحمد', 'إحمد', 'آحمد', 'ٱحمد']; // i18n-allow-arabic
+    const normalized = forms.map(normalizeArabic);
+    expect(new Set(normalized).size).toBe(1);
+    expect(normalized[0]).toBe('احمد'); // i18n-allow-arabic
+  });
+
+  it('unifies ta-marbuta and alef-maqsura', () => {
+    expect(matchesArabic('فاطمة', 'فاطمه')).toBe(true); // i18n-allow-arabic
+    expect(matchesArabic('يحيى', 'يحيي')).toBe(true); // i18n-allow-arabic
+    expect(matchesArabic('مؤسسة', 'موسسه')).toBe(true); // i18n-allow-arabic
+    expect(matchesArabic('مئن', 'مين')).toBe(true); // i18n-allow-arabic
+  });
+
+  it('removes tashkeel, superscript alef and tatweel', () => {
+    expect(normalizeArabic('مُحَمَّد')).toBe(normalizeArabic('محمد')); // i18n-allow-arabic
+    expect(normalizeArabic('هٰذا')).toBe(normalizeArabic('هذا')); // i18n-allow-arabic
+    expect(normalizeArabic('مــــحمد')).toBe(normalizeArabic('محمد')); // i18n-allow-arabic
+  });
+
+  it('collapses whitespace and lowercases Latin', () => {
+    expect(normalizeArabic('  Wedding   Hall  ')).toBe('wedding hall');
+    expect(normalizeArabic('')).toBe('');
+    expect(normalizeArabic('   ')).toBe('');
+  });
+
+  it('keeps an index map back to the original string', () => {
+    const original = 'مُحَمَّد'; // i18n-allow-arabic
+    const { text, map } = normalizeWithMap(original);
+    expect(text.length).toBe(map.length);
+    for (const index of map) {
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(index).toBeLessThan(original.length);
+    }
+  });
+});
+```
+
+===============================================
+### FILE: mocks/seed/assistance.ts
+===============================================
+
+```
+// Standalone demo assistance payloads (D-14). NOT part of SeedBundle, so the
+// existing seed test and populator are untouched.
+// Everything here is fabricated: fictional identifiers, demo hashes, no PII.
+import type { ApplicationPayload } from '@/repositories/contracts/application';
+
+export const SEED_ASSISTANCE_DATA_ORIGIN = 'demo' as const;
+
+const HASH_A = 'a'.repeat(64);
+const HASH_B = 'b'.repeat(64);
+const HASH_C = 'c'.repeat(64);
+const HASH_D = 'd'.repeat(64);
+
+function doc(
+  id: string,
+  kind: ApplicationPayload['documents'][number]['kind'],
+  sha256: string,
+): ApplicationPayload['documents'][number] {
+  return {
+    id,
+    kind,
+    fileId: `seed-file-${id}`,
+    fileName: `${id}.pdf`,
+    mimeType: 'application/pdf',
+    size: 240_000,
+    sha256,
+    uploadedAt: '2026-01-05T09:00:00.000Z',
+  };
+}
+
+export const seedAssistancePayloads: readonly ApplicationPayload[] = [
+  {
+    applicant: {
+      governorateId: 'sanaa',
+      districtId: 'maeen',
+      birthYear: 1998,
+      householdSize: 5,
+      identityHash: HASH_A,
+      phoneHash: HASH_B,
+    },
+    income: {
+      employmentStatus: 'employed',
+      incomeSource: 'salary',
+      monthlyIncome: 90_000,
+      stabilityMonths: 24,
+    },
+    assets: {
+      availableAssets: 40_000,
+      restrictedAssets: 900_000,
+      unreceivedInheritance: 1_500_000,
+      savings: 20_000,
+    },
+    obligations: {
+      monthlyRent: 35_000,
+      monthlyDebtPayments: 10_000,
+      monthlyEssentials: 45_000,
+      dependentsCount: 3,
+    },
+    engagement: {
+      engagementStatus: 'official_engagement',
+      engagementProofType: 'engagement_certificate',
+    },
+    documents: [doc('seed-doc-1', 'identity', HASH_C), doc('seed-doc-2', 'engagement_proof', HASH_D)],
+    declarations: {
+      truthful: true,
+      verificationConsent: true,
+      processingConsent: true,
+      publicationConsent: false,
+    },
+  },
+  {
+    applicant: {
+      governorateId: 'aden',
+      districtId: 'khormaksar',
+      birthYear: 1995,
+      householdSize: 3,
+      identityHash: HASH_B,
+      phoneHash: HASH_C,
+    },
+    income: {
+      employmentStatus: 'irregular',
+      incomeSource: 'daily_wage',
+      monthlyIncome: 60_000,
+      stabilityMonths: 8,
+    },
+    assets: {
+      availableAssets: 0,
+      restrictedAssets: 0,
+      unreceivedInheritance: 0,
+      savings: 0,
+    },
+    obligations: {
+      monthlyRent: 25_000,
+      monthlyDebtPayments: 0,
+      monthlyEssentials: 30_000,
+      dependentsCount: 1,
+    },
+    engagement: {
+      engagementStatus: 'serious_family_approval',
+      engagementProofType: 'family_letter',
+    },
+    documents: [doc('seed-doc-3', 'identity', HASH_D)],
+    declarations: {
+      truthful: true,
+      verificationConsent: true,
+      processingConsent: true,
+      publicationConsent: true,
+    },
+  },
+];
+```
+
+===============================================
+### FILE: src/repositories/contracts/application.ts
+===============================================
+
+```
+import type { Result } from '@/core/result';
+import type { AppealStatus, ApplicationStatus, DisbursementStatus } from '@/contracts/enums';
+import type { BaseEntity, ListQuery, PagedResult } from '../types';
+
+// M2.2: the union is the UNIFIED 11-value axis. Legacy values live only in
+// src/contracts/enums/legacy-application.ts and its tests, and are migrated at
+// every read boundary. Appeal and disbursement are separate axes (additive).
+export type { ApplicationStatus };
+
+export type EmploymentStatus = 'employed' | 'self_employed' | 'irregular' | 'unemployed';
+export type IncomeSource = 'salary' | 'business' | 'daily_wage' | 'none';
+export type EngagementStatus = 'official_engagement' | 'serious_family_approval';
+export type EngagementProofType =
+  | 'engagement_certificate'
+  | 'family_letter'
+  | 'guardian_statement';
+export type ApplicationDocumentKind = 'identity' | 'income_proof' | 'engagement_proof' | 'other';
+
+export interface ApplicantInfo {
+  readonly governorateId: string;
+  readonly districtId: string | null;
+  readonly birthYear: number;
+  readonly householdSize: number;
+  /** Pseudonymous fingerprints. Raw id / phone are never stored. */
+  readonly identityHash: string;
+  readonly phoneHash: string;
+}
+export interface IncomeInfo {
+  readonly employmentStatus: EmploymentStatus;
+  readonly incomeSource: IncomeSource;
+  readonly monthlyIncome: number;
+  readonly stabilityMonths: number;
+}
+export interface AssetsInfo {
+  readonly availableAssets: number;
+  readonly restrictedAssets: number;
+  readonly unreceivedInheritance: number;
+  readonly savings: number;
+}
+export interface ObligationsInfo {
+  readonly monthlyRent: number;
+  readonly monthlyDebtPayments: number;
+  readonly monthlyEssentials: number;
+  readonly dependentsCount: number;
+}
+export interface EngagementInfo {
+  readonly engagementStatus: EngagementStatus;
+  readonly engagementProofType: EngagementProofType;
+}
+export interface ApplicationDocument {
+  readonly id: string;
+  readonly kind: ApplicationDocumentKind;
+  readonly fileId: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly size: number;
+  readonly sha256: string;
+  readonly uploadedAt: string;
+}
+export interface Declarations {
+  readonly truthful: boolean;
+  readonly verificationConsent: boolean;
+  readonly processingConsent: boolean;
+  readonly publicationConsent: boolean;
+}
+export interface ApplicationPayload {
+  readonly applicant: ApplicantInfo;
+  readonly income: IncomeInfo;
+  readonly assets: AssetsInfo;
+  readonly obligations: ObligationsInfo;
+  readonly engagement: EngagementInfo;
+  readonly documents: readonly ApplicationDocument[];
+  readonly declarations: Declarations;
+}
+export interface EvaluationGate {
+  readonly key: string;
+  readonly passed: boolean;
+  readonly reasonKey: string;
+}
+export interface EvaluationComponent {
+  readonly key: string;
+  readonly weight: number;
+  readonly normalized: number;
+  readonly points: number;
+  readonly explanationKey: string;
+}
+export interface EvaluationFlag {
+  readonly key: string;
+  readonly labelKey: string;
+}
+/** Advisory only (ADR-0006). Never a decision. */
+export interface AdvisoryEvaluation {
+  readonly ruleVersion: string;
+  readonly advisory: true;
+  readonly gatePassed: boolean;
+  readonly gates: readonly EvaluationGate[];
+  readonly breakdown: readonly EvaluationComponent[];
+  readonly totalScore: number;
+  readonly bandId: string;
+  readonly bandLabelKey: string;
+  readonly recommendationKey: string;
+  readonly flags: readonly EvaluationFlag[];
+  readonly evaluatedAt: string;
+}
+export interface InfoRequestItem {
+  readonly fieldKey: string;
+  readonly reasonKey: string;
+}
+export interface InfoRequest {
+  readonly items: readonly InfoRequestItem[];
+  readonly requestedAt: string;
+  readonly reviewerId: string | null;
+}
+export interface ReviewDecision {
+  readonly outcome: 'approved' | 'rejected';
+  readonly reasonKeys: readonly string[];
+  readonly reviewerId: string;
+  readonly decidedAt: string;
+  readonly note: string | null;
+}
+export interface AppealResolution {
+  readonly outcome: 'approved' | 'rejected';
+  readonly reasonKeys: readonly string[];
+  readonly reviewerId: string;
+  readonly decidedAt: string;
+}
+export interface AppealRecord {
+  readonly submittedAt: string;
+  readonly statement: string;
+  readonly documentIds: readonly string[];
+  readonly status: 'pending' | 'resolved';
+  readonly resolution: AppealResolution | null;
+}
+export interface PublicationConsentRecord {
+  readonly grantedAt: string;
+  readonly revokedAt: string | null;
+  readonly version: string;
+}
+/** Version stamped on publication consent captured at submit time. */
+export const PUBLICATION_CONSENT_VERSION = 'draft-1';
+
+export interface Application extends BaseEntity {
+  readonly applicantId: string;
+  readonly programId: string;
+  readonly status: ApplicationStatus;
+  /** M2.2 — additive axes. Absent means 'none' at every read boundary. */
+  readonly appealStatus?: AppealStatus;
+  readonly disbursementStatus?: DisbursementStatus;
+  readonly requestedAmount: number;
+  readonly currency: 'YER';
+  readonly notes: string | null;
+  readonly reviewerNote: string | null;
+  readonly referenceNumber?: string | null;
+  readonly submittedAt?: string | null;
+  readonly payload?: ApplicationPayload | null;
+  readonly evaluation?: AdvisoryEvaluation | null;
+  readonly infoRequest?: InfoRequest | null;
+  readonly decision?: ReviewDecision | null;
+  readonly appeal?: AppealRecord | null;
+  readonly publicationConsent?: PublicationConsentRecord | null;
+}
+export interface CreateApplicationInput {
+  readonly applicantId: string;
+  readonly programId: string;
+  readonly requestedAmount: number;
+  readonly notes?: string | null;
+  readonly payload?: ApplicationPayload;
+}
+/** Status is intentionally absent: it changes only via updateStatus/submit. */
+export interface UpdateApplicationInput {
+  readonly requestedAmount?: number;
+  readonly notes?: string | null;
+  readonly payload?: ApplicationPayload;
+  readonly evaluation?: AdvisoryEvaluation | null;
+  readonly infoRequest?: InfoRequest | null;
+  readonly decision?: ReviewDecision | null;
+  readonly appeal?: AppealRecord | null;
+  readonly publicationConsent?: PublicationConsentRecord | null;
+  readonly appealStatus?: AppealStatus;
+  readonly disbursementStatus?: DisbursementStatus;
+}
+export interface ApplicationListQuery extends ListQuery {
+  readonly status?: ApplicationStatus;
+  readonly programId?: string;
+  readonly applicantId?: string;
+}
+export interface ApplicationRepository {
+  getById(id: string): Promise<Result<Application | null>>;
+  list(query?: ApplicationListQuery): Promise<Result<PagedResult<Application>>>;
+  listByApplicant(applicantId: string): Promise<Result<readonly Application[]>>;
+  create(input: CreateApplicationInput): Promise<Result<Application>>;
+  updateStatus(
+    id: string,
+    status: ApplicationStatus,
+    reviewerNote?: string,
+  ): Promise<Result<Application>>;
+  /** P08.1 — patch applicant fields and workflow metadata (never status). */
+  update(id: string, input: UpdateApplicationInput): Promise<Result<Application>>;
+  /**
+   * Atomic submit: draft|info_required → submitted, mints the reference number
+   * once (provider-side), stamps submittedAt and captures publication consent.
+   * Persistence stays permissive; the service enforces the machine (ADR-0027).
+   */
+  submit(id: string): Promise<Result<Application>>;
+  delete(id: string): Promise<Result<void>>;
+}
+```
+
+===============================================
+### FILE: src/features/weddings/config/limits.ts
+===============================================
+
+```
+// Group size ceiling comes from system_settings (D-5). The fallback is a
+// provisional value, never an approved policy.
+export const SYSTEM_SETTINGS_KEY = 'system_settings';
+
+/** PENDING_POLICY — provisional ceiling until the owner approves one. */
+export const DEFAULT_MAX_GROUP_SIZE = 12;
+export const MIN_GROUP_SIZE = 2;
+export const HARD_MAX_GROUP_SIZE = 100;
+
+export function resolveMaxGroupSize(value: unknown): number {
+  if (typeof value !== 'object' || value === null) return DEFAULT_MAX_GROUP_SIZE;
+  const raw = (value as Record<string, unknown>).maxGroupSize;
+  if (typeof raw !== 'number' || !Number.isInteger(raw)) return DEFAULT_MAX_GROUP_SIZE;
+  if (raw < MIN_GROUP_SIZE || raw > HARD_MAX_GROUP_SIZE) return DEFAULT_MAX_GROUP_SIZE;
+  return raw;
+}
+
+export type GroupSizeBucket = 'small' | 'medium' | 'large';
+
+export const SIZE_BUCKET_LIMITS = Object.freeze({ smallMax: 4, mediumMax: 8 });
+
+export function sizeBucket(count: number): GroupSizeBucket {
+  if (count <= SIZE_BUCKET_LIMITS.smallMax) return 'small';
+  if (count <= SIZE_BUCKET_LIMITS.mediumMax) return 'medium';
+  return 'large';
+}
+```
+
+===============================================
+### FILE: src/theme/motion.ts
+===============================================
+
+```
+// Motion tokens. Every duration is subject to useMotion().duration()
+// which returns 0 when Reduce Motion is enabled.
+
+export const durations = {
+  instant: 90,
+  fast: 160,
+  base: 240,
+  slow: 360,
+  extraSlow: 560,
+} as const;
+
+export const easings = {
+  // Bezier arrays compatible with Reanimated's Easing.bezier.
+  standard: [0.2, 0, 0, 1] as const,
+  decelerate: [0, 0, 0, 1] as const,
+  accelerate: [0.3, 0, 1, 1] as const,
+} as const;
+
+export const springs = {
+  gentle: { damping: 20, stiffness: 120, mass: 1 } as const,
+  bouncy: { damping: 12, stiffness: 180, mass: 1 } as const,
+} as const;
+
+export type Durations = typeof durations;
+export type Easings = typeof easings;
+export type Springs = typeof springs;
+```
+
+===============================================
+### FILE: src/theme/shadows.ts
+===============================================
+
+```
+// Shadows for iOS (shadow*) + Android (elevation).
+// Glows rely on shadowColor; disable on Tier low (see useDeviceTier in Part 2+).
+
+import type { ViewStyle } from 'react-native';
+
+export const shadows = {
+  none: {} as ViewStyle,
+  sm: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  } as ViewStyle,
+  md: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  } as ViewStyle,
+  lg: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.32,
+    shadowRadius: 16,
+    elevation: 8,
+  } as ViewStyle,
+} as const;
+
+export const glows = {
+  none: {} as ViewStyle,
+  purple: {
+    shadowColor: '#9B5CFF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    elevation: 0,
+  } as ViewStyle,
+  gold: {
+    shadowColor: '#F0CA68',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 14,
+    elevation: 0,
+  } as ViewStyle,
+} as const;
+
+export type Shadows = typeof shadows;
+export type Glows = typeof glows;
+```
+
