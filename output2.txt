@@ -1,0 +1,56 @@
+=== npm install ===
+npm error code EALLOWGIT
+npm error Fetching packages of type "git" have been disabled
+npm error Refusing to fetch "azib-contracts@git+https://github.com/alhjry0o/azib-contracts.git#v0.1.0"
+npm error A complete log of this run can be found in: /home/abdullahyuosefalhjry/.npm/_logs/2026-12-12T23_52_40_154Z-debug-0.log
+
+=== npm ls azib-contracts ===
+azib-mobile@0.1.0 /home/abdullahyuosefalhjry/azib-mobile
+└── (empty)
+
+-bash: "module" ===: command not found
+npm notice run azib-mobile@0.1.0 npx
+npm notice run 'tsc' --showConfig
+        "module": "preserve",
+        "moduleResolution": "bundler",
+=== npm run typecheck ===
+npm notice run azib-mobile@0.1.0 typecheck
+npm notice run tsc --noEmit
+tests/__tests__/contracts/consumption.test.ts(6,28): error TS2307: Cannot find module 'azib-contracts' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(7,43): error TS2307: Cannot find module 'azib-contracts/enums' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(8,61): error TS2307: Cannot find module 'azib-contracts/privacy' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(9,56): error TS2307: Cannot find module 'azib-contracts/tokens' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(14,8): error TS2307: Cannot find module 'azib-contracts/state-machines' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(17,65): error TS2307: Cannot find module 'azib-contracts' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(18,48): error TS2307: Cannot find module 'azib-contracts/enums' or its corresponding type declarations.
+tests/__tests__/contracts/consumption.test.ts(19,40): error TS2307: Cannot find module 'azib-contracts/tokens' or its corresponding type declarations.
+=== npm test -- tests/__tests__/contracts ===
+npm notice run azib-mobile@0.1.0 test
+npm notice run jest tests/__tests__/contracts
+FAIL tests/__tests__/contracts/consumption.test.ts
+  ● Test suite failed to run
+
+    Cannot find module 'azib-contracts' from 'tests/__tests__/contracts/consumption.test.ts'
+
+      4 | // Nothing in src/ is repointed in this part, so a failure here is isolated to
+      5 | // this suite and the 350 existing suites stay green.
+    > 6 | import * as contracts from 'azib-contracts';
+        | ^
+      7 | import { normalizeApplicationState } from 'azib-contracts/enums';
+      8 | import { SMALL_NUMBER_THRESHOLD, suppressSmallNumber } from 'azib-contracts/privacy';
+      9 | import { contrastRatio, palette, semanticColors } from 'azib-contracts/tokens';
+
+      at Resolver._throwModNotFoundError (node_modules/jest-resolve/build/index.js:1031:11)
+      at Object.require (tests/__tests__/contracts/consumption.test.ts:6:1)
+
+Test Suites: 1 failed, 1 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        0.576 s
+Ran all test suites matching tests/__tests__/contracts.
+=== npm run expo-doctor ===
+npm error Missing script: "expo-doctor"
+npm error
+npm error To see a list of scripts, run:
+npm error   npm run
+npm error A complete log of this run can be found in: /home/abdullahyuosefalhjry/.npm/_logs/2026-12-12T23_53_07_463Z-debug-0.log
