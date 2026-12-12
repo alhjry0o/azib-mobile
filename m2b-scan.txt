@@ -1,0 +1,612 @@
+=== 1: مستهلكو @/contracts ===
+src/features/impact/services/platform-impact-service.ts
+src/features/home/stats-privacy.ts
+src/features/home/anonymize.ts
+src/features/assistance/components/StatusTimeline.tsx
+src/features/assistance/screens/AppealScreen.tsx
+src/features/assistance/screens/MyApplicationsScreen.tsx
+src/features/assistance/screens/ApplicationDetailScreen.tsx
+src/features/assistance/screens/DecisionScreen.tsx
+src/features/assistance/state-machine/workflow.ts
+src/features/assistance/services/workflow-service.ts
+src/features/assistance/hooks/use-assistance-applications.ts
+src/features/finance/state-machines/disbursement-machine.ts
+src/features/finance/state-machines/donation-machine.ts
+src/features/finance/state-machines/guards.ts
+src/features/finance/services/disbursement-service.ts
+src/repositories/contracts/disbursement.ts
+src/repositories/contracts/donation.ts
+src/repositories/contracts/application.ts
+src/repositories/mock/application.ts
+src/core/result.ts
+src/core/text/normalize-arabic.ts
+src/core/errors.ts
+=== 2: مستهلو الـshims المرشحة للحذف ===
+src/features/search/state/normalize-arabic.ts
+src/features/assistance/__tests__/assistance-i18n.test.ts
+src/features/finance/services/disbursement-service.ts
+src/features/finance/services/donation-intent-service.ts
+src/providers/mock/search.ts
+=== 3: بنية dist الفعلية ===
+=== 4: exports/version كما ثُبّتت ===
+=== 5: الوسم المثبت ===
+probe-contracts@1.0.0 /home/abdullahyuosefalhjry/probe-contracts
+└── (empty)
+
+=== 3: بنية dist الفعلية ===
+node_modules/azib-contracts/dist/budget/categories.d.ts
+node_modules/azib-contracts/dist/budget/categories.d.ts.map
+node_modules/azib-contracts/dist/budget/categories.js
+node_modules/azib-contracts/dist/budget/categories.js.map
+node_modules/azib-contracts/dist/budget/compare.d.ts
+node_modules/azib-contracts/dist/budget/compare.d.ts.map
+node_modules/azib-contracts/dist/budget/compare.js
+node_modules/azib-contracts/dist/budget/compare.js.map
+node_modules/azib-contracts/dist/budget/engine.d.ts
+node_modules/azib-contracts/dist/budget/engine.d.ts.map
+node_modules/azib-contracts/dist/budget/engine.js
+node_modules/azib-contracts/dist/budget/engine.js.map
+node_modules/azib-contracts/dist/budget/index.d.ts
+node_modules/azib-contracts/dist/budget/index.d.ts.map
+node_modules/azib-contracts/dist/budget/index.js
+node_modules/azib-contracts/dist/budget/index.js.map
+node_modules/azib-contracts/dist/budget/savings.d.ts
+node_modules/azib-contracts/dist/budget/savings.d.ts.map
+node_modules/azib-contracts/dist/budget/savings.js
+node_modules/azib-contracts/dist/budget/savings.js.map
+node_modules/azib-contracts/dist/budget/scenarios.d.ts
+node_modules/azib-contracts/dist/budget/scenarios.d.ts.map
+node_modules/azib-contracts/dist/budget/scenarios.js
+node_modules/azib-contracts/dist/budget/scenarios.js.map
+node_modules/azib-contracts/dist/cost-sharing/cost-sharing.d.ts
+node_modules/azib-contracts/dist/cost-sharing/cost-sharing.d.ts.map
+node_modules/azib-contracts/dist/cost-sharing/cost-sharing.js
+node_modules/azib-contracts/dist/cost-sharing/cost-sharing.js.map
+node_modules/azib-contracts/dist/cost-sharing/discovery.d.ts
+node_modules/azib-contracts/dist/cost-sharing/discovery.d.ts.map
+node_modules/azib-contracts/dist/cost-sharing/discovery.js
+node_modules/azib-contracts/dist/cost-sharing/discovery.js.map
+node_modules/azib-contracts/dist/cost-sharing/index.d.ts
+node_modules/azib-contracts/dist/cost-sharing/index.d.ts.map
+node_modules/azib-contracts/dist/cost-sharing/index.js
+node_modules/azib-contracts/dist/cost-sharing/index.js.map
+node_modules/azib-contracts/dist/cost-sharing/largest-remainder.d.ts
+node_modules/azib-contracts/dist/cost-sharing/largest-remainder.d.ts.map
+node_modules/azib-contracts/dist/cost-sharing/largest-remainder.js
+node_modules/azib-contracts/dist/cost-sharing/largest-remainder.js.map
+node_modules/azib-contracts/dist/cost-sharing/size-bucket.d.ts
+node_modules/azib-contracts/dist/cost-sharing/size-bucket.d.ts.map
+node_modules/azib-contracts/dist/cost-sharing/size-bucket.js
+node_modules/azib-contracts/dist/cost-sharing/size-bucket.js.map
+node_modules/azib-contracts/dist/cost-sharing/withdrawal-impact.d.ts
+node_modules/azib-contracts/dist/cost-sharing/withdrawal-impact.d.ts.map
+node_modules/azib-contracts/dist/cost-sharing/withdrawal-impact.js
+node_modules/azib-contracts/dist/cost-sharing/withdrawal-impact.js.map
+node_modules/azib-contracts/dist/dto/allowed-actions.d.ts
+node_modules/azib-contracts/dist/dto/allowed-actions.d.ts.map
+node_modules/azib-contracts/dist/dto/allowed-actions.js
+node_modules/azib-contracts/dist/dto/allowed-actions.js.map
+node_modules/azib-contracts/dist/dto/index.d.ts
+node_modules/azib-contracts/dist/dto/index.d.ts.map
+node_modules/azib-contracts/dist/dto/index.js
+node_modules/azib-contracts/dist/dto/index.js.map
+node_modules/azib-contracts/dist/dto/page.d.ts
+node_modules/azib-contracts/dist/dto/page.d.ts.map
+node_modules/azib-contracts/dist/dto/page.js
+node_modules/azib-contracts/dist/dto/page.js.map
+node_modules/azib-contracts/dist/dto/reason-required.d.ts
+node_modules/azib-contracts/dist/dto/reason-required.d.ts.map
+node_modules/azib-contracts/dist/dto/reason-required.js
+node_modules/azib-contracts/dist/dto/reason-required.js.map
+node_modules/azib-contracts/dist/dto/records.d.ts
+node_modules/azib-contracts/dist/dto/records.d.ts.map
+node_modules/azib-contracts/dist/dto/records.js
+node_modules/azib-contracts/dist/dto/records.js.map
+node_modules/azib-contracts/dist/eligibility/bands.d.ts
+node_modules/azib-contracts/dist/eligibility/bands.d.ts.map
+node_modules/azib-contracts/dist/eligibility/bands.js
+node_modules/azib-contracts/dist/eligibility/bands.js.map
+node_modules/azib-contracts/dist/eligibility/flags.d.ts
+node_modules/azib-contracts/dist/eligibility/flags.d.ts.map
+node_modules/azib-contracts/dist/eligibility/flags.js
+node_modules/azib-contracts/dist/eligibility/flags.js.map
+node_modules/azib-contracts/dist/eligibility/gates.d.ts
+node_modules/azib-contracts/dist/eligibility/gates.d.ts.map
+node_modules/azib-contracts/dist/eligibility/gates.js
+node_modules/azib-contracts/dist/eligibility/gates.js.map
+node_modules/azib-contracts/dist/eligibility/index.d.ts
+node_modules/azib-contracts/dist/eligibility/index.d.ts.map
+node_modules/azib-contracts/dist/eligibility/index.js
+node_modules/azib-contracts/dist/eligibility/index.js.map
+node_modules/azib-contracts/dist/eligibility/rules-source.d.ts
+node_modules/azib-contracts/dist/eligibility/rules-source.d.ts.map
+node_modules/azib-contracts/dist/eligibility/rules-source.js
+node_modules/azib-contracts/dist/eligibility/rules-source.js.map
+node_modules/azib-contracts/dist/eligibility/rules.types.d.ts
+node_modules/azib-contracts/dist/eligibility/rules.types.d.ts.map
+node_modules/azib-contracts/dist/eligibility/rules.types.js
+node_modules/azib-contracts/dist/eligibility/rules.types.js.map
+node_modules/azib-contracts/dist/eligibility/rules.v1.d.ts
+node_modules/azib-contracts/dist/eligibility/rules.v1.d.ts.map
+node_modules/azib-contracts/dist/eligibility/rules.v1.js
+node_modules/azib-contracts/dist/eligibility/rules.v1.js.map
+node_modules/azib-contracts/dist/eligibility/score-application.d.ts
+node_modules/azib-contracts/dist/eligibility/score-application.d.ts.map
+node_modules/azib-contracts/dist/eligibility/score-application.js
+node_modules/azib-contracts/dist/eligibility/score-application.js.map
+node_modules/azib-contracts/dist/enums/applicant-view.d.ts
+node_modules/azib-contracts/dist/enums/applicant-view.d.ts.map
+node_modules/azib-contracts/dist/enums/applicant-view.js
+node_modules/azib-contracts/dist/enums/applicant-view.js.map
+node_modules/azib-contracts/dist/enums/application-status.d.ts
+node_modules/azib-contracts/dist/enums/application-status.d.ts.map
+node_modules/azib-contracts/dist/enums/application-status.js
+node_modules/azib-contracts/dist/enums/application-status.js.map
+node_modules/azib-contracts/dist/enums/axes.d.ts
+node_modules/azib-contracts/dist/enums/axes.d.ts.map
+node_modules/azib-contracts/dist/enums/axes.js
+node_modules/azib-contracts/dist/enums/axes.js.map
+node_modules/azib-contracts/dist/enums/disbursement-axis.d.ts
+node_modules/azib-contracts/dist/enums/disbursement-axis.d.ts.map
+node_modules/azib-contracts/dist/enums/disbursement-axis.js
+node_modules/azib-contracts/dist/enums/disbursement-axis.js.map
+node_modules/azib-contracts/dist/enums/disbursement.d.ts
+node_modules/azib-contracts/dist/enums/disbursement.d.ts.map
+node_modules/azib-contracts/dist/enums/disbursement.js
+node_modules/azib-contracts/dist/enums/disbursement.js.map
+node_modules/azib-contracts/dist/enums/donation-display.d.ts
+node_modules/azib-contracts/dist/enums/donation-display.d.ts.map
+node_modules/azib-contracts/dist/enums/donation-display.js
+node_modules/azib-contracts/dist/enums/donation-display.js.map
+node_modules/azib-contracts/dist/enums/donation.d.ts
+node_modules/azib-contracts/dist/enums/donation.d.ts.map
+node_modules/azib-contracts/dist/enums/donation.js
+node_modules/azib-contracts/dist/enums/donation.js.map
+node_modules/azib-contracts/dist/enums/index.d.ts
+node_modules/azib-contracts/dist/enums/index.d.ts.map
+node_modules/azib-contracts/dist/enums/index.js
+node_modules/azib-contracts/dist/enums/index.js.map
+node_modules/azib-contracts/dist/enums/legacy-application.d.ts
+node_modules/azib-contracts/dist/enums/legacy-application.d.ts.map
+node_modules/azib-contracts/dist/enums/legacy-application.js
+node_modules/azib-contracts/dist/enums/legacy-application.js.map
+node_modules/azib-contracts/dist/errors.d.ts
+node_modules/azib-contracts/dist/errors.d.ts.map
+node_modules/azib-contracts/dist/errors.js
+node_modules/azib-contracts/dist/errors.js.map
+node_modules/azib-contracts/dist/index.d.ts
+node_modules/azib-contracts/dist/index.d.ts.map
+node_modules/azib-contracts/dist/index.js
+node_modules/azib-contracts/dist/index.js.map
+node_modules/azib-contracts/dist/permissions/catalog.d.ts
+node_modules/azib-contracts/dist/permissions/catalog.d.ts.map
+node_modules/azib-contracts/dist/permissions/catalog.js
+node_modules/azib-contracts/dist/permissions/catalog.js.map
+node_modules/azib-contracts/dist/permissions/index.d.ts
+node_modules/azib-contracts/dist/permissions/index.d.ts.map
+node_modules/azib-contracts/dist/permissions/index.js
+node_modules/azib-contracts/dist/permissions/index.js.map
+node_modules/azib-contracts/dist/permissions/roles.d.ts
+node_modules/azib-contracts/dist/permissions/roles.d.ts.map
+node_modules/azib-contracts/dist/permissions/roles.js
+node_modules/azib-contracts/dist/permissions/roles.js.map
+node_modules/azib-contracts/dist/privacy/index.d.ts
+node_modules/azib-contracts/dist/privacy/index.d.ts.map
+node_modules/azib-contracts/dist/privacy/index.js
+node_modules/azib-contracts/dist/privacy/index.js.map
+node_modules/azib-contracts/dist/privacy/suppression.d.ts
+node_modules/azib-contracts/dist/privacy/suppression.d.ts.map
+node_modules/azib-contracts/dist/privacy/suppression.js
+node_modules/azib-contracts/dist/privacy/suppression.js.map
+node_modules/azib-contracts/dist/result.d.ts
+node_modules/azib-contracts/dist/result.d.ts.map
+node_modules/azib-contracts/dist/result.js
+node_modules/azib-contracts/dist/result.js.map
+node_modules/azib-contracts/dist/schemas/admin/admin-notification.d.ts
+node_modules/azib-contracts/dist/schemas/admin/admin-notification.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/admin-notification.js
+node_modules/azib-contracts/dist/schemas/admin/admin-notification.js.map
+node_modules/azib-contracts/dist/schemas/admin/allocation.d.ts
+node_modules/azib-contracts/dist/schemas/admin/allocation.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/allocation.js
+node_modules/azib-contracts/dist/schemas/admin/allocation.js.map
+node_modules/azib-contracts/dist/schemas/admin/audit-event.d.ts
+node_modules/azib-contracts/dist/schemas/admin/audit-event.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/audit-event.js
+node_modules/azib-contracts/dist/schemas/admin/audit-event.js.map
+node_modules/azib-contracts/dist/schemas/admin/committee.d.ts
+node_modules/azib-contracts/dist/schemas/admin/committee.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/committee.js
+node_modules/azib-contracts/dist/schemas/admin/committee.js.map
+node_modules/azib-contracts/dist/schemas/admin/contract.d.ts
+node_modules/azib-contracts/dist/schemas/admin/contract.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/contract.js
+node_modules/azib-contracts/dist/schemas/admin/contract.js.map
+node_modules/azib-contracts/dist/schemas/admin/decision.d.ts
+node_modules/azib-contracts/dist/schemas/admin/decision.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/decision.js
+node_modules/azib-contracts/dist/schemas/admin/decision.js.map
+node_modules/azib-contracts/dist/schemas/admin/export-request.d.ts
+node_modules/azib-contracts/dist/schemas/admin/export-request.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/export-request.js
+node_modules/azib-contracts/dist/schemas/admin/export-request.js.map
+node_modules/azib-contracts/dist/schemas/admin/index.d.ts
+node_modules/azib-contracts/dist/schemas/admin/index.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/index.js
+node_modules/azib-contracts/dist/schemas/admin/index.js.map
+node_modules/azib-contracts/dist/schemas/admin/program.d.ts
+node_modules/azib-contracts/dist/schemas/admin/program.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/program.js
+node_modules/azib-contracts/dist/schemas/admin/program.js.map
+node_modules/azib-contracts/dist/schemas/admin/review.d.ts
+node_modules/azib-contracts/dist/schemas/admin/review.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/review.js
+node_modules/azib-contracts/dist/schemas/admin/review.js.map
+node_modules/azib-contracts/dist/schemas/admin/settings-policy.d.ts
+node_modules/azib-contracts/dist/schemas/admin/settings-policy.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/settings-policy.js
+node_modules/azib-contracts/dist/schemas/admin/settings-policy.js.map
+node_modules/azib-contracts/dist/schemas/admin/task.d.ts
+node_modules/azib-contracts/dist/schemas/admin/task.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/task.js
+node_modules/azib-contracts/dist/schemas/admin/task.js.map
+node_modules/azib-contracts/dist/schemas/admin/ticket.d.ts
+node_modules/azib-contracts/dist/schemas/admin/ticket.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/ticket.js
+node_modules/azib-contracts/dist/schemas/admin/ticket.js.map
+node_modules/azib-contracts/dist/schemas/admin/vendor.d.ts
+node_modules/azib-contracts/dist/schemas/admin/vendor.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/vendor.js
+node_modules/azib-contracts/dist/schemas/admin/vendor.js.map
+node_modules/azib-contracts/dist/schemas/admin/vote.d.ts
+node_modules/azib-contracts/dist/schemas/admin/vote.d.ts.map
+node_modules/azib-contracts/dist/schemas/admin/vote.js
+node_modules/azib-contracts/dist/schemas/admin/vote.js.map
+node_modules/azib-contracts/dist/schemas/application.d.ts
+node_modules/azib-contracts/dist/schemas/application.d.ts.map
+node_modules/azib-contracts/dist/schemas/application.js
+node_modules/azib-contracts/dist/schemas/application.js.map
+node_modules/azib-contracts/dist/schemas/application-payload.d.ts
+node_modules/azib-contracts/dist/schemas/application-payload.d.ts.map
+node_modules/azib-contracts/dist/schemas/application-payload.js
+node_modules/azib-contracts/dist/schemas/application-payload.js.map
+node_modules/azib-contracts/dist/schemas/audit.d.ts
+node_modules/azib-contracts/dist/schemas/audit.d.ts.map
+node_modules/azib-contracts/dist/schemas/audit.js
+node_modules/azib-contracts/dist/schemas/audit.js.map
+node_modules/azib-contracts/dist/schemas/budget-plan.d.ts
+node_modules/azib-contracts/dist/schemas/budget-plan.d.ts.map
+node_modules/azib-contracts/dist/schemas/budget-plan.js
+node_modules/azib-contracts/dist/schemas/budget-plan.js.map
+node_modules/azib-contracts/dist/schemas/checklist.d.ts
+node_modules/azib-contracts/dist/schemas/checklist.d.ts.map
+node_modules/azib-contracts/dist/schemas/checklist.js
+node_modules/azib-contracts/dist/schemas/checklist.js.map
+node_modules/azib-contracts/dist/schemas/common.d.ts
+node_modules/azib-contracts/dist/schemas/common.d.ts.map
+node_modules/azib-contracts/dist/schemas/common.js
+node_modules/azib-contracts/dist/schemas/common.js.map
+node_modules/azib-contracts/dist/schemas/disbursement.d.ts
+node_modules/azib-contracts/dist/schemas/disbursement.d.ts.map
+node_modules/azib-contracts/dist/schemas/disbursement.js
+node_modules/azib-contracts/dist/schemas/disbursement.js.map
+node_modules/azib-contracts/dist/schemas/donation.d.ts
+node_modules/azib-contracts/dist/schemas/donation.d.ts.map
+node_modules/azib-contracts/dist/schemas/donation.js
+node_modules/azib-contracts/dist/schemas/donation.js.map
+node_modules/azib-contracts/dist/schemas/index.d.ts
+node_modules/azib-contracts/dist/schemas/index.d.ts.map
+node_modules/azib-contracts/dist/schemas/index.js
+node_modules/azib-contracts/dist/schemas/index.js.map
+node_modules/azib-contracts/dist/schemas/initiative.d.ts
+node_modules/azib-contracts/dist/schemas/initiative.d.ts.map
+node_modules/azib-contracts/dist/schemas/initiative.js
+node_modules/azib-contracts/dist/schemas/initiative.js.map
+node_modules/azib-contracts/dist/schemas/job.d.ts
+node_modules/azib-contracts/dist/schemas/job.d.ts.map
+node_modules/azib-contracts/dist/schemas/job.js
+node_modules/azib-contracts/dist/schemas/job.js.map
+node_modules/azib-contracts/dist/schemas/learn-engagement.d.ts
+node_modules/azib-contracts/dist/schemas/learn-engagement.d.ts.map
+node_modules/azib-contracts/dist/schemas/learn-engagement.js
+node_modules/azib-contracts/dist/schemas/learn-engagement.js.map
+node_modules/azib-contracts/dist/schemas/notification.d.ts
+node_modules/azib-contracts/dist/schemas/notification.d.ts.map
+node_modules/azib-contracts/dist/schemas/notification.js
+node_modules/azib-contracts/dist/schemas/notification.js.map
+node_modules/azib-contracts/dist/schemas/offer.d.ts
+node_modules/azib-contracts/dist/schemas/offer.d.ts.map
+node_modules/azib-contracts/dist/schemas/offer.js
+node_modules/azib-contracts/dist/schemas/offer.js.map
+node_modules/azib-contracts/dist/schemas/partner.d.ts
+node_modules/azib-contracts/dist/schemas/partner.d.ts.map
+node_modules/azib-contracts/dist/schemas/partner.js
+node_modules/azib-contracts/dist/schemas/partner.js.map
+node_modules/azib-contracts/dist/schemas/profile.d.ts
+node_modules/azib-contracts/dist/schemas/profile.d.ts.map
+node_modules/azib-contracts/dist/schemas/profile.js
+node_modules/azib-contracts/dist/schemas/profile.js.map
+node_modules/azib-contracts/dist/schemas/program.d.ts
+node_modules/azib-contracts/dist/schemas/program.d.ts.map
+node_modules/azib-contracts/dist/schemas/program.js
+node_modules/azib-contracts/dist/schemas/program.js.map
+node_modules/azib-contracts/dist/schemas/settings.d.ts
+node_modules/azib-contracts/dist/schemas/settings.d.ts.map
+node_modules/azib-contracts/dist/schemas/settings.js
+node_modules/azib-contracts/dist/schemas/settings.js.map
+node_modules/azib-contracts/dist/schemas/souk.d.ts
+node_modules/azib-contracts/dist/schemas/souk.d.ts.map
+node_modules/azib-contracts/dist/schemas/souk.js
+node_modules/azib-contracts/dist/schemas/souk.js.map
+node_modules/azib-contracts/dist/schemas/volunteer.d.ts
+node_modules/azib-contracts/dist/schemas/volunteer.d.ts.map
+node_modules/azib-contracts/dist/schemas/volunteer.js
+node_modules/azib-contracts/dist/schemas/volunteer.js.map
+node_modules/azib-contracts/dist/schemas/wedding.d.ts
+node_modules/azib-contracts/dist/schemas/wedding.d.ts.map
+node_modules/azib-contracts/dist/schemas/wedding.js
+node_modules/azib-contracts/dist/schemas/wedding.js.map
+node_modules/azib-contracts/dist/search/index.d.ts
+node_modules/azib-contracts/dist/search/index.d.ts.map
+node_modules/azib-contracts/dist/search/index.js
+node_modules/azib-contracts/dist/search/index.js.map
+node_modules/azib-contracts/dist/search/normalize-arabic.d.ts
+node_modules/azib-contracts/dist/search/normalize-arabic.d.ts.map
+node_modules/azib-contracts/dist/search/normalize-arabic.js
+node_modules/azib-contracts/dist/search/normalize-arabic.js.map
+node_modules/azib-contracts/dist/sod/evaluate.d.ts
+node_modules/azib-contracts/dist/sod/evaluate.d.ts.map
+node_modules/azib-contracts/dist/sod/evaluate.js
+node_modules/azib-contracts/dist/sod/evaluate.js.map
+node_modules/azib-contracts/dist/sod/index.d.ts
+node_modules/azib-contracts/dist/sod/index.d.ts.map
+node_modules/azib-contracts/dist/sod/index.js
+node_modules/azib-contracts/dist/sod/index.js.map
+node_modules/azib-contracts/dist/sod/rules.d.ts
+node_modules/azib-contracts/dist/sod/rules.d.ts.map
+node_modules/azib-contracts/dist/sod/rules.js
+node_modules/azib-contracts/dist/sod/rules.js.map
+node_modules/azib-contracts/dist/state-machines/allowed-actions.d.ts
+node_modules/azib-contracts/dist/state-machines/allowed-actions.d.ts.map
+node_modules/azib-contracts/dist/state-machines/allowed-actions.js
+node_modules/azib-contracts/dist/state-machines/allowed-actions.js.map
+node_modules/azib-contracts/dist/state-machines/application-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/application-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/application-machine.js
+node_modules/azib-contracts/dist/state-machines/application-machine.js.map
+node_modules/azib-contracts/dist/state-machines/approvals.d.ts
+node_modules/azib-contracts/dist/state-machines/approvals.d.ts.map
+node_modules/azib-contracts/dist/state-machines/approvals.js
+node_modules/azib-contracts/dist/state-machines/approvals.js.map
+node_modules/azib-contracts/dist/state-machines/disbursement-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/disbursement-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/disbursement-machine.js
+node_modules/azib-contracts/dist/state-machines/disbursement-machine.js.map
+node_modules/azib-contracts/dist/state-machines/donation-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/donation-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/donation-machine.js
+node_modules/azib-contracts/dist/state-machines/donation-machine.js.map
+node_modules/azib-contracts/dist/state-machines/group-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/group-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/group-machine.js
+node_modules/azib-contracts/dist/state-machines/group-machine.js.map
+node_modules/azib-contracts/dist/state-machines/guards.d.ts
+node_modules/azib-contracts/dist/state-machines/guards.d.ts.map
+node_modules/azib-contracts/dist/state-machines/guards.js
+node_modules/azib-contracts/dist/state-machines/guards.js.map
+node_modules/azib-contracts/dist/state-machines/index.d.ts
+node_modules/azib-contracts/dist/state-machines/index.d.ts.map
+node_modules/azib-contracts/dist/state-machines/index.js
+node_modules/azib-contracts/dist/state-machines/index.js.map
+node_modules/azib-contracts/dist/state-machines/item-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/item-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/item-machine.js
+node_modules/azib-contracts/dist/state-machines/item-machine.js.map
+node_modules/azib-contracts/dist/state-machines/job-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/job-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/job-machine.js
+node_modules/azib-contracts/dist/state-machines/job-machine.js.map
+node_modules/azib-contracts/dist/state-machines/jobs.d.ts
+node_modules/azib-contracts/dist/state-machines/jobs.d.ts.map
+node_modules/azib-contracts/dist/state-machines/jobs.js
+node_modules/azib-contracts/dist/state-machines/jobs.js.map
+node_modules/azib-contracts/dist/state-machines/offer-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/offer-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/offer-machine.js
+node_modules/azib-contracts/dist/state-machines/offer-machine.js.map
+node_modules/azib-contracts/dist/state-machines/partner-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/partner-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/partner-machine.js
+node_modules/azib-contracts/dist/state-machines/partner-machine.js.map
+node_modules/azib-contracts/dist/state-machines/partners.d.ts
+node_modules/azib-contracts/dist/state-machines/partners.d.ts.map
+node_modules/azib-contracts/dist/state-machines/partners.js
+node_modules/azib-contracts/dist/state-machines/partners.js.map
+node_modules/azib-contracts/dist/state-machines/request-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/request-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/request-machine.js
+node_modules/azib-contracts/dist/state-machines/request-machine.js.map
+node_modules/azib-contracts/dist/state-machines/souk.d.ts
+node_modules/azib-contracts/dist/state-machines/souk.d.ts.map
+node_modules/azib-contracts/dist/state-machines/souk.js
+node_modules/azib-contracts/dist/state-machines/souk.js.map
+node_modules/azib-contracts/dist/state-machines/task-machine.d.ts
+node_modules/azib-contracts/dist/state-machines/task-machine.d.ts.map
+node_modules/azib-contracts/dist/state-machines/task-machine.js
+node_modules/azib-contracts/dist/state-machines/task-machine.js.map
+node_modules/azib-contracts/dist/state-machines/volunteers.d.ts
+node_modules/azib-contracts/dist/state-machines/volunteers.d.ts.map
+node_modules/azib-contracts/dist/state-machines/volunteers.js
+node_modules/azib-contracts/dist/state-machines/volunteers.js.map
+node_modules/azib-contracts/dist/state-machines/weddings.d.ts
+node_modules/azib-contracts/dist/state-machines/weddings.d.ts.map
+node_modules/azib-contracts/dist/state-machines/weddings.js
+node_modules/azib-contracts/dist/state-machines/weddings.js.map
+node_modules/azib-contracts/dist/state-machines/workflow.d.ts
+node_modules/azib-contracts/dist/state-machines/workflow.d.ts.map
+node_modules/azib-contracts/dist/state-machines/workflow.js
+node_modules/azib-contracts/dist/state-machines/workflow.js.map
+node_modules/azib-contracts/dist/tokens/colors.d.ts
+node_modules/azib-contracts/dist/tokens/colors.d.ts.map
+node_modules/azib-contracts/dist/tokens/colors.js
+node_modules/azib-contracts/dist/tokens/colors.js.map
+node_modules/azib-contracts/dist/tokens/contrast.d.ts
+node_modules/azib-contracts/dist/tokens/contrast.d.ts.map
+node_modules/azib-contracts/dist/tokens/contrast.js
+node_modules/azib-contracts/dist/tokens/contrast.js.map
+node_modules/azib-contracts/dist/tokens/index.d.ts
+node_modules/azib-contracts/dist/tokens/index.d.ts.map
+node_modules/azib-contracts/dist/tokens/index.js
+node_modules/azib-contracts/dist/tokens/index.js.map
+node_modules/azib-contracts/dist/tokens/motion.d.ts
+node_modules/azib-contracts/dist/tokens/motion.d.ts.map
+node_modules/azib-contracts/dist/tokens/motion.js
+node_modules/azib-contracts/dist/tokens/motion.js.map
+node_modules/azib-contracts/dist/tokens/radius.d.ts
+node_modules/azib-contracts/dist/tokens/radius.d.ts.map
+node_modules/azib-contracts/dist/tokens/radius.js
+node_modules/azib-contracts/dist/tokens/radius.js.map
+node_modules/azib-contracts/dist/tokens/shadows.d.ts
+node_modules/azib-contracts/dist/tokens/shadows.d.ts.map
+node_modules/azib-contracts/dist/tokens/shadows.js
+node_modules/azib-contracts/dist/tokens/shadows.js.map
+node_modules/azib-contracts/dist/tokens/spacing.d.ts
+node_modules/azib-contracts/dist/tokens/spacing.d.ts.map
+node_modules/azib-contracts/dist/tokens/spacing.js
+node_modules/azib-contracts/dist/tokens/spacing.js.map
+node_modules/azib-contracts/dist/tokens/tokens.d.ts
+node_modules/azib-contracts/dist/tokens/tokens.d.ts.map
+node_modules/azib-contracts/dist/tokens/tokens.js
+node_modules/azib-contracts/dist/tokens/tokens.js.map
+node_modules/azib-contracts/dist/tokens/typography.d.ts
+node_modules/azib-contracts/dist/tokens/typography.d.ts.map
+node_modules/azib-contracts/dist/tokens/typography.js
+node_modules/azib-contracts/dist/tokens/typography.js.map
+node_modules/azib-contracts/dist/types/application.d.ts
+node_modules/azib-contracts/dist/types/application.d.ts.map
+node_modules/azib-contracts/dist/types/application.js
+node_modules/azib-contracts/dist/types/application.js.map
+node_modules/azib-contracts/dist/types/domain.d.ts
+node_modules/azib-contracts/dist/types/domain.d.ts.map
+node_modules/azib-contracts/dist/types/domain.js
+node_modules/azib-contracts/dist/types/domain.js.map
+node_modules/azib-contracts/dist/types/index.d.ts
+node_modules/azib-contracts/dist/types/index.d.ts.map
+node_modules/azib-contracts/dist/types/index.js
+node_modules/azib-contracts/dist/types/index.js.map
+=== 4: exports/version كما ثُبّتت ===
+{
+  "name": "azib-contracts",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Pure shared domain contracts for AZIB (admin + mobile). No React, no IO, no Supabase.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "import": "./dist/errors.js"
+    },
+    "./result": {
+      "types": "./dist/result.d.ts",
+      "import": "./dist/result.js"
+    },
+    "./enums": {
+      "types": "./dist/enums/index.d.ts",
+      "import": "./dist/enums/index.js"
+    },
+    "./state-machines": {
+      "types": "./dist/state-machines/index.d.ts",
+      "import": "./dist/state-machines/index.js"
+    },
+    "./privacy": {
+      "types": "./dist/privacy/index.d.ts",
+      "import": "./dist/privacy/index.js"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js"
+    },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/types/index.js"
+    },
+    "./schemas": {
+      "types": "./dist/schemas/index.d.ts",
+      "import": "./dist/schemas/index.js"
+    },
+    "./tokens": {
+      "types": "./dist/tokens/index.d.ts",
+      "import": "./dist/tokens/index.js"
+    },
+    "./eligibility": {
+      "types": "./dist/eligibility/index.d.ts",
+      "import": "./dist/eligibility/index.js"
+    },
+    "./cost-sharing": {
+      "types": "./dist/cost-sharing/index.d.ts",
+      "import": "./dist/cost-sharing/index.js"
+    },
+    "./budget": {
+      "types": "./dist/budget/index.d.ts",
+      "import": "./dist/budget/index.js"
+    },
+    "./state-machines/partners": {
+      "types": "./dist/state-machines/partners.d.ts",
+      "import": "./dist/state-machines/partners.js"
+    },
+    "./state-machines/souk": {
+      "types": "./dist/state-machines/souk.d.ts",
+      "import": "./dist/state-machines/souk.js"
+    },
+    "./state-machines/jobs": {
+      "types": "./dist/state-machines/jobs.d.ts",
+      "import": "./dist/state-machines/jobs.js"
+    },
+    "./state-machines/volunteers": {
+      "types": "./dist/state-machines/volunteers.d.ts",
+      "import": "./dist/state-machines/volunteers.js"
+    },
+    "./state-machines/weddings": {
+      "types": "./dist/state-machines/weddings.d.ts",
+      "import": "./dist/state-machines/weddings.js"
+    }
+  },
+  "scripts": {
+    "copy:mobile": "bash scripts/copy-from-mobile.sh",
+    "build": "node scripts/build.mjs",
+    "prepare": "npm run build",
+    "lint": "node scripts/check-boundary.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
+=== 5: الوسم المثبت ===
+probe-contracts@1.0.0 /home/abdullahyuosefalhjry/probe-contracts
+└── azib-contracts@0.1.0 (git+ssh://git@github.com/alhjry0o/azib-contracts.git#72ba151e8c96fe8d87c5b757af6ebe2870ef2e54)
+
