@@ -37,7 +37,7 @@
 └───────────────────────┬──────────────────────────────────┘
 ┌───────────────────────▼──────────────────────────────────┐
 │  core (Result/AppError/logger) · config · i18n · theme   │
-│  contracts (نقي ذاتي الاكتفاء): enums · machines · text ·  │
+│ contracts-vendor (مولَّد من وسم v0.1.0 · checksum): │
 │    privacy · errors/result — كل استيراد نسبي              │
 │  core/audit (AuditSink إلحاق فقط) · config/featureFlags   │
 │  core/events (ناقل متزامن) · core/text (shim)             │
@@ -299,7 +299,9 @@ screens/     UnifiedSearchScreen
 
 ---
 
-## 15-ج) طبقة العقود المشتركة `src/contracts` (M2 / ADR-0125)
+## 15-ج) طبقة العقود المشتركة — تاريخياً `src/contracts` (M2 / ADR-0125)
+
+> **🔴 حُذف في M2b.** هذا القسم يوثّق حالة M2 التاريخية. **المرجع الحالي هو §15-هـ (طبقة الـvendor).**
 
 ```
 errors.ts · result.ts        # منقولان من core (errors بلا استيرادات · result type-only)
@@ -346,6 +348,36 @@ privacy/suppression.ts       # النقي فقط · الحد 10
 **اشتقاق محور الصرف (`contracts/enums/disbursement-axis.ts`):** من **كل صفوف الطلب** بقاعدة **`min`**؛ `rejected ⇒ مُتجاهَل` · `disputed ⇒ approved` (ناقص معلن) · `pending ⇒ proposed`. **`crossAxisViolations` قبل أي كتابة**، وفشل المزامنة **يُسجّل ولا يُفشل** عملية ناجحة (**غير ذرّية** ⇒ P18).
 
 **عرض الحالة:** كل شارة facing-applicant عبر `toApplicantView`؛ و**الخط الزمني يرشّح `application.*` + `isApplicationStatus`** ⇒ لا تُمرَّر حالة صرف كأنها حالة طلب. **السحب والاعتراض من `contracts` حصراً** (`canTransition` / `canOpenAppeal`).
+
+---
+
+## 15-هـ) طبقة الـvendor `src/contracts-vendor` (M2b / ADR-0127)
+
+```
+src/contracts-vendor/          # مولَّد من azib-contracts v0.1.0 · 460 ملفاً
+├─ index.js/.d.ts              # البرميل الجذري (aliases ADMIN_* / JOB_APPLICATION_*)
+├─ errors · result             # AppError · Result
+├─ enums/                      # المحاور الثلاثة · الهجرة · العرض · المفردات المالية
+├─ state-machines/             # 4 آلات أساسية + 9 آلات نطاق + allowed-actions
+├─ schemas/ (+ admin/)         # 20 مشتركاً + 14 إدارياً
+├─ eligibility · cost-sharing · budget · tokens · privacy · search
+├─ permissions · sod · dto · types
+└─ manifest.json               # version · tag · commit · checksums
+```
+
+**لماذا vendored لا اعتماد Git:** `npm 12.2.3` يمنع اعتمادات Git افتراضياً (**`EALLOWGIT`** · `allow-git=none`) — **ضابط سلسلة توريد لم يُعطّل**. الفشل عند **التثبيت**، قبل أي تحويل أو تحليل ⇒ استثناء `transformIgnorePatterns` أو `moduleNameMapper` لا يعالجه.
+
+**اتجاه التبعية:** `features/repositories/providers/theme` → `contracts-vendor` → (لا شيء خارجها). **`core/errors.ts` و`core/result.ts` حدّ إعادة تصدير دائم بلا منطق** ⇒ ~200 مستهلك لم يُمسّوا، والـprobe يثبت **الهوية** لا نسخة.
+
+**الـvendor داخل `src/`** ⇒ **babel-jest وMetro يحوّلانه تلقائياً** (`transformIgnorePatterns` يستثني `node_modules` فقط) ⇒ **صفر تعديل Jest/Metro · لا موك سلوكي**.
+
+**الحراسة:** `scripts/check-contracts-vendor.cjs` **مربوط بـ`lint`** — يقرأ `manifest.json` ويفشل على أي **تعديل يدوي / نقص / زيادة**. التحديث عبر **`sync-contracts.cjs`** من clone عند الوسم، ويتحقق بـ**`git tag --points-at HEAD`** (لا `describe --exact-match` — وسمان على التزام واحد حالة طبيعية).
+
+**ESLint:** `src/contracts-vendor/**` في `ignores`. **الكود المولَّد نظيف** ⇒ لافتاته «غير مستخدمة» (227 تحذيراً). **الاستثناء لا التقشير** — التقشير يكسر الـchecksum، و`--fix` فخّ، وخفض `reportUnusedDisableDirectives` إضعاف بوابة.
+
+**theme:** الوحدات السبع إعادة تصدير من الـvendor؛ **`shadows` بـ`satisfies Record<string, ViewStyle>`** ⇒ توافق RN بلا توسيع النوع. `tokens/index/themes/dark/ThemeProvider/useTheme` لم تُمسّ.
+
+**ازدواج معلن باقٍ (#120 جزئي):** 9 آلات نطاق بمسارات الميزات · 3 محركات · `src/schemas/**`. **وتباعد جيل zod (#128):** vendor ^4.6.7 ↔ Mobile ^3.25.76.
 
 ---
 
@@ -417,7 +449,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 24) Testing
-- **Jest + jest-expo + RNTL v14** — **350 suites · 2025 tests** عند إغلاق P17 Lite (بتقرير المالك).
+- **Jest + jest-expo + RNTL v14** — **345 suites · 1980 tests** عند إغلاق M2b (بتقرير المالك).
+- **نقص العدد مقصود ومُطابَق:** اختبارات الوحدات المنقولة إلى الحزمة لا تُكرَّر هنا؛ **التكامل بقي** (round-trip · i18n · `core/errors+result` 25 · contrast 26 بـ17 زوجاً · stats-privacy 11 · normalize-arabic 5).
 - **كل اختبار يرسم `Screen`** يلفّ بـ`SafeAreaProvider` + `initialMetrics` صريحة، و**كل `render` بـ`await`**.
 - **فاحص الحدود مُختبَر وحدوياً** على حالات مصطنعة عبر `require('...cjs')` — لا يمسّ المستودع عند الاستيراد.
 - **موك عام في `jest.setup.ts`** لـ`expo-notifications` و`expo-device`؛ موك ملف الاختبار يفوز عليه.
@@ -428,7 +461,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 25) CI
-`npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (يشمل العربية **+ فاحص حدود `contracts`**) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
+`npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (يشمل العربية **+ حارس checksum للـvendor**) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
+**`contracts:check` غير مربوط بعد** — يُربط بعد سطر `CONTRACTS_VERSION` (#130).
 **لا `continue-on-error` على أي بوابة جودة.**
 
 ---
@@ -523,3 +557,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 86. **`AuditSink` إلحاق فقط؛ لا قراءة ولا تعديل ولا حذف، ولا أنواع مستودعات في `core`.**
 87. **محور الصرف يُشتق من كل الصفوف بقاعدة `min`؛ إسقاط `rejected/disputed` صريح ومُختبَر.**
 88. **لا إغلاق تلقائي للطلب؛ وكل عرض حالة facing-applicant عبر `toApplicantView`، والخط الزمني لأحداث الطلب فقط.**
+89. **العقود تُستهلك من `src/contracts-vendor` المولَّد من وسم مثبّت — لا اعتماد Git ولا تعطيل لضابط npm.**
+90. **الـvendor لا يُحرَّر يدوياً؛ التحديث عبر `sync-contracts.cjs` فقط، والـchecksum بوابة في `lint`.**
+91. **`core/errors` و`core/result` حدّ إعادة تصدير دائم بلا منطق — لا نسخة ثانية من `AppError`/`Result`.**
+92. **الكود المولَّد يُستثنى من ESLint ولا تُقشَر لافتاته ولا تُخفض `reportUnusedDisableDirectives`.**
+93. **التحقّق من الوسم بـ`tag --points-at` لا `describe --exact-match` — تعدّد الوسوم على التزام واحد طبيعي.**
