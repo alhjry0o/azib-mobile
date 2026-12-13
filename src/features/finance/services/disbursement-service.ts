@@ -6,7 +6,7 @@
 import { AppError } from '@/core/errors';
 import { logger } from '@/core/logger';
 import type { Result } from '@/core/result';
-import { crossAxisViolations, deriveDisbursementAxis } from '@/contracts/enums';
+import { crossAxisViolations, deriveDisbursementAxis } from '@/contracts-vendor/enums';
 import type { ApplicationRepository } from '@/repositories/contracts/application';
 import type { AuditRepository } from '@/repositories/contracts/audit';
 import type {
@@ -16,14 +16,14 @@ import type {
 import {
   assertDisbursementTransition,
   toDisbursementWorkflowStatus,
-} from '../state-machines/disbursement-machine';
+} from '@/contracts-vendor/state-machines/disbursement-machine';
 import {
   assertAmountWithinCap,
   assertApplicationDisbursable,
   assertDistinctMakerChecker,
   assertProofReference,
   committedTotal,
-} from '../state-machines/guards';
+} from '@/contracts-vendor/state-machines/guards';
 import { appendFinanceAudit } from './finance-audit';
 
 export interface DisbursementDeps {

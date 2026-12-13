@@ -1,6 +1,6 @@
 import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
-import { isApplicationStatus, normalizeApplicationState } from '@/contracts/enums';
+import { isApplicationStatus, normalizeApplicationState } from '@/contracts-vendor/enums';
 import {
   CreateApplicationInputSchema,
   UpdateApplicationInputSchema,

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Badge, Banner, Button, Card, EmptyState, Screen, Text } from '@/components/ui';
 import { ROUTES, href } from '@/constants/routes';
-import { canOpenAppeal } from '@/contracts/enums';
+import { canOpenAppeal } from '@/contracts-vendor/enums';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';
 import { useApplicationDetail } from '../hooks/use-assistance-applications';

@@ -2,7 +2,7 @@
 // existing computeImpactReport (rule 7 — no second implementation).
 // hasRealData from that report is NOT used as a gate for the demo bucket.
 import { SMALL_NUMBER_THRESHOLD } from '@/features/home/stats-privacy';
-import { normalizeApplicationState } from '@/contracts/enums';
+import { normalizeApplicationState } from '@/contracts-vendor/enums';
 import {
   computeImpactReport,
   type ImpactReport,

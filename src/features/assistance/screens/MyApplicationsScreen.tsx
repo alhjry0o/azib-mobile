@@ -13,7 +13,7 @@ import {
   Text,
 } from '@/components/ui';
 import { ROUTES, href } from '@/constants/routes';
-import { toApplicantView } from '@/contracts/enums';
+import { toApplicantView } from '@/contracts-vendor/enums';
 import { useProviderContainer } from '@/providers';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';

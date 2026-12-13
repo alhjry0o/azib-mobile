@@ -16,7 +16,7 @@ import {
 } from '@/components/ui';
 import { ForbiddenView } from '@/components/shell';
 import { ROUTES, href } from '@/constants/routes';
-import { canOpenAppeal, toApplicantView } from '@/contracts/enums';
+import { canOpenAppeal, toApplicantView } from '@/contracts-vendor/enums';
 import { useProviderContainer } from '@/providers';
 import { useShellStore } from '@/stores';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';

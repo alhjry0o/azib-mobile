@@ -1,5 +1,5 @@
 import type { Result } from '@/core/result';
-import type { AppealStatus, ApplicationStatus, DisbursementStatus } from '@/contracts/enums';
+import type { AppealStatus, ApplicationStatus, DisbursementStatus } from '@/contracts-vendor/enums';
 import type { BaseEntity, ListQuery, PagedResult } from '../types';
 
 // M2.2: the union is the UNIFIED 11-value axis. Legacy values live only in

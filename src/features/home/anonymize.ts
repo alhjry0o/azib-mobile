@@ -2,7 +2,7 @@
 // Guarantees: no applicantId, no programId, no notes, no reviewerNote,
 // no requestedAmount (not even rounded), no contact data.
 // What may appear: a need category key and a governorate key only.
-import { normalizeApplicationState } from '@/contracts/enums';
+import { normalizeApplicationState } from '@/contracts-vendor/enums';
 import type { Application } from '@/repositories/contracts/application';
 import { indexConsents, isConsentActive, type PublicationConsent } from './consent-gate';
 

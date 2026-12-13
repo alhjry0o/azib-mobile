@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 import { Banner, Button, EmptyState, Screen, Text, Textarea } from '@/components/ui';
 import { ROUTES, href } from '@/constants/routes';
-import { canOpenAppeal } from '@/contracts/enums';
+import { canOpenAppeal } from '@/contracts-vendor/enums';
 import type { ApplicationDocument } from '@/repositories/contracts/application';
 import { authErrorKey } from '@/features/auth/errors';
 import { useTheme } from '@/theme';

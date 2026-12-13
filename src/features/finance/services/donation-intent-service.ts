@@ -14,8 +14,8 @@ import {
   assertClientDonationWrite,
   assertDonationTransition,
   toDonationWorkflowStatus,
-} from '../state-machines/donation-machine';
-import { assertPositiveIntegerAmount, assertProofReference } from '../state-machines/guards';
+} from '@/contracts-vendor/state-machines/donation-machine';
+import { assertPositiveIntegerAmount, assertProofReference } from '@/contracts-vendor/state-machines/guards';
 import { appendFinanceAudit } from './finance-audit';
 import { buildReceiptNumber } from './receipt-service';
 

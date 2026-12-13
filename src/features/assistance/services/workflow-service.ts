@@ -5,7 +5,7 @@
 import { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
 import { publishDomainEvent, type DomainEventType } from '@/core/events';
-import { canOpenAppeal } from '@/contracts/enums';
+import { canOpenAppeal } from '@/contracts-vendor/enums';
 import type {
   Application,
   ApplicationRepository,

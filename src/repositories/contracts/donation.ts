@@ -3,7 +3,7 @@ import type {
   DonationActor,
   DonationEvent,
   DonationStatus,
-} from '@/contracts/enums/donation';
+} from '@/contracts-vendor/enums/donation';
 import type { AppendOnlyRepository, BaseEntity, ListQuery, PagedResult } from '../types';
 
 // M2.3: the vocabulary moved into the contracts boundary. Names are re-exported

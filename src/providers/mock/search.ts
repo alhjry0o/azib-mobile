@@ -2,7 +2,7 @@
 // `query` keeps the original case-insensitive substring behaviour.
 // `queryDocuments` adds Arabic-aware candidate filtering; it does NOT rank —
 // the feature layer owns ranking, filters and highlighting.
-import { normalizeArabic } from '@/core/text/normalize-arabic';
+import { normalizeArabic } from '@/contracts-vendor/search/normalize-arabic';
 import type { Result } from '@/core/result';
 import type {
   SearchDocumentInput,

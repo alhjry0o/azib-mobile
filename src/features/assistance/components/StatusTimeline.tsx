@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui';
-import { isApplicationStatus, toApplicantView } from '@/contracts/enums';
+import { isApplicationStatus, toApplicantView } from '@/contracts-vendor/enums';
 import { useDirection } from '@/hooks';
 import { useHomeFormatters } from '@/features/home/hooks/use-home-formatters';
 import { useTheme } from '@/theme';

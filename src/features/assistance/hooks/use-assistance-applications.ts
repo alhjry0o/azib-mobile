@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
-import { isApplicationStatus } from '@/contracts/enums';
+import { isApplicationStatus } from '@/contracts-vendor/enums';
 import type { Application } from '@/repositories/contracts/application';
 import { useProviderContainer } from '@/providers';
 import { useAuth } from '@/features/auth';

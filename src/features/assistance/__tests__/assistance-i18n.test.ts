@@ -1,6 +1,6 @@
 import { getLanguage, setLanguage, translate } from '@/i18n';
 import { RULES_V1 } from '../engine/rules.v1';
-import { WORKFLOW_STATUSES } from '../state-machine/workflow';
+import { WORKFLOW_STATUSES } from '../state-machine';
 
 describe('assistance i18n keys', () => {
   afterEach(async () => {

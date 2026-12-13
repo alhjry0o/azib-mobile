@@ -3,7 +3,7 @@ import type {
   DisbursementActor,
   DisbursementEvent,
   DisbursementStatus,
-} from '@/contracts/enums/disbursement';
+} from '@/contracts-vendor/enums/disbursement';
 import type { AppendOnlyRepository, BaseEntity, ListQuery, PagedResult } from '../types';
 
 // M2.3: the vocabulary moved into the contracts boundary so the pure machine
