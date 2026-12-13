@@ -1,3 +1,4 @@
-// Shim (M2.3). The implementation moved to src/contracts/errors.ts so the pure
-// domain layer is self-contained. Every name is re-exported unchanged.
-export * from '@/contracts/errors';
+// Permanent re-export boundary (M2b.2 / د-1). The implementation is vendored
+// from azib-contracts; this module stays so ~200 consumers keep working.
+// NO logic here — ever.
+export * from '@/contracts-vendor/errors';
