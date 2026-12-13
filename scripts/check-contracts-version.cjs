@@ -1,32 +1,23 @@
 #!/usr/bin/env node
 'use strict';
-// Guard: the installed azib-contracts version MUST equal CONTRACTS_VERSION
-// recorded in PROJECT_CONTEXT.md, and the dependency spec MUST be pinned to a
-// tag over HTTPS (HRD M2b §9 — pin the tag, never a branch).
+// Guard: the VENDORED azib-contracts version MUST equal CONTRACTS_VERSION
+// recorded in PROJECT_CONTEXT.md, and the manifest MUST record a pinned HTTPS
+// tag source. npm 12 refuses git dependencies (EALLOWGIT), so the vendor
+// manifest is the source of truth instead of node_modules.
 //
-// CommonJS on purpose (ADR-0125): jest-runtime refuses require() of an ESM
-// file, and this guard must be BOTH a CLI and unit-testable with no transform.
-//
-// NOT bound to `lint` yet: it fails until the owner adds the CONTRACTS_VERSION
-// line, and binding it early would redden CI for a documentation gap.
-
+// CommonJS on purpose (ADR-0125). Pure helpers are unchanged from M2b.1 and
+// their 14 tests keep passing; only main() reads a different file.
 const VERSION_TOKEN_RE =
   /CONTRACTS_VERSION[^\n\r0-9v]{0,40}v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const PINNED_HTTPS_TAG_RE = /^git\+https:\/\/[^\s#]+#v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
-/** Strips an optional leading `v`; returns null for anything malformed. */
 function normalizeVersion(value) {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim().replace(/^v/, '');
   return SEMVER_RE.test(trimmed) ? trimmed : null;
 }
 
-/**
- * Reads the recorded version from the governance markdown.
- * Bounded to the SAME line so a prose mention cannot steal a number from
- * another line. Accepts `=`, `:`, backticks and table cells.
- */
 function parseContractsVersion(markdown) {
   if (typeof markdown !== 'string') return null;
   const match = VERSION_TOKEN_RE.exec(markdown);
@@ -34,7 +25,6 @@ function parseContractsVersion(markdown) {
   return normalizeVersion(match[1] ?? '');
 }
 
-/** Reads `version` from the installed package.json text; null when unusable. */
 function parseInstalledVersion(packageJsonText) {
   if (typeof packageJsonText !== 'string' || packageJsonText.trim().length === 0) return null;
   try {
@@ -46,16 +36,10 @@ function parseInstalledVersion(packageJsonText) {
   }
 }
 
-/** True only for `git+https://…#vX.Y.Z`. Branches, SHAs and ssh are refused. */
 function isPinnedTagSpec(spec) {
   return typeof spec === 'string' && PINNED_HTTPS_TAG_RE.test(spec.trim());
 }
 
-/**
- * Pure decision. Codes:
- *   MISSING_CONTRACTS_VERSION | NOT_INSTALLED | VERSION_MISMATCH | UNPINNED_SPEC | OK
- * `declaredSpec` is optional: when absent the pin check is skipped.
- */
 function evaluateContractsVersion(input) {
   const expected = parseContractsVersion(input.markdown);
   if (expected === null) {
@@ -72,14 +56,14 @@ function evaluateContractsVersion(input) {
       ok: false,
       code: 'NOT_INSTALLED',
       message:
-        'azib-contracts is not installed (or its package.json has no usable version). Run `npm install` first.',
+        'azib-contracts vendor manifest is missing or has no usable version. Run scripts/sync-contracts.cjs first.',
     });
   }
   if (expected !== installed) {
     return Object.freeze({
       ok: false,
       code: 'VERSION_MISMATCH',
-      message: `azib-contracts version mismatch: PROJECT_CONTEXT.md says v${expected} but v${installed} is installed.`,
+      message: `azib-contracts version mismatch: PROJECT_CONTEXT.md says v${expected} but v${installed} is vendored.`,
     });
   }
   if (input.declaredSpec !== undefined && input.declaredSpec !== null) {
@@ -87,7 +71,7 @@ function evaluateContractsVersion(input) {
       return Object.freeze({
         ok: false,
         code: 'UNPINNED_SPEC',
-        message: `Dependency spec must be git+https://…#vX.Y.Z (pinned tag over HTTPS). Found: ${input.declaredSpec}`,
+        message: `Vendor source must be git+https://…#vX.Y.Z (pinned tag over HTTPS). Found: ${input.declaredSpec}`,
       });
     }
   }
@@ -111,14 +95,12 @@ function main() {
     return;
   }
 
-  const installedText = read('node_modules/azib-contracts/package.json');
-  const manifestText = read('package.json');
+  const manifestText = read('src/contracts-vendor/manifest.json');
   let declaredSpec = null;
   if (manifestText !== null) {
     try {
       const manifest = JSON.parse(manifestText);
-      const deps = (manifest && manifest.dependencies) || {};
-      declaredSpec = typeof deps['azib-contracts'] === 'string' ? deps['azib-contracts'] : null;
+      declaredSpec = typeof manifest.source === 'string' ? manifest.source : null;
     } catch {
       declaredSpec = null;
     }
@@ -126,7 +108,7 @@ function main() {
 
   const result = evaluateContractsVersion({
     markdown,
-    installedVersion: parseInstalledVersion(installedText),
+    installedVersion: parseInstalledVersion(manifestText),
     declaredSpec,
   });
 
@@ -146,7 +128,6 @@ module.exports = {
   evaluateContractsVersion,
 };
 
-// The CLI runs only when invoked directly, never when a test requires it.
 const invokedDirectly = String(process.argv[1] ?? '')
   .replace(/\\/g, '/')
   .endsWith('scripts/check-contracts-version.cjs');
