@@ -3,7 +3,7 @@
 > كل قرار تقني/معماري مؤثر يُسجَّل هنا.
 > لا يُغيَّر قرار **Accepted** إلا بـ ADR جديد يشير إلى القديم ويشرح السبب، وبموافقة المالك.
 > **عام المستودع:** لا أسرار ولا بيانات حقيقية.
-> **العدد الحالي: 126 قراراً (ADR-0001 … ADR-0126).**
+> **العدد الحالي: 127 قراراً (ADR-0001 … ADR-0127).**
 
 ---
 
@@ -1366,3 +1366,33 @@
   − `donationDisplayKey` ما زال بلا مستهلك (#118).
 - **معايير المراجعة:** P18 (RLS + مزامنة ذرّية) · Admin AD01/AD02 (اللوحة الفعلية) · M2b (حذف الـshims).
 - **المراجع:** `src/config/featureFlags.ts`, `src/core/audit/AuditSink.ts`, `src/features/shell/{StaffLayoutGate,StaffConsoleNotice}.tsx`, `src/features/home/sections/role/StaffShortcutSection.tsx`, `src/contracts/enums/disbursement-axis.ts`, `src/features/finance/services/disbursement-service.ts`, `src/features/assistance/{hooks/use-assistance-applications.ts,components/StatusTimeline.tsx,screens/*}`.
+
+---
+
+## ADR-0127 — استهلاك `azib-contracts` كـvendor مثبّت بوسم (M2b / P17.5)
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted · **يُنفّذ ADR-0125 ويحلّ محلّ shimsه**
+- **السياق:** AD03 استخرجت المنطق النقي إلى `azib-contracts` وأصدرت `v0.1.0`. وM2b كان مخطّطاً ليستهلكها كاعتماد Git بوسم. **لكن التثبيت فشل فعلاً:** `npm error code EALLOWGIT — Fetching packages of type "git" have been disabled`. **npm 12.2.3 يمنع اعتمادات Git افتراضياً (`allow-git=none`) — ضابط سلسلة توريد، لا عيب ESM ولا عيب كود.** والسلّم المعتمد كان: Git كما هو → استثناء الحزمة في `transformIgnorePatterns` → vendored. **المرتبة الأولى سقطت عند التثبيت نفسه، قبل أي تحويل أو تحليل** ⇒ المرتبتان التاليتان لا تعالجان السبب.
+- **القرار:**
+  - **المسار المعتمد: vendored + checksum.** `scripts/sync-contracts.cjs` ينسخ `dist` (JS + أنواع + خرائط) من **clone محلي عند الوسم** إلى **`src/contracts-vendor/`** — **متتبَّع في Git ومولَّد**.
+  - **الوسم مثبّت:** `v0.1.0` · الالتزام **`72ba151e8c96fe8d87c5b757af6ebe2870ef2e54`** · **460 ملفاً** يتحقق منها الحارس.
+  - **🔴 التحقّق من الوسم بـ`git tag --points-at HEAD` + فحص الانتماء** — **لا `git describe --tags --exact-match HEAD`**. السبب مُقاس: **الوسمان `v0.1.0` و`gate-G4` على الالتزام نفسه**، و`describe --exact-match` أعاد `gate-G4` فرفضت المزامنة عملاً صحيحاً. **تعدّد الوسوم على التزام واحد حالة طبيعية لا خطأ.**
+  - **الـvendor داخل `src/`** ⇒ **babel-jest وMetro يحوّلانه تلقائياً** لأن `transformIgnorePatterns` يستثني `node_modules` فقط ⇒ **صفر تعديل على `jest.config.js`/`jest.setup.ts`/Metro**، و**لا موك سلوكي للحزمة**.
+  - **حارس الحدود القديم يُستبدل بحارس checksum:** `scripts/check-contracts-boundary.cjs` **متقاعد** (كان يفحص مجلداً محذوفًا ⇒ ENOENT) و**اختباره محذوف (9 اختبارات)**، و**`scripts/check-contracts-vendor.cjs` مربوط بـ`lint`** ويفشل على أي تعديل يدوي/نقص/زيادة.
+  - **الكود المولَّد يُستثنى من ESLint لا يُقشَر:** أُضيف `src/contracts-vendor/**` إلى `ignores`. السبب مُقاس: **ESLint 9 يفعّل `reportUnusedDisableDirectives` افتراضياً**، والكود المولَّد نظيف ⇒ **227 تحذير «Unused eslint-disable»**. **تقشير اللافتات يكسر الـchecksum**، و`eslint --fix` فخّ، وخفض `reportUnusedDisableDirectives` إضعاف بوابة. **الاستثناء هو الحل الوحيد الذي لا يمسّ الثلاثة.**
+  - **ما حُذف:** `src/contracts/**` · **5 shims** (`assistance/state-machine/workflow` · `finance/state-machines/{disbursement-machine,donation-machine,guards}` · `core/text/normalize-arabic`) · الحارس القديم واختباره · **اختبارات الآلات الأربع** (30) لأن تغطيتها في الحزمة.
+  - **ما أُبقي بقرار:** **`core/errors.ts` و`core/result.ts` حدّ إعادة تصدير دائم بلا منطق** ⇒ **~200 مستهلك لم يُمسّوا**، والـprobe يثبت **الهوية** (`AppError === VendoredAppError`) لا نسخة. و**`home/stats-privacy.ts` لم يكن shim خالصاً**: يحوي `computeCommunityStats`/`totalRecordCount`/`buildBucket` الحيّة ⇒ بقي، وتغيّر مصدر إعادة تصديره النقي فقط.
+  - **theme:** الوحدات السبع إعادة تصدير من الـvendor، و**`shadows` بـ`satisfies Record<string, ViewStyle>`** ⇒ توافق RN **بلا توسيع النوع** والبيانات من الـvendor. `tokens/index/themes/dark/ThemeProvider/useTheme` **لم تُمسّ**، و**اختبار التباين 26 (17 زوجاً) أخضر**.
+  - **كل السكربتات `.cjs` بـ`module.exports`** (ADR-0125) — CLI + قابلة للاختبار الوحدوي بلا تحويل.
+  - **`contracts:check` غير مربوط بـ`lint`** حتى يضيف المالك سطر `CONTRACTS_VERSION`؛ يفشل برسالة صريحة إن غاب السطر.
+- **البدائل المدروسة:** **`allow-git=all`/تعطيل الضابط** (مرفوض نصّاً — لا تُضعف ضابط سلسلة توريد لتحصل على الأخضر)؛ استثناء الحزمة في `transformIgnorePatterns` (لا يعالج `EALLOWGIT` — الفشل قبل التحويل)؛ `moduleNameMapper` مرآة لـ`exports` (نفس السبب)؛ نسخ يدوي بلا checksum (انحراف صامت)؛ تقشير لافتات الـvendor (يكسر الـchecksum)؛ حذف `core/errors`/`result` (~200 ملف churn بلا مقابل).
+- **التبعات:**
+  - + **مصدر واحد مثبّت بوسم وSHA**، وحارس يفشل على أي تعديل يدوي.
+  - + **صفر تعديل Jest/Metro**، وصفر موك سلوكي، و**~200 مستهلك لم يُمسّوا**.
+  - + **345/345 · 1980/1980** · lint صفر أخطاء/تحذيرات · Doctor 20/20 · CI أخضر.
+  - − **الـvendor كود مولَّد متتبَّع في Git (460 ملفاً)** ⇒ ضجيج مراجعة مقصود، يُدار بالسكربت لا باليد.
+  - − **تباعد جيل zod:** الـvendor مبني على **^4.6.7** وMobile على **^3.25.76**. الـprobe يثبت تحميل المخططات على v3، **والازدواج محتمل في الحزمة النهائية** ⇒ يُقاس في P20/P21.
+  - − **#120 مغلق جزئياً فقط:** الازدواج باقٍ في **9 آلات نطاق** بمسارات الميزات · **3 محركات** (`assistance/engine` · `weddings/engine` · `tools/budget/state`) · **`src/schemas/**`** — خارج نطاق M2b نصّاً.
+- **🔴 دفتر الأعداد (بالمقيس لا بالتقدير):** الأساس بعد الصيانة **351/2039** · − حارس الحدود **1 suite/9 tests** · − `contracts/enums/__tests__` **7 suites/49 tests** · − اختبارات الآلات الأربع **4 suites/30 tests** · + ستة ملفات جديدة **6 suites/29 tests** ⇒ **345/1980**. **تصحيح مُثبَت: حارس الحدود القديم كان 9 اختبارات لا 10** — هذا يحلّ فرق الـ+1 الذي أُعلن سابقاً بلا سبب مُختلَق.
+- **معايير المراجعة:** ترقية الوسم (عبر `sync-contracts.cjs` فقط) · P20/P21 (قياس ازدواج zod) · إغلاق #120 بالكامل (نقل الآلات/المحركات/المخططات).
+- **المراجع:** `scripts/{sync-contracts,check-contracts-vendor,repoint-contracts,check-contracts-version}.cjs` · `src/contracts-vendor/**` · `src/core/{errors,result}.ts` · `src/theme/shadows.ts` · `eslint.config.js` (`ignores`) · `package.json` (`lint`, `contracts:sync`) · `PROJECT_CONTEXT §2/§3/§8`.
