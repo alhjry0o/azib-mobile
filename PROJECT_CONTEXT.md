@@ -3,9 +3,11 @@
 > هذا الملف يُقرأ في بداية كل مرحلة. يُحدَّث في نهاية كل مرحلة قبل إعلانها Done.
 > **عام المستودع:** لا أسرار، لا بيانات شخصية حقيقية.
 
-آخر تحديث: **P17 (Lite) — Staff Console Deferral & Applicant-Side Completion (مغلقة رسمياً — 2026-12-09).**
-CI أخضر بالكامل: **350/350 suites · 2025/2025 tests** · lint (يشمل فاحص الحدود) وtypecheck نظيفان (بتقرير المالك).
-**بوابتا G1 وG2 مُحقَّقتان بأدلة CI**؛ الوسم `gate-G2` يضعه المالك بعد دمج وثائق P17 Lite.
+آخر تحديث: **M2b (P17.5) — Adopt azib-contracts Package (مغلقة رسمياً — 2026-12-09).**
+CI أخضر بالكامل: **345/345 suites · 1980/1980 tests** · lint (**0 أخطاء · 0 تحذيرات** · يشمل حارس checksum) وtypecheck نظيفان (بتقرير المالك).
+**حارس الـvendor:** `azib-contracts v0.1.0` · SHA `72ba151e8c96fe8d87c5b757af6ebe2870ef2e54` · **460 ملفاً** متحقَّقاً.
+**بوابات G1/G2/G3/G4 مُحقَّقة**؛ **G5** تُغلق بعد سطر `CONTRACTS_VERSION` + ربط `contracts:check` + وسم `gate-G5` (يضعه المالك).
+**قيد صادق:** المسار **vendored** لا اعتماد Git — **npm 12.2.3 يمنع Git deps (`EALLOWGIT`)**، ولم يُعطّل الضابط (§8 · ADR-0127).
 **قيد صادق:** لوحة الموظفين مؤجّلة إلى **AZIB Admin** خلف علم افتراضي `false` ومفروض في الإنتاج (§8 · ADR-0126).
 **قيود صادقة:** النشر الحقيقي للمحتوى والميثاق معلّق على المراجعة الشرعية/اجتماعية (§8 #105 · `PRODUCT_POLICIES #17`) · **Push يبقى Not Connected** · **أحداث الأعراس خارج الناقل** (§8 #107).
 
@@ -132,6 +134,7 @@ CI أخضر بالكامل: **350/350 suites · 2025/2025 tests** · lint (يش�
 | **توحيد الحالات** | **3 محاور · 11 حالة · 31 انتقالاً · هجرة الـ13 عند القراءة** | **مُعتمد** | **ADR-0124** |
 | **حدود `src/contracts`** | **ذاتية الاكتفاء · استيراد نسبي · فاحص lint · 8 shims** | **مُعتمد** | **ADR-0125** |
 | **لوحة الموظفين** | **مؤجّلة إلى AZIB Admin · علم افتراضي false مفروض في الإنتاج · لا يمنح صلاحية** | **مُعتمد** | **ADR-0126** |
+| **استهلاك العقود** | **vendored مثبّت بوسم `v0.1.0` + checksum · لا اعتماد Git · `core/errors/result` حدّ دائم** | **مُعتمد** | **ADR-0127** |
 | نموذج الأموال | Non-Custodial | مُعتمد | ADR-0005 |
 | تقييم الأهلية | Advisory فقط + مراجعة بشرية | مُعتمد | ADR-0006 |
 | أسلوب 3D | ثلاث طبقات | مُعتمد | ADR-0003 |
@@ -145,17 +148,18 @@ CI أخضر بالكامل: **350/350 suites · 2025/2025 tests** · lint (يش�
 
 > **المصدر: `package.json` الفعلي + تقارير المالك.** لا قيم TBD ولا أرقام مُختلَقة.
 > **التزاما صيانة منفصلان في P16:** الأول ثبّت `expo-notifications` + `expo-device`، والثاني حاذى رقع `expo`/`expo-router` بعد انحراف كشفه Doctor. **`ci.yml` و`app.config.ts` لم يُمسّا.**
-> **M2 لم يُدخل أي تبعية:** النقل والفاحص بـNode المدمج فقط. **التغيير الوحيد في `package.json` سطر `lint`** لربط `scripts/check-contracts-boundary.cjs`.
-> **`zod` مُعلن الآن `^3.23.8` في `dependencies`** (التزام صيانة M2) ⇒ #37 مغلق.
+> **M2b لم يُدخل أي تبعية:** الـvendor كود مولَّد من الوسم، والسكربتات بـNode المدمج. **التغيير في `package.json`:** سطر `lint` صار ينادي `scripts/check-contracts-vendor.cjs`، وأُضيف `contracts:sync`. و**`contracts:check` موجود وغير مربوط بـ`lint`** حتى يُضاف سطر Marker (§2.1).
+> **`zod` مُعلن `^3.25.76` في `dependencies`** ⇒ #37 مغلق. (وثائق M2 قالت `^3.23.8`؛ **الملف الحالي هو الحقيقة**.)
+> **التزام صيانة M2b:** حُذف اعتماد Git الفاشل، و`expo install --fix` حاذى **expo · expo-router · react-native · react-native-screens · expo-secure-store · expo-status-bar** ⇒ **Doctor 20/20**. **`expo-file-system` بقي `~58.0.13`** (تقرير الصيانة ذكر `~58.0.18` — **الملف يخالفه**).
 
 | الأداة | الإصدار | مصدر التحقق | تاريخ |
 |--------|---------|--------------|-------|
 | Node.js | v26.13.0 | `node -v` (بتقرير المالك) | 2026-11-08 |
 | npm | 12.2.1 | `npm -v` (بتقرير المالك) | 2026-11-08 |
-| expo | ~58.1.1 | `package.json` (محاذاة P16) | 2026-12-05 |
-| React Native | 0.88.1 | `package.json` | 2026-11-26 |
+| expo | ~58.1.3 | `package.json` (محاذاة M2b) | 2026-12-09 |
+| React Native | 0.88.2 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | React / React DOM | 19.3.0 | `package.json` | 2026-11-26 |
-| expo-router | ~58.0.34 | `package.json` (محاذاة P16) | 2026-12-05 |
+| expo-router | ~58.1.0 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | expo-constants | ~58.0.15 | `package.json` | 2026-11-26 |
 | expo-crypto | ~58.0.9 | `package.json` | 2026-11-26 |
 | expo-document-picker | ~58.0.5 | `package.json` | 2026-11-26 |
@@ -168,10 +172,10 @@ CI أخضر بالكامل: **350/350 suites · 2025/2025 tests** · lint (يش�
 | expo-linking | ~58.0.17 | `package.json` — **وحدتان حدوديتان مصرّح بهما** | 2026-11-26 |
 | expo-local-authentication | ~58.0.3 | `package.json` | 2026-11-26 |
 | expo-localization | ~58.0.5 | `package.json` | 2026-11-26 |
-| expo-secure-store | ~58.0.3 | `package.json` | 2026-11-26 |
+| expo-secure-store | ~58.0.4 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | expo-sharing | ~58.0.24 | `package.json` | 2026-11-26 |
 | expo-splash-screen | ~58.0.15 | `package.json` | 2026-11-26 |
-| expo-status-bar | ~58.0.5 | `package.json` | 2026-11-26 |
+| expo-status-bar | ~58.0.6 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | expo-print | ~58.0.9 | `package.json` (التزام صيانة P14) | 2026-11-26 |
 | expo-asset | ~58.0.21 | `package.json` (التزام صيانة P14) | 2026-11-26 |
 | **expo-notifications** | **~58.1.11** | `package.json` (التزام صيانة P16) — **موك عام في `jest.setup.ts`** | 2026-12-05 |
@@ -183,11 +187,11 @@ CI أخضر بالكامل: **350/350 suites · 2025/2025 tests** · lint (يش�
 | @tanstack/react-query | ^5.107.1 | `package.json` | 2026-11-26 |
 | react-hook-form | ^7.92.0 | `package.json` | 2026-11-26 |
 | @hookform/resolvers | ^7.0.6 | `package.json` | 2026-11-26 |
-| **zod** | **^3.23.8** | `package.json` (التزام صيانة M2) | 2026-12-08 |
+| **zod** | **^3.25.76** | `package.json` الحالي | 2026-12-09 |
 | react-native-reanimated | 4.7.1 | `package.json` | 2026-11-26 |
 | react-native-gesture-handler | ~3.3.0 | `package.json` | 2026-11-26 |
 | react-native-safe-area-context | ~5.11.1 | `package.json` | 2026-11-26 |
-| react-native-screens | ~4.30.1 | `package.json` | 2026-11-26 |
+| react-native-screens | ~4.31.0 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | react-native-web | ~0.21.4 | `package.json` | 2026-11-26 |
 | react-native-worklets | 0.13.0 | `package.json` | 2026-11-26 |
 | react-native-svg | 15.16.0 | `package.json` | 2026-11-26 |
@@ -283,16 +287,14 @@ azib-mobile/
 │  ├─ stores/                    # 7 stores
 │  ├─ constants/routes.ts · locales/{ar,en}/ (15 ns — لا namespace جديد)
 │  ├─ schemas/                   # + initiative · learn-engagement (23 سطراً في index)
-│  ├─ contracts/                 # M2: المنطق النقي المشترك (قابل للنسخ الحرفي إلى azib-contracts)
-│  │  ├─ errors.ts · result.ts   # منقولان من core (shims في المسار القديم)
-│  │  ├─ enums/                  # application-status · axes · legacy-application ·
-│  │  │                          # applicant-view · donation-display · disbursement · donation
-│  │  │                          # + disbursement-axis (P17: اشتقاق المحور من كل الصرفات)
-│  │  ├─ machines/               # workflow · disbursement-machine · donation-machine · guards
-│  │  ├─ text/                   # normalize-arabic (المصدر الأصلي)
-│  │  └─ privacy/                # suppression (النقي فقط · الحد 10)
+│  ├─ contracts-vendor/          # M2b: مولَّد من azib-contracts v0.1.0 (460 ملفاً)
+│  │  │                          # JS + .d.ts + خرائط · متتبَّع في Git · لا يُحرَّر يدوياً
+│  │  │                          # checksum يفحصه lint · مستثنى من ESLint
+│  │  └─ manifest.json           # version/tag/SHA/checksums
+│  │                             # (src/contracts محذوف — ADR-0127)
 │  ├─ core/events/               # P16: types · bus · publish (ناقل متزامن)
-│  ├─ core/text/                 # M2: shim يعيد تصدير contracts/text
+│  ├─ core/text/                 # M2b: يعيد تصدير contracts-vendor/search
+│  ├─ core/{errors,result}.ts    # M2b: حدّ إعادة تصدير دائم بلا منطق (~200 مستهلك)
 │  ├─ providers/adapters/        # P16: expo-notifications (وحدة حدودية واحدة)
 │  ├─ core/audit/                # P17: AuditSink (إلحاق فقط) + مُهايئ يُسقط القراءة
 │  ├─ config/featureFlags.ts     # P17: FEATURE_STAFF_CONSOLE (افتراضي false · مفروض في الإنتاج)
@@ -300,7 +302,9 @@ azib-mobile/
 ├─ mocks/seed/                   # + locations · assistance · wedding-planning ·
 │                                #   partner-marketplace · souk-marketplace ·
 │                                #   job-network · learn-content
-├─ scripts/                      # + check-contracts-boundary.cjs (M2 · مربوط بـlint)
+├─ scripts/                      # M2b: sync-contracts · check-contracts-vendor (بـlint)
+│                                #      repoint-contracts · check-contracts-version
+│                                #      (check-contracts-boundary.cjs متقاعد)
 ├─ tests/__tests__/scripts/
 └─ docs/                         # + INTEGRATIONS · ELIGIBILITY_ENGINE ·
                                  #   FINANCE_ARCHITECTURE · COST_SHARING
@@ -368,6 +372,12 @@ azib-mobile/
 | 244 | **اشتقاق محور الصرف من كل الصفوف** (`min`) · إسقاط `rejected/disputed` · **ثوابت قبل الكتابة** | P17.2 | لا إغلاق تلقائي؛ مزامنة غير ذرّية معلنة (#125). |
 | 245 | **`toApplicantView` في الشارات** + تصحيح `approved+confirmed ⇒ disbursed` · الخط الزمني يرشّح أحداث الطلب | P17.2 | round-trip الـ13 لم يُمسّ. |
 | 246 | **`canTransition` للسحب و`canOpenAppeal` للاعتراض** من `contracts` ⇒ **إغلاق #119** | P17.2 | مصدر واحد بدل ثابت مكرّر وقراءة السجل. |
+| 247 | **`src/contracts-vendor/` مولَّد من `v0.1.0`** (460 ملفاً) + `manifest.json` بالـversion/tag/SHA/checksums | M2b | **vendored لا Git** — `EALLOWGIT` في npm 12.2.3 (ADR-0127). |
+| 248 | **`sync-contracts.cjs`** يتحقق بـ**`git tag --points-at HEAD`** لا `describe --exact-match` | M2b | وسمان على التزام واحد حالة طبيعية (`v0.1.0` + `gate-G4`). |
+| 249 | **حارس checksum مربوط بـ`lint`** + تقاعد حارس الحدود واختباره | M2b | يفشل على أي تعديل يدوي/نقص/زيادة. |
+| 250 | **`repoint-contracts.cjs`** أعاد توجيه **17 ملفاً** باستبدالات مُدرَجة للمراجعة | M2b | استبدال ميكانيكي بمطابقة المُحدِّد المقتبس كاملاً. |
+| 251 | **`core/errors`/`core/result` حدّ دائم** + **theme السبع** من الـvendor + `shadows` بـ`satisfies` | M2b | ~200 مستهلك لم يُمسّوا · التباين 26 أخضر · الـprobe يثبت الهوية. |
+| 252 | **الـvendor مستثنى من ESLint** (لا تقشير لافتات ولا `--fix` ولا خفض البوابة) | M2b | 227 تحذير «Unused eslint-disable» زالت بالاستثناء. |
 
 > لا شيء آخر مكتمل. أي جدول آخر يبقى فارغاً حتى المرحلة المعنية.
 
@@ -375,9 +385,9 @@ azib-mobile/
 
 ## 5) غير المكتملة
 
-- **Admin AD01 ثم AD02 ⇒ G3** هو الصف التالي بعد إغلاق G2. **لم يبدأ** (§9).
-- **وحدات مؤجّلة إلى AD03 (مخطّط لا نقص):** آلات الشركاء/العروض/السوق/الوظائف/التطوع/الأعراس · `assistance/engine/**` · `weddings/engine/**` · `tools/budget/state/**` · المخططات المشتركة · Tokens (#120).
-- **8 shims في المسارات القديمة تُحذف في M2b.**
+- **AD09 (Backend Foundation) ⇒ G6** هو الصف التالي بعد إغلاق G5، في مستودع **`azib-backend`** جديد (§9).
+- **#120 مغلق جزئياً فقط:** الآلات الأساسية والمفردات والتطبيع والإخفاء والـTokens صارت من الـvendor. **الازدواج باقٍ** في **9 آلات نطاق** بمسارات الميزات · **3 محركات** (`assistance/engine` · `weddings/engine` · `tools/budget/state`) · **`src/schemas/**`** — خارج نطاق M2b نصّاً.
+- **الـ8 shims: 5 حُذفت · 2 حدّ دائم بقرار (`core/errors`/`result`) · 1 (`stats-privacy`) لم يكن shim خالصاً وبقي.**
 - **لوحة الموظفين مؤجّلة إلى AZIB Admin** خلف علم افتراضي `false` · و**`assistanceCompleted` يبقى 0** حتى الإغلاق في Admin (#124).
 - شاشات الميزات المتبقية Placeholders صادقة: لوحة الفريق P17. **`(features)/` فارغة بعد P16.**
 - **أحداث الأعراس خارج الناقل** و**`wedding.date_changed` بلا موضع نداء** (#107/#108).
@@ -474,7 +484,7 @@ azib-mobile/
 | 34 | `SignInPlaceholder.tsx` مُبقى بلا استخدام | كود ميت مؤقت | Open | يُحذف مع اختباره. |
 | 35 | سحب الموافقات الأساسية = حذف الحساب | محجوب بـ#33 | Open | يُحل مع #33. |
 | 36 | لا استعادة جلسة عند الإقلاع | يُعاد الدخول كل مرة | Open | P18. |
-| 37 | **`zod` غير مُعلن في `package.json`** | — | **Closed (M2 صيانة)** | أُعلن `^3.23.8` في التزام صيانة منفصل قبل M2، ودُفع `package.json` + `package-lock.json`، وCI أخضر. |
+| 37 | **`zod` غير مُعلن في `package.json`** | — | **Closed (M2 صيانة)** | مُعلن **`^3.25.76`** في `dependencies` بالملف الحالي (وثائق M2 قالت `^3.23.8` — صُحّحت). |
 | 38 | مصدر HomeConfig ما زال Mock | لا مزامنة عبر الأجهزة | Open | ADR-0023. |
 | 39 | لا حقول موافقة نشر في العقود | — | **Closed (P08)** | `publicationConsent`. |
 | 40 | AppendOnly بلا انتقال | — | **Closed (P09)** | `advance`. |
@@ -557,27 +567,32 @@ azib-mobile/
 | 117 | محور الصرف الموحّد إسقاط إداري | `disputed`/`rejected` خارج المحور الموحّد | **Accepted (مقصود)** | باقيتان في عقد التمويل؛ المحور الموحّد للوحة الإدارة (د-6). |
 | 118 | **`donationDisplayKey` بلا مستهلك** | دالة مُصدَّرة غير مستخدمة | Open | تُربط بـ`CertaintyBadge` أو تُحذف بقرار. |
 | 119 | `AppealScreen` يعتمد `application.appeal` لا المحور | — | **Closed (P17.2)** | `canOpenAppeal(status, appealStatus)` + نافذة القرار من `contracts` ⇒ مصدر واحد. |
-| 120 | **وحدات مؤجّلة إلى AD03** | 6 نطاقات آلات + 3 محركات + مخططات + Tokens | Open (مخطّط) | **ليس نقصاً**: وثيقة Admin عُدّلت لتستخرجها من مساراتها الحالية. |
+| 120 | **وحدات مؤجّلة إلى AD03** | **9 آلات نطاق + 3 محركات + `src/schemas/**`** | **Closed جزئياً (M2b)** | الآلات الأساسية والمفردات والتطبيع والإخفاء والـTokens من الـvendor. **الازدواج باقٍ** في الباقي — خارج نطاق M2b نصّاً، **معلن لا مخفي**. |
 | 121 | **مواضع حالات قديمة مشروعة باقية** | جدول الهجرة · اختباراته · fixtures تُهاجر عند القراءة · تعليقات shims · مفاتيح العرض | **Accepted (معلن)** | **لا يُدّعى «صفر حالة قديمة في المستودع»** — معدودة في `STATE_UNIFICATION.md §7`. |
 | 122 | `application-workflow.test` استبدل تأكيد الحالات القديمة | باختبار الهجرة عند القراءة | **Accepted** | تغطية مكافئة معلنة (ADR-0124). |
 | 123 | **دلالة `confirmed` في `stats-privacy`** | من «دفع مسجّل» إلى «تأكيد المستفيد» | **Accepted** | **أصح دلالياً** وموافق لعائلة #58؛ لا كسر نوعي. |
 | 124 | **`assistanceCompleted` يبقى 0** | لا إغلاق تلقائي للطلب عند تأكيد الصرف | Open | الإغلاق قرار المراجع في **AZIB Admin** (ADR-0126)؛ المقياس يصدُق ولا يُجمَّل. |
 | 125 | **مزامنة محور الصرف غير ذرّية** | فشلها يُسجّل تحذيراً ولا يُفشل عملية ناجحة | Open | نفس قيد عدم الذرّية القائم؛ **P18** يجعلها ذرّية. |
 | 126 | **`disputed ⇒ approved` إسقاط ناقص** | المحور الموحّد لا يحوي `disputed` | **Accepted (معلن)** | تفصيل الاعتراض في **شاشة الصرف** فقط؛ مُختبَر صراحةً. |
+| 127 | **`EALLOWGIT`: npm 12.2.3 يمنع Git deps** | لا اعتماد Git ممكناً افتراضياً | **Accepted (مقصود)** | ضابط سلسلة توريد **لم يُعطّل**؛ المسار vendored (ADR-0127). |
+| 128 | **تباعد جيل zod** | vendor **^4.6.7** ↔ Mobile **^3.25.76** | Open | الـprobe يثبت تحميل المخططات على v3؛ **الازدواج محتمل في الحزمة النهائية** ⇒ يُقاس في P20/P21. |
+| 129 | **انضباط الـvendor** | 460 ملفاً مولَّداً متتبَّعاً في Git | **Accepted (مقصود)** | **لا تحرير يدوي**؛ أي تحديث عبر `sync-contracts.cjs` من clone عند الوسم، والـchecksum يفشل على أي تعديل. |
+| 130 | **`contracts:check` غير مربوط بـ`lint`** | لا بوابة على تطابق الوسم بعد | Open | يُربط برَقعة سطر واحد **بعد** إضافة سطر `CONTRACTS_VERSION` (§2.1). |
+| 131 | **الـvendor مستثنى من ESLint** | كود مولَّد خارج الفحص | **Accepted (معلن)** | البديل (تقشير اللافتات) يكسر الـchecksum، و`--fix` فخّ، وخفض `reportUnusedDisableDirectives` إضعاف بوابة. |
 
 ---
 
 ## 9) الخطوة التالية
 
-**بوابتا G1 وG2 مُحقَّقتان بأدلة CI:** 350 ≥ 343 suite · lint (يشمل فاحص الحدود) وtypecheck صفر · Doctor 20/20 · Web Export ناجح · **ADR-0124/0125/0126 مسجّلة**. الوسم `gate-G2` يضعه المالك بعد دمج وثائق P17 Lite.
+**بوابات G1/G2/G3/G4 مُحقَّقة، وG5 مُحقَّقة بالأدلة:** 345 suite · **1980 اختباراً** · lint **0 أخطاء/0 تحذيرات** (يشمل حارس checksum) · typecheck صفر · Doctor 20/20 · CI أخضر · **ADR-0127 مسجّل**. **G5 تُغلق بعد:** سطر `CONTRACTS_VERSION` (§2.1) + ربط `contracts:check` بـ`lint` + وسم `gate-G5` — **الثلاثة ينفّذها المالك**.
 
-**الصف التالي من جدول التشابك: Admin AD01 ثم AD02 ⇒ G3.** جانب الهاتف اكتمل (P01–P17 Lite + M2)، والإدارة تُبنى في **مستودع AZIB Admin المستقل**. **لا يبدأ قبل وسم `gate-G2` وإشارة المالك.**
+**الصف التالي من جدول التشابك: الصف 6 — AD09 (Backend Foundation) ⇒ G6**، في مستودع **`azib-backend`** جديد. جانب الهاتف اكتمل (P01–P17 Lite + M2 + M2b)، والعقود مثبّتة بوسم. **لا يبدأ قبل وسم `gate-G5` وإشارة المالك.**
 
-### المطلوب لبدء Admin AD01: **دمج وثائق P17 Lite + وسم `gate-G2` + إشارة البدء من المالك.** لا بوابة أخرى.
+### المطلوب لبدء AD09: **دمج وثائق M2b + سطر `CONTRACTS_VERSION` + ربط `contracts:check` والتحقّق أنه يمر + وسم `gate-G5` + إشارة البدء من المالك.** لا بوابة أخرى.
 
 **🔴 في P17.0 تُطلب كل الملفات التي ستُمسّ فعلاً** (لا ملفات الجزء الأول فقط): العلم · مجموعة `(staff)` · `StaffLayoutGate` واختباره · `StaffShortcutSection` · `routing-auth.test` · `deep-links` · شاشات القرار/الاعتراض/الصرف · `AuditSink` — **وعلى المراجع مطابقة قائمة المطلوب بقائمة «ملفات معدلة» المعلَنة قبل الاعتماد**.
 
-### خيارات لا بوابات (لا تحجب Admin AD01/AD02، ويُنفَّذ أي منها بقرار منفصل)
+### خيارات لا بوابات (لا تحجب AD09، ويُنفَّذ أي منها بقرار منفصل)
 
 | الخيار | النطاق |
 |--------|--------|
@@ -588,9 +603,12 @@ azib-mobile/
 | **#102/#103/#104/#106** | نظافة الاختبارات والحدود وتقرير البذر |
 | **حزم الرقع** | #65/#66/#67/#71/#87/#88 · #33/#34/#35 · #97/#98/#99 · #80 · #48/#58 |
 | **AZIB Admin (M3)** | **خيار معماري للمالك** — لا بوابة على P17 |
-| **AD03 / M2b** | استخراج الوحدات المؤجّلة (#120) · حذف الـ8 shims · ربط `donationDisplayKey` (#118) · توحيد `AppealScreen` على المحور (#119) |
+| **إغلاق #120 بالكامل** | نقل **9 آلات نطاق + 3 محركات + `src/schemas/**`** إلى الـvendor وإزالة ازدواجها |
+| **#128 / #118** | قياس ازدواج zod في الحزمة النهائية (P20/P21) · ربط `donationDisplayKey` بمستهلك |
 
-**نطاق Admin AD01/AD02 المتوقع:** حوكمة المشروع ووثائقه (AD01) ثم بيئة Vite/TypeScript وأدوات الجودة (AD02). **استخراج العقود في AD03 لاحقاً** (يستخرج الوحدات المؤجّلة من مساراتها الحالية) · لوحة فريق بأدوار صريحة · طوابير مراجعة الطلبات/الشركاء/السوق/الوظائف · Maker/Checker حقيقي بدل المحاكي · فرز البلاغات وتعيينها · **إغلاق الطلب** الذي يفعّل `assistanceCompleted` (#124) · صلاحيات على الخادم مع RLS في P18.
+**نطاق AD09 المتوقع:** مستودع **`azib-backend`** جديد · أساس Schema · migrations مُدارة · أنواع مولَّدة من القاعدة · **بلا RLS نهائي ولا Edge نهائي** (AD25) · استهلاك `azib-contracts` كمصدر أنواع · **بلا أسرار في المستودع**.
+
+**ما أُنجز في M2b:** الـvendor مثبّت بوسم `v0.1.0` (460 ملفاً) · حارس checksum بـ`lint` · 17 ملفاً أُعيد توجيهها · 5 shims حُذفت و2 صارت حدّاً دائماً · theme من الـvendor · **345/1980** · Doctor 20/20.
 
 **ما أُنجز في P17 Lite:** علم `FEATURE_STAFF_CONSOLE` (افتراضي false · مفروض في الإنتاج · لا يمنح صلاحية) · صفحة `(staff)` صادقة خلف العلم · `AuditSink` إلحاق فقط · اشتقاق محور الصرف من كل الصفوف · `toApplicantView` في الشارات · `canTransition`/`canOpenAppeal` مصدر واحد (**#119 مُغلق**).
 
