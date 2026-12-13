@@ -1,9 +1,8 @@
 // Community statistics with small-number suppression (D-2) and strict
 // demo/real separation (D-6). Amounts are suppressed together with counts:
 // a total over a tiny group would reveal that group.
-// M2.3: the PURE suppression primitives live in src/contracts/privacy and are
-// re-exported here. The entity-aware aggregation stays in this feature because
-// it imports repository types, which the contracts boundary forbids.
+// M2b.2: the PURE suppression primitives come from the vendored contracts.
+// The entity-aware aggregation stays here because it imports repository types.
 import type { Disbursement } from '@/repositories/contracts/disbursement';
 import type { Donation } from '@/repositories/contracts/donation';
 import {
@@ -12,7 +11,7 @@ import {
   suppressSmallNumber,
   type StatCell,
   type StatValue,
-} from '@/contracts/privacy/suppression';
+} from '@/contracts-vendor/privacy/suppression';
 
 export { SMALL_NUMBER_THRESHOLD, buildStatCell, suppressSmallNumber };
 export type { StatCell, StatValue };
