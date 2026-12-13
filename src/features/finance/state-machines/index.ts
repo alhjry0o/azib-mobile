@@ -1,4 +1,9 @@
-export type { DonationTransition, DonationWorkflowStatus } from './donation-machine';
+// M2b.2: the three machine shims are deleted; this barrel re-exports the
+// vendored machines under the SAME names. Names and order are unchanged.
+export type {
+  DonationTransition,
+  DonationWorkflowStatus,
+} from '@/contracts-vendor/state-machines/donation-machine';
 export {
   CLIENT_WRITABLE_DONATION_STATUSES,
   DONATION_STATUSES,
@@ -10,11 +15,11 @@ export {
   isDonationWorkflowStatus,
   nextDonationStatuses,
   toDonationWorkflowStatus,
-} from './donation-machine';
+} from '@/contracts-vendor/state-machines/donation-machine';
 export type {
   DisbursementTransition,
   DisbursementWorkflowStatus,
-} from './disbursement-machine';
+} from '@/contracts-vendor/state-machines/disbursement-machine';
 export {
   DISBURSEMENT_STATUSES,
   DISBURSEMENT_TRANSITIONS,
@@ -24,7 +29,7 @@ export {
   isDisbursementWorkflowStatus,
   nextDisbursementStatuses,
   toDisbursementWorkflowStatus,
-} from './disbursement-machine';
+} from '@/contracts-vendor/state-machines/disbursement-machine';
 export {
   DISBURSABLE_APPLICATION_STATUSES,
   assertAmountWithinCap,
@@ -33,4 +38,4 @@ export {
   assertPositiveIntegerAmount,
   assertProofReference,
   committedTotal,
-} from './guards';
+} from '@/contracts-vendor/state-machines/guards';
