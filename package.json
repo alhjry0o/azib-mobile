@@ -8,7 +8,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "npm run lint:js && npm run lint:arabic && node scripts/check-contracts-vendor.cjs",
+    "lint": "npm run lint:js && npm run lint:arabic && node scripts/check-contracts-vendor.cjs && npm run contracts:check",
     "lint:js": "expo lint",
     "lint:arabic": "node scripts/check-hardcoded-arabic.mjs",
     "format": "prettier --write .",
