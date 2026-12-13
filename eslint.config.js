@@ -12,6 +12,10 @@ module.exports = [
       'coverage/**',
       'expo-env.d.ts',
       'assets/**',
+      // Generated vendor tree (M2b). Checksum-protected by
+      // scripts/check-contracts-vendor.cjs; its quality gate lives in
+      // azib-contracts (boundary guard + typecheck + tests + coverage).
+      'src/contracts-vendor/**',
     ],
   },
   {
