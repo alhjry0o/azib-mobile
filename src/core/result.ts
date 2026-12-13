@@ -1,2 +1,2 @@
-// Shim (M2.3). The implementation moved to src/contracts/result.ts.
-export * from '@/contracts/result';
+// Permanent re-export boundary (M2b.2 / د-1). NO logic here — ever.
+export * from '@/contracts-vendor/result';
