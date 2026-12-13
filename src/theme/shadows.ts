@@ -1,50 +1,12 @@
-// Shadows for iOS (shadow*) + Android (elevation).
-// Glows rely on shadowColor; disable on Tier low (see useDeviceTier in Part 2+).
-
+// M2b.2: shadow/glow DATA is vendored from azib-contracts. The package carries
+// no React Native types, so this module adds ONLY the RN type via `satisfies`
+// (owner decision د-4): values stay identical and the inferred literal type is
+// preserved for consumers.
 import type { ViewStyle } from 'react-native';
+import { glows as vendoredGlows, shadows as vendoredShadows } from '@/contracts-vendor/tokens/shadows';
 
-export const shadows = {
-  none: {} as ViewStyle,
-  sm: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 2,
-  } as ViewStyle,
-  md: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-  } as ViewStyle,
-  lg: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.32,
-    shadowRadius: 16,
-    elevation: 8,
-  } as ViewStyle,
-} as const;
-
-export const glows = {
-  none: {} as ViewStyle,
-  purple: {
-    shadowColor: '#9B5CFF',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
-    elevation: 0,
-  } as ViewStyle,
-  gold: {
-    shadowColor: '#F0CA68',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-    elevation: 0,
-  } as ViewStyle,
-} as const;
+export const shadows = vendoredShadows satisfies Record<string, ViewStyle>;
+export const glows = vendoredGlows satisfies Record<string, ViewStyle>;
 
 export type Shadows = typeof shadows;
 export type Glows = typeof glows;
