@@ -8,7 +8,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "npm run lint:js && npm run lint:arabic && node scripts/check-contracts-boundary.cjs",
+    "lint": "npm run lint:js && npm run lint:arabic && node scripts/check-contracts-vendor.cjs",
     "lint:js": "expo lint",
     "lint:arabic": "node scripts/check-hardcoded-arabic.mjs",
     "format": "prettier --write .",
@@ -17,7 +17,8 @@
     "test": "jest",
     "web:export": "expo export --platform web",
     "doctor": "npx expo-doctor",
-    "contracts:check": "node scripts/check-contracts-version.cjs"
+    "contracts:check": "node scripts/check-contracts-version.cjs",
+    "contracts:sync": "node scripts/sync-contracts.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.4.2",
