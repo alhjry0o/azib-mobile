@@ -51,17 +51,24 @@ function main() {
 
   const git = (...argv) => execFileSync('git', ['-C', clone, ...argv], { encoding: 'utf8' }).trim();
   let commit = '';
-  let exactTag = '';
+  let tagsAtHead = [];
   try {
     commit = git('rev-parse', 'HEAD');
-    exactTag = git('describe', '--tags', '--exact-match', 'HEAD');
+    // Several tags may point at ONE commit (e.g. v0.1.0 + gate-G4).
+    // `describe --exact-match` returns only one of them, so ask for ALL.
+    tagsAtHead = git('tag', '--points-at', 'HEAD')
+      .split('\n')
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0);
   } catch {
-    console.error('[sync-contracts] cannot read git HEAD/tag. Fetch tags and check out the tag.');
+    console.error('[sync-contracts] cannot read git HEAD/tags. Fetch tags and check out the tag.');
     process.exitCode = 1;
     return;
   }
-  if (exactTag !== tag) {
-    console.error(`[sync-contracts] clone is at "${exactTag}", expected "${tag}". Refusing to sync.`);
+  if (!tagsAtHead.includes(tag)) {
+    console.error(
+      `[sync-contracts] HEAD (${commit}) is not tagged "${tag}". Tags here: ${tagsAtHead.join(', ') || '(none)'}. Refusing to sync.`,
+    );
     process.exitCode = 1;
     return;
   }
