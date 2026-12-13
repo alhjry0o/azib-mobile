@@ -1,10 +1,2 @@
-export const radius = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  full: 9999,
-} as const;
-
-export type Radius = typeof radius;
+// M2b.2: radius scale is vendored from azib-contracts.
+export * from '@/contracts-vendor/tokens/radius';
