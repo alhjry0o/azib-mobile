@@ -1,4 +1,10 @@
-export type { WorkflowActor, WorkflowStatus, WorkflowTransition } from './workflow';
+// M2b.2: the workflow shim is deleted; the barrel re-exports the vendored
+// machine under the SAME names, so every consumer stays unchanged.
+export type {
+  WorkflowActor,
+  WorkflowStatus,
+  WorkflowTransition,
+} from '@/contracts-vendor/state-machines/workflow';
 export {
   WORKFLOW_STATUSES,
   WORKFLOW_TRANSITIONS,
@@ -8,4 +14,4 @@ export {
   isWorkflowStatus,
   nextStatuses,
   toWorkflowStatus,
-} from './workflow';
+} from '@/contracts-vendor/state-machines/workflow';
