@@ -581,7 +581,7 @@ azib-mobile/
 | 127 | **`EALLOWGIT`: npm 12.2.3 يمنع Git deps** | لا اعتماد Git ممكناً افتراضياً | **Accepted (مقصود)** | ضابط سلسلة توريد **لم يُعطّل**؛ المسار vendored (ADR-0127). |
 | 128 | **تباعد جيل zod** | vendor **^4.6.7** ↔ Mobile **^3.25.76** | Open | الـprobe يثبت تحميل المخططات على v3؛ **الازدواج محتمل في الحزمة النهائية** ⇒ يُقاس في P20/P21. |
 | 129 | **انضباط الـvendor** | 460 ملفاً مولَّداً متتبَّعاً في Git | **Accepted (مقصود)** | **لا تحرير يدوي**؛ أي تحديث عبر `sync-contracts.cjs` من clone عند الوسم، والـchecksum يفشل على أي تعديل. |
-| 130 | **`contracts:check` غير مربوط بـ`lint`** | لا بوابة على تطابق الوسم بعد | Open | يُربط برَقعة سطر واحد **بعد** إضافة سطر `CONTRACTS_VERSION` (§2.1). |
+| 130 | **ربط `contracts:check` بـ`lint`** | — | **Closed (M2b)** | سطر `CONTRACTS_VERSION=v0.1.0` أُضيف، و`contracts:check` مربوط بـ`lint` ويمر: `OK - azib-contracts v0.1.0 matches CONTRACTS_VERSION`. |
 | 131 | **الـvendor مستثنى من ESLint** | كود مولَّد خارج الفحص | **Accepted (معلن)** | البديل (تقشير اللافتات) يكسر الـchecksum، و`--fix` فخّ، وخفض `reportUnusedDisableDirectives` إضعاف بوابة. |
 
 ---
