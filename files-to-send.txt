@@ -1,0 +1,5 @@
+docs/AGENT_RULES.md
+PROJECT_CONTEXT.md
+DEVELOPMENT_PROGRESS.md
+docs/DECISIONS.md
+package.json
