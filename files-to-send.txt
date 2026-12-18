@@ -1,0 +1,12 @@
+package.json
+src/providers/__tests__/container.test.ts
+src/providers/__tests__/registry.test.ts
+src/providers/__tests__/mock-adapters.test.ts
+src/providers/__tests__/notification-capabilities.test.ts
+src/providers/contracts/notification.ts
+src/providers/mock/notification.ts
+src/providers/mock/config.ts
+src/repositories/mock/profile.ts
+src/features/auth/token-vault.ts
+eslint.config.js
+tests/__tests__/contracts/consumption.test.ts
