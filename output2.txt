@@ -1,3 +1,0 @@
-=== npm run doctor ===
-expo-notifications.ts
-__tests__
