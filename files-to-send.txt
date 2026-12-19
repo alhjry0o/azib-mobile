@@ -1,6 +1,0 @@
-src/schemas/auth.ts
-src/schemas/profile.ts
-src/schemas/application.ts
-src/schemas/donation.ts
-src/schemas/notification.ts
-src/repositories/types.ts
