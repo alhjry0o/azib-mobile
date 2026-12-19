@@ -1,7 +1,7 @@
 import type { Result } from '@/core/result';
 import { CreateDonationInputSchema } from '@/schemas/donation';
 import type { SupabaseClient } from '@/adapters/supabase/client';
-import { currentUserId } from '@/adapters/supabase/client';
+import { currentUserId } from '@/adapters/supabase/session';
 import { forbidden, mapDbError, validation } from '@/adapters/supabase/errors';
 import { baseOf, camelise, isUuid, page, rangeOf, text, textOrNull, type Row } from '@/adapters/supabase/rows';
 import type {
