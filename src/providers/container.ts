@@ -1,5 +1,11 @@
 import type { AppEnv } from '@/config/env';
+import type { SupabaseClient } from '@/adapters/supabase/client';
 import { createRepositoryContainer, type RepositoryContainer } from '@/repositories';
+import {
+  createSupabaseAuthProvider,
+  createSupabaseDatabaseProvider,
+  createSupabaseStorageProvider,
+} from './supabase';
 import type {
   AiProvider,
   AnalyticsProvider,
@@ -69,15 +75,20 @@ export interface CreateContainerOptions {
   readonly mode: 'demo' | 'backend';
   readonly env: AppEnv;
   readonly mockConfig?: Partial<MockProviderConfig>;
+  /**
+   * P18b — ADDITIVE opt-in. Real providers/repositories are used ONLY when a
+   * client is injected. Without one, backend mode is byte-for-byte unchanged,
+   * which is what keeps container.test.ts green.
+   */
+  readonly supabaseClient?: SupabaseClient;
 }
-
 export function createProviderContainer(options: CreateContainerOptions): ProviderContainer {
   const registry = new IntegrationRegistry();
   const mockConfig = withConfig(options.mockConfig);
   if (options.mode === 'demo') {
     return Object.freeze(buildDemoContainer(registry, mockConfig, options.env));
   }
-  return Object.freeze(buildBackendContainer(registry, options.env));
+  return Object.freeze(buildBackendContainer(registry, options.env, options.supabaseClient));
 }
 
 function buildDemoContainer(
@@ -163,10 +174,17 @@ function buildDemoContainer(
 function buildBackendContainer(
   registry: IntegrationRegistry,
   env: AppEnv,
+  supabaseClient?: SupabaseClient,
 ): ProviderContainer {
-  const auth = createNotConnectedAuthProvider();
-  const database = createNotConnectedDatabaseProvider();
-  const storage = createNotConnectedStorageProvider();
+  const auth = supabaseClient
+    ? createSupabaseAuthProvider(supabaseClient)
+    : createNotConnectedAuthProvider();
+  const database = supabaseClient
+    ? createSupabaseDatabaseProvider(supabaseClient)
+    : createNotConnectedDatabaseProvider();
+  const storage = supabaseClient
+    ? createSupabaseStorageProvider(supabaseClient)
+    : createNotConnectedStorageProvider();
   const notification = createNotConnectedNotificationProvider();
   const payment = createNotConnectedPaymentProvider();
   const email = createNotConnectedEmailProvider();
@@ -177,12 +195,12 @@ function buildBackendContainer(
   const ai = createNotConnectedAiProvider();
   const content = createNotConnectedContentProvider();
 
-  const repositories = createRepositoryContainer({
+    const repositories = createRepositoryContainer({
     mode: 'backend',
     env,
     searchProvider: search,
+    ...(supabaseClient && { supabaseClient }),
   });
-
   const status = env.isSupabaseConfigured ? 'configured' : 'disabled';
   for (const name of [
     'auth',
