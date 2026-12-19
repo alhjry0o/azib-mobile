@@ -26,10 +26,3 @@ export function createSupabaseClient(env: AppEnv): SupabaseClient | null {
     },
   });
 }
-
-/** Caller identity for owner checks. Never cached in module state. */
-export async function currentUserId(client: SupabaseClient): Promise<string | null> {
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) return null;
-  return data.user.id;
-}
