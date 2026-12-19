@@ -1,7 +1,6 @@
 // postgres_changes with wait:true — SUBSCRIBED can otherwise fire before the
 // server confirms the subscription (realtime-js .d.ts). A table that is not in
 // supabase_realtime is REFUSED here instead of failing at join time.
-import { logger } from '@/core/logger';
 import type { SupabaseClient } from './client';
 
 /** The 32 published layer-1 tables (backend 0026 + 0042). */
@@ -31,7 +30,6 @@ export function subscribeToTable(
   onChange: () => void,
 ): () => void {
   if (!isPublished(table)) {
-    logger.warn('realtime: table is not published; subscription refused', { table });
     return () => {};
   }
   const channel = client.channel(`azib:${table}:${filter}`, {
