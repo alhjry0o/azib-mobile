@@ -4,7 +4,7 @@
 import { AppError } from '@/core/errors';
 import type { Result } from '@/core/result';
 import type { SupabaseClient } from '@/adapters/supabase/client';
-import { currentUserId } from '@/adapters/supabase/client';
+import { currentUserId } from '@/adapters/supabase/session';
 import { mapDbError } from '@/adapters/supabase/errors';
 import type { FileStorageProvider, FileUploadOptions, UploadedFile } from '../contracts/storage';
 import type { HealthCheckResult } from '../types';
