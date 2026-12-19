@@ -1,0 +1,12 @@
+package.json
+src/adapters/supabase/client.ts
+src/adapters/supabase/session.ts
+src/adapters/supabase/realtime.ts
+src/providers/supabase/storage.ts
+src/repositories/supabase/profiles.ts
+src/repositories/supabase/applications.ts
+src/repositories/supabase/donations.ts
+src/repositories/supabase/audit.ts
+src/repositories/supabase/notifications.ts
+src/repositories/supabase/index.ts
+src/repositories/container.ts
