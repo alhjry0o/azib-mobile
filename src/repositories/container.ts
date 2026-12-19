@@ -1,79 +1,40 @@
 import type { AppEnv } from '@/config/env';
+import type { SupabaseClient } from '@/adapters/supabase/client';
 import type { SearchProvider } from '@/providers/contracts';
 import { seedArticles } from '../../mocks/seed/learn-content';
 import type {
-  AmbassadorRepository,
-  ApplicationRepository,
-  AuditRepository,
-  BudgetPlanRepository,
-  ChecklistRepository,
-  ContentRepository,
-  DisbursementRepository,
-  DonationRepository,
-  InitiativeRepository,
-  JobApplicationRepository,
-  JobEngagementRepository,
-  JobRepository,
-  LearnEngagementRepository,
-  NotificationRepository,
-  OfferReportRepository,
-  OfferRepository,
-  PartnerEngagementRepository,
-  PartnerRepository,
-  PartnerVerificationRepository,
-  ProfileRepository,
-  ProgramRepository,
-  SearchRepository,
-  SettingsRepository,
-  SoukChatRepository,
-  SoukReportRepository,
-  SoukRepository,
-  SoukRequestRepository,
-  VolunteerRepository,
-  VolunteerTaskRepository,
-  WeddingBudgetRepository,
-  WeddingChatRepository,
-  WeddingGroupRepository,
-  WeddingPollRepository,
-  WeddingRepository,
+  AmbassadorRepository, ApplicationRepository, AuditRepository, BudgetPlanRepository,
+  ChecklistRepository, ContentRepository, DisbursementRepository, DonationRepository,
+  InitiativeRepository, JobApplicationRepository, JobEngagementRepository, JobRepository,
+  LearnEngagementRepository, NotificationRepository, OfferReportRepository, OfferRepository,
+  PartnerEngagementRepository, PartnerRepository, PartnerVerificationRepository,
+  ProfileRepository, ProgramRepository, SearchRepository, SettingsRepository,
+  SoukChatRepository, SoukReportRepository, SoukRepository, SoukRequestRepository,
+  VolunteerRepository, VolunteerTaskRepository, WeddingBudgetRepository,
+  WeddingChatRepository, WeddingGroupRepository, WeddingPollRepository, WeddingRepository,
 } from './contracts';
 import {
-  createMockAmbassadorRepository,
-  createMockApplicationRepository,
-  createMockAuditRepository,
-  createMockBudgetPlanRepository,
-  createMockChecklistRepository,
-  createMockContentRepository,
-  createMockDisbursementRepository,
-  createMockDonationRepository,
-  createMockInitiativeRepository,
-  createMockJobApplicationRepository,
-  createMockJobEngagementRepository,
-  createMockJobRepository,
-  createMockLearnEngagementRepository,
-  createMockNotificationRepository,
-  createMockOfferReportRepository,
-  createMockOfferRepository,
-  createMockPartnerEngagementRepository,
-  createMockPartnerRepository,
-  createMockPartnerVerificationRepository,
-  createMockProfileRepository,
-  createMockProgramRepository,
-  createMockSearchRepository,
-  createMockSettingsRepository,
-  createMockSoukChatRepository,
-  createMockSoukReportRepository,
-  createMockSoukRepository,
-  createMockSoukRequestRepository,
-  createMockVolunteerRepository,
-  createMockVolunteerTaskRepository,
-  createMockWeddingBudgetRepository,
-  createMockWeddingChatRepository,
-  createMockWeddingGroupRepository,
-  createMockWeddingPollRepository,
-  createMockWeddingRepository,
+  createMockAmbassadorRepository, createMockApplicationRepository, createMockAuditRepository,
+  createMockBudgetPlanRepository, createMockChecklistRepository, createMockContentRepository,
+  createMockDisbursementRepository, createMockDonationRepository, createMockInitiativeRepository,
+  createMockJobApplicationRepository, createMockJobEngagementRepository, createMockJobRepository,
+  createMockLearnEngagementRepository, createMockNotificationRepository,
+  createMockOfferReportRepository, createMockOfferRepository, createMockPartnerEngagementRepository,
+  createMockPartnerRepository, createMockPartnerVerificationRepository, createMockProfileRepository,
+  createMockProgramRepository, createMockSearchRepository, createMockSettingsRepository,
+  createMockSoukChatRepository, createMockSoukReportRepository, createMockSoukRepository,
+  createMockSoukRequestRepository, createMockVolunteerRepository, createMockVolunteerTaskRepository,
+  createMockWeddingBudgetRepository, createMockWeddingChatRepository,
+  createMockWeddingGroupRepository, createMockWeddingPollRepository, createMockWeddingRepository,
   type MockRepositoryOptions,
 } from './mock';
+import {
+  createSupabaseApplicationRepository, createSupabaseAuditRepository,
+  createSupabaseContentRepository, createSupabaseDisbursementRepository,
+  createSupabaseDonationRepository, createSupabaseNotificationRepository,
+  createSupabaseProfileRepository, createSupabaseProgramRepository,
+  createSupabaseSearchRepository, createSupabaseSettingsRepository,
+} from './supabase';
 
 export type RepositoryMode = 'demo' | 'backend';
 
@@ -121,6 +82,12 @@ export interface CreateRepositoryContainerOptions {
   readonly mockOptions?: MockRepositoryOptions;
   /** SearchProvider used by SearchRepository (delegation, no duplication). */
   readonly searchProvider: SearchProvider;
+  /**
+   * P18b — ADDITIVE opt-in. Backend repositories are used ONLY when a client is
+   * injected. Without one, backend mode keeps the existing mocks byte-for-byte,
+   * so every current suite is unaffected.
+   */
+  readonly supabaseClient?: SupabaseClient;
 }
 
 export function createRepositoryContainer(
@@ -128,6 +95,11 @@ export function createRepositoryContainer(
 ): RepositoryContainer {
   if (options.mode === 'demo') {
     return Object.freeze(buildRepositories('demo', options.mockOptions, options.searchProvider));
+  }
+  if (options.supabaseClient) {
+    return Object.freeze(
+      buildSupabaseRepositories(options.supabaseClient, options.searchProvider),
+    );
   }
   return Object.freeze(buildRepositories('backend', undefined, options.searchProvider));
 }
@@ -175,5 +147,29 @@ function buildRepositories(
     search: createMockSearchRepository(searchProvider),
     audit: createMockAuditRepository(mockOptions),
     settings: createMockSettingsRepository(mockOptions),
+  };
+}
+
+/**
+ * P18b.1 lands ten adapters. The remaining 24 keep their mock implementations
+ * until P18b.2/P18b.3 — DECLARED, not silently deferred.
+ */
+function buildSupabaseRepositories(
+  client: SupabaseClient,
+  searchProvider: SearchProvider,
+): RepositoryContainer {
+  const base = buildRepositories('backend', undefined, searchProvider);
+  return {
+    ...base,
+    profiles: createSupabaseProfileRepository(client),
+    applications: createSupabaseApplicationRepository(client),
+    programs: createSupabaseProgramRepository(client),
+    donations: createSupabaseDonationRepository(client),
+    disbursements: createSupabaseDisbursementRepository(client),
+    audit: createSupabaseAuditRepository(client),
+    settings: createSupabaseSettingsRepository(client),
+    notifications: createSupabaseNotificationRepository(client),
+    content: createSupabaseContentRepository(client),
+    search: createSupabaseSearchRepository(client, searchProvider),
   };
 }
