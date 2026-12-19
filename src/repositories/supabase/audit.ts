@@ -4,7 +4,7 @@
 // the server stamp is not readable by the app. AuditSink only needs { id }.
 import type { Result } from '@/core/result';
 import type { SupabaseClient } from '@/adapters/supabase/client';
-import { currentUserId } from '@/adapters/supabase/client';
+import { currentUserId } from '@/adapters/supabase/session';
 import { forbidden, mapDbError, notConnected } from '@/adapters/supabase/errors';
 import { text, type Row } from '@/adapters/supabase/rows';
 import type { AuditEntry, AuditRepository, CreateAuditEntryInput } from '../contracts/audit';
