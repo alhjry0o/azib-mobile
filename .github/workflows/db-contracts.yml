@@ -1,0 +1,129 @@
+name: db-contracts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Backend contract harness (real local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout azib-mobile
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      - name: Fetch azib-backend at gate-G7a
+        run: git clone --depth 1 --branch gate-G7a https://github.com/alhjry0o/azib-backend.git .backend
+
+      - name: Fetch azib-contracts at the pinned tag
+        run: git clone --depth 1 --branch v0.1.0 https://github.com/alhjry0o/azib-contracts.git .contracts
+
+      - name: Build contracts
+        working-directory: .contracts
+        run: npm ci
+
+      - name: Vendor contracts and generate the backend enums + seed
+        working-directory: .backend
+        run: |
+          node scripts/sync-contracts.mjs ../.contracts
+          node scripts/check-contracts-vendor.mjs
+          node scripts/generate-seed.mjs ../.contracts
+          node scripts/generate-layer1-enums.mjs ../.contracts
+          node scripts/generate-layer1-part2.mjs ../.contracts
+
+      - name: Setup Supabase CLI (pinned)
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Start the local stack
+        working-directory: .backend
+        run: |
+          supabase stop || true
+          if supabase start > /tmp/start.log 2>&1; then
+            echo "local stack started (output suppressed: it prints local keys)"
+          else
+            grep -v -E 'Secret|Access Key|Secret Key|sb_secret_|sb_publishable_' /tmp/start.log || true
+            exit 1
+          fi
+
+      - name: Write the contract fixture (ONE catalog row, zero grants touched)
+        working-directory: .backend
+        run: |
+          cat > supabase/ci/contracts-fixture.sql <<'SQL'
+          -- LOCAL / CI FIXTURE for the mobile contract harness. NOT a migration.
+          -- assistance_applications.program_id is a foreign key and clients hold
+          -- no INSERT grant on assistance_programs, so one catalog row is needed.
+          -- ZERO user rows. No grant, policy or RLS setting is touched here.
+          insert into public.assistance_programs
+            (id, name_key, description_key, status, kind, min_amount, max_amount, currency, data_origin)
+          values
+            ('00000000-0000-4000-8000-0000000000a1',
+             'assistance:programs.contractFixture',
+             'assistance:programs.contractFixtureDesc',
+             'open', 'grant', 1, 1000000, 'YER', 'real')
+          on conflict (id) do nothing;
+          SQL
+
+      - name: Apply migrations, catalog seed and fixture
+        working-directory: .backend
+        run: |
+          supabase db reset \
+            --sql-paths ci/environment.sql \
+            --sql-paths seed.sql \
+            --sql-paths ci/contracts-fixture.sql
+          # Settle wait for the PostgREST schema cache. Not a gate.
+          sleep 5
+
+      - name: Generate database types
+        working-directory: .backend
+        run: |
+          mkdir -p ../build
+          supabase gen types typescript --local > ../build/database.types.ts
+          test -s ../build/database.types.ts
+
+      - name: Drift guard (committed mobile types must match the database)
+        run: npm run db:types:check -- build/database.types.ts
+
+      - name: Export the local public URL and anon key
+        working-directory: .backend
+        run: |
+          supabase status -o env > /tmp/status.env 2>/dev/null
+          url=$(grep -m1 -E '^[A-Z_]*API_URL=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          anon=$(grep -m1 -E '^[A-Z_]*(ANON|PUBLISHABLE)_KEY=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          rm -f /tmp/status.env
+          if [ -z "$url" ] || [ -z "$anon" ]; then
+            echo "could not read API_URL / ANON_KEY from supabase status -o env" >&2
+            exit 1
+          fi
+          {
+            echo "SUPABASE_LOCAL=1"
+            echo "AZIB_CONTRACTS_URL=$url"
+            echo "AZIB_CONTRACTS_ANON_KEY=$anon"
+          } >> "$GITHUB_ENV"
+
+      - name: Backend contract harness
+        run: npm run test:contracts
+
+      - name: Stop the local stack (cleanup only, never a gate)
+        if: always()
+        working-directory: .backend
+        run: supabase stop || true
