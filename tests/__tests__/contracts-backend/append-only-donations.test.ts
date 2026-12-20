@@ -25,7 +25,7 @@ describe('donations — literal AppendOnly contract on a real stack', () => {
       .update({ deleted_at: new Date().toISOString() })
       .eq('donor_id', ctx!.userId)
       .is('deleted_at', null);
-    if (error) throw new Error('cleanup failed: donations (archive)');
+    if (error) throw new Error(`DONATION_CLEANUP ${JSON.stringify(error)}`);
   });
 
   appendOnlyRepositoryContract<Donation, CreateDonationInput>({
