@@ -1,6 +1,11 @@
 // Shared saved_items helper. Three repositories use it (offers, jobs, articles),
 // so the logic lives here once (rule 7). Table-level SELECT/INSERT/DELETE are
 // granted (0039); ownership is enforced by the saved_owner policy (0038).
+// unique (user_id, kind, ref_id) EXISTS in 0030 => 23505 is a real path.
+//
+// P18b.3 ADDITIVE: ref_id is text. Offers/jobs use uuids; article saves use a
+// SLUG. `uuidRef` defaults to true, so every existing 4-argument call is
+// byte-for-byte unchanged.
 import type { Result } from '@/core/result';
 import type { SupabaseClient } from '@/adapters/supabase/client';
 import { forbidden, isNoRows, mapDbError } from '@/adapters/supabase/errors';
@@ -8,13 +13,26 @@ import { isUuid, type Row } from '@/adapters/supabase/rows';
 
 export type SavedKind = 'offer' | 'job' | 'article';
 
+export interface SavedRefOptions {
+  /** true (default) for uuid refs; false for slug refs (articles). */
+  readonly uuidRef?: boolean;
+}
+
+function refOk(refId: string, options?: SavedRefOptions): boolean {
+  if (options?.uuidRef === false) {
+    return refId.trim().length > 0 && refId.length <= 120;
+  }
+  return isUuid(refId);
+}
+
 export async function saveItem(
   client: SupabaseClient,
   kind: SavedKind,
   userId: string,
   refId: string,
+  options?: SavedRefOptions,
 ): Promise<Result<Row>> {
-  if (!isUuid(userId) || !isUuid(refId)) {
+  if (!isUuid(userId) || !refOk(refId, options)) {
     return { ok: false, error: mapDbError({ code: '22P02' }) };
   }
   const table = () => client.from('saved_items');
@@ -29,7 +47,7 @@ export async function saveItem(
     .select('*')
     .single();
   if (inserted.error) {
-    // A unique constraint (if present) means another call already saved it.
+    // unique (user_id, kind, ref_id): another call already saved it.
     if ((inserted.error as { code?: string }).code === '23505') {
       const again = await table()
         .select('*').eq('user_id', userId).eq('kind', kind).eq('ref_id', refId).maybeSingle();
@@ -45,8 +63,9 @@ export async function unsaveItem(
   kind: SavedKind,
   userId: string,
   refId: string,
+  options?: SavedRefOptions,
 ): Promise<Result<void>> {
-  if (!isUuid(userId) || !isUuid(refId)) {
+  if (!isUuid(userId) || !refOk(refId, options)) {
     return { ok: false, error: mapDbError({ code: '22P02' }) };
   }
   const { error } = await client
