@@ -7,7 +7,7 @@ import type { Result } from '@/core/result';
 import type { SupabaseClient } from '@/adapters/supabase/client';
 import { currentUserId } from '@/adapters/supabase/session';
 import { forbidden, mapDbError } from '@/adapters/supabase/errors';
-import { baseOf, camelise, isUuid, strings, text, textOrNull, type Row } from '@/adapters/supabase/rows';
+import { baseOf, camelise, isUuid, text, textOrNull, type Row } from '@/adapters/supabase/rows';
 import type {
   AddMemberInput, CreateInvitationInput, CreateJoinRequestInput, DecideJoinRequestInput,
   GroupInvitation, GroupMember, InvitationStatus, JoinRequest, UpdateMemberInput,
