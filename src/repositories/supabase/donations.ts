@@ -32,7 +32,7 @@ export function createSupabaseDonationRepository(client: SupabaseClient): Donati
   const table = () => client.from('donations');
   const byId = async (id: string): Promise<Result<Donation | null>> => {
     if (!isUuid(id)) return { ok: true, value: null };
-    const { data, error } = await table().select('*').eq('id', id).maybeSingle();
+    const { data, error } = await table().select('*').is('deleted_at', null).eq('id', id).maybeSingle();
     if (error) return { ok: false, error: mapDbError(error) };
     return { ok: true, value: data ? map(data as Row) : null };
   };
