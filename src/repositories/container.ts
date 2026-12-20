@@ -29,11 +29,19 @@ import {
   type MockRepositoryOptions,
 } from './mock';
 import {
-  createSupabaseApplicationRepository, createSupabaseAuditRepository,
-  createSupabaseContentRepository, createSupabaseDisbursementRepository,
-  createSupabaseDonationRepository, createSupabaseNotificationRepository,
-  createSupabaseProfileRepository, createSupabaseProgramRepository,
-  createSupabaseSearchRepository, createSupabaseSettingsRepository,
+  createSupabaseAmbassadorRepository, createSupabaseApplicationRepository,
+  createSupabaseAuditRepository, createSupabaseContentRepository,
+  createSupabaseDisbursementRepository, createSupabaseDonationRepository,
+  createSupabaseJobApplicationRepository, createSupabaseJobEngagementRepository,
+  createSupabaseJobRepository, createSupabaseNotificationRepository,
+  createSupabaseOfferReportRepository, createSupabaseOfferRepository,
+  createSupabasePartnerEngagementRepository, createSupabasePartnerRepository,
+  createSupabasePartnerVerificationRepository, createSupabaseProfileRepository,
+  createSupabaseProgramRepository, createSupabaseSearchRepository,
+  createSupabaseSettingsRepository, createSupabaseSoukChatRepository,
+  createSupabaseSoukReportRepository, createSupabaseSoukRepository,
+  createSupabaseSoukRequestRepository, createSupabaseVolunteerRepository,
+  createSupabaseVolunteerTaskRepository,
 } from './supabase';
 
 export type RepositoryMode = 'demo' | 'backend';
@@ -151,9 +159,10 @@ function buildRepositories(
 }
 
 /**
- * P18b.1 lands ten adapters. The remaining 24 keep their mock implementations
- * until P18b.2/P18b.3 — DECLARED, not silently deferred.
- */
+* P18b.1 landed ten adapters; P18b.2 adds fifteen (partners, souk, jobs,
+* volunteers). The remaining NINE keep their mock implementations until
+* P18b.3 — DECLARED, not silently deferred.
+*/
 function buildSupabaseRepositories(
   client: SupabaseClient,
   searchProvider: SearchProvider,
@@ -171,5 +180,20 @@ function buildSupabaseRepositories(
     notifications: createSupabaseNotificationRepository(client),
     content: createSupabaseContentRepository(client),
     search: createSupabaseSearchRepository(client, searchProvider),
+    partners: createSupabasePartnerRepository(client),
+    partnerVerifications: createSupabasePartnerVerificationRepository(client),
+    offers: createSupabaseOfferRepository(client),
+    offerReports: createSupabaseOfferReportRepository(client),
+    partnerEngagement: createSupabasePartnerEngagementRepository(client),
+    ambassadors: createSupabaseAmbassadorRepository(client),
+    souk: createSupabaseSoukRepository(client),
+    soukRequests: createSupabaseSoukRequestRepository(client),
+    soukReports: createSupabaseSoukReportRepository(client),
+    soukChat: createSupabaseSoukChatRepository(client),
+    jobs: createSupabaseJobRepository(client),
+    jobApplications: createSupabaseJobApplicationRepository(client),
+    jobEngagement: createSupabaseJobEngagementRepository(client),
+    volunteers: createSupabaseVolunteerRepository(client),
+    volunteerTasks: createSupabaseVolunteerTaskRepository(client),
   };
 }
