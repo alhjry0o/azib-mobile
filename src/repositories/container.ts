@@ -30,10 +30,12 @@ import {
 } from './mock';
 import {
   createSupabaseAmbassadorRepository, createSupabaseApplicationRepository,
-  createSupabaseAuditRepository, createSupabaseContentRepository,
+  createSupabaseAuditRepository, createSupabaseBudgetPlanRepository,
+  createSupabaseChecklistRepository, createSupabaseContentRepository,
   createSupabaseDisbursementRepository, createSupabaseDonationRepository,
-  createSupabaseJobApplicationRepository, createSupabaseJobEngagementRepository,
-  createSupabaseJobRepository, createSupabaseNotificationRepository,
+  createSupabaseInitiativeRepository, createSupabaseJobApplicationRepository,
+  createSupabaseJobEngagementRepository, createSupabaseJobRepository,
+  createSupabaseLearnEngagementRepository, createSupabaseNotificationRepository,
   createSupabaseOfferReportRepository, createSupabaseOfferRepository,
   createSupabasePartnerEngagementRepository, createSupabasePartnerRepository,
   createSupabasePartnerVerificationRepository, createSupabaseProfileRepository,
@@ -41,7 +43,9 @@ import {
   createSupabaseSettingsRepository, createSupabaseSoukChatRepository,
   createSupabaseSoukReportRepository, createSupabaseSoukRepository,
   createSupabaseSoukRequestRepository, createSupabaseVolunteerRepository,
-  createSupabaseVolunteerTaskRepository,
+  createSupabaseVolunteerTaskRepository, createSupabaseWeddingBudgetRepository,
+  createSupabaseWeddingChatRepository, createSupabaseWeddingGroupRepository,
+  createSupabaseWeddingPollRepository, createSupabaseWeddingRepository,
 } from './supabase';
 
 export type RepositoryMode = 'demo' | 'backend';
@@ -159,33 +163,33 @@ function buildRepositories(
 }
 
 /**
-* P18b.1 landed ten adapters; P18b.2 adds fifteen (partners, souk, jobs,
-* volunteers). The remaining NINE keep their mock implementations until
-* P18b.3 — DECLARED, not silently deferred.
-*/
+ * P18b.3 — ALL 34 repositories are backend-backed when a client is injected.
+ * No mock is constructed on this path. Without a client, backend mode still
+ * uses buildRepositories unchanged, which is what keeps every current suite
+ * byte-for-byte identical.
+ */
 function buildSupabaseRepositories(
   client: SupabaseClient,
   searchProvider: SearchProvider,
 ): RepositoryContainer {
-  const base = buildRepositories('backend', undefined, searchProvider);
   return {
-    ...base,
+    mode: 'backend',
     profiles: createSupabaseProfileRepository(client),
     applications: createSupabaseApplicationRepository(client),
     programs: createSupabaseProgramRepository(client),
     donations: createSupabaseDonationRepository(client),
     disbursements: createSupabaseDisbursementRepository(client),
-    audit: createSupabaseAuditRepository(client),
-    settings: createSupabaseSettingsRepository(client),
-    notifications: createSupabaseNotificationRepository(client),
-    content: createSupabaseContentRepository(client),
-    search: createSupabaseSearchRepository(client, searchProvider),
+    weddings: createSupabaseWeddingRepository(client),
+    weddingGroups: createSupabaseWeddingGroupRepository(client),
+    weddingPolls: createSupabaseWeddingPollRepository(client),
+    weddingBudgets: createSupabaseWeddingBudgetRepository(client),
+    weddingChat: createSupabaseWeddingChatRepository(client),
     partners: createSupabasePartnerRepository(client),
     partnerVerifications: createSupabasePartnerVerificationRepository(client),
-    offers: createSupabaseOfferRepository(client),
     offerReports: createSupabaseOfferReportRepository(client),
     partnerEngagement: createSupabasePartnerEngagementRepository(client),
     ambassadors: createSupabaseAmbassadorRepository(client),
+    offers: createSupabaseOfferRepository(client),
     souk: createSupabaseSoukRepository(client),
     soukRequests: createSupabaseSoukRequestRepository(client),
     soukReports: createSupabaseSoukReportRepository(client),
@@ -195,5 +199,14 @@ function buildSupabaseRepositories(
     jobEngagement: createSupabaseJobEngagementRepository(client),
     volunteers: createSupabaseVolunteerRepository(client),
     volunteerTasks: createSupabaseVolunteerTaskRepository(client),
+    budgetPlans: createSupabaseBudgetPlanRepository(client),
+    checklists: createSupabaseChecklistRepository(client),
+    initiatives: createSupabaseInitiativeRepository(client),
+    learnEngagement: createSupabaseLearnEngagementRepository(client),
+    content: createSupabaseContentRepository(client),
+    notifications: createSupabaseNotificationRepository(client),
+    search: createSupabaseSearchRepository(client, searchProvider),
+    audit: createSupabaseAuditRepository(client),
+    settings: createSupabaseSettingsRepository(client),
   };
 }
