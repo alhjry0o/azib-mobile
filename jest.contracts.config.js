@@ -1,29 +1,24 @@
 /**
- * Backend contract harness. REAL local Supabase stack, node environment.
+ * Backend contract harness. Runs against a REAL local Supabase stack.
  *
- * IMPORTANT: do NOT spread ./jest.config here. That config uses the Expo/RN
- * preset, whose setupFiles load @react-native/jest-preset/jest/setup.js (ESM)
- * and cannot be cancelled by setupFiles: []. This harness needs NO React Native.
+ * INHERIT the base config (preset + transform + transformIgnorePatterns +
+ * moduleNameMapper + testEnvironment). That is the exact pipeline that already
+ * transforms the 345 default suites. Removing the preset breaks ESM->CJS for
+ * EVERY .ts file, and `setupFiles: []` cannot cancel a preset's setupFiles
+ * because Jest concatenates them.
+ *
+ * Overriding setupFilesAfterEnv at PROJECT level replaces the base's
+ * jest.setup.ts (which blanks EXPO_PUBLIC_SUPABASE_*), so the real stack env
+ * survives. Only four keys are overridden.
  * @type {import('jest').Config}
  */
+const base = require('./jest.config');
+
 module.exports = {
-  rootDir: __dirname,
-  testEnvironment: 'node',
+  ...base,
   testMatch: ['<rootDir>/tests/__tests__/contracts-backend/**/*.test.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/', '/web-build/', '/.expo/'],
-
-  setupFiles: [],
   setupFilesAfterEnv: ['<rootDir>/tests/contracts-backend.setup.ts'],
-
-  moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
-
-  transform: {
-    '^.+\\.[jt]sx?$': 'babel-jest',
-  },
-  transformIgnorePatterns: ['node_modules/(?!(@supabase|zod)/)'],
-
   testTimeout: 60_000,
   maxWorkers: 1,
 };
