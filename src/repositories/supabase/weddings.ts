@@ -13,8 +13,8 @@ import type { ListQuery, PagedResult } from '../types';
 
 /** Server-owned columns (0039): lifecycle, co-organizers and derived pointers. */
 const FORBIDDEN: readonly (keyof UpdateWeddingInput)[] = Object.freeze([
-  'status', 'organizerId', 'coOrganizerIds', 'budgetVersion', 'agreementId',
-  'cancellationReasonKey',
+'status', 'organizerId', 'coOrganizerIds', 'budgetVersion', 'agreementId',
+'cancellationReasonKey', 'withdrawalPolicyVersion',
 ]);
 
 function map(row: Row): Wedding {
@@ -69,7 +69,11 @@ export function createSupabaseWeddingRepository(client: SupabaseClient): Wedding
       const uid = await currentUserId(client);
       if (!uid) return { ok: false, error: forbidden('NO_SESSION') };
       if (parsed.data.organizerId != null && parsed.data.organizerId !== uid) {
-        return { ok: false, error: forbidden('NOT_ORGANIZER') };
+      return { ok: false, error: forbidden('NOT_ORGANIZER') };
+      }
+      // co_organizer_ids has no INSERT grant (0039): refuse honestly, never drop silently.
+      if (parsed.data.coOrganizerIds !== undefined) {
+      return { ok: false, error: forbidden('WEDDING_COORGANIZERS_SERVER_OWNED') };
       }
       const p = parsed.data;
       const { data, error } = await table()
