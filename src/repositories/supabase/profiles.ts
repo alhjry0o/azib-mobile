@@ -27,13 +27,13 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
   return Object.freeze({
     async getById(id: string): Promise<Result<Profile | null>> {
       if (!isUuid(id)) return { ok: true, value: null };
-      const { data, error } = await table().select('*').eq('id', id).maybeSingle();
+      const { data, error } = await table().select('*').is('deleted_at', null).eq('id', id).maybeSingle();
       if (error) return { ok: false, error: isNoRows(error) ? mapDbError(error) : mapDbError(error) };
       return { ok: true, value: data ? map(data as Row) : null };
     },
     async getByUserId(userId: string): Promise<Result<Profile | null>> {
       if (!isUuid(userId)) return { ok: true, value: null };
-      const { data, error } = await table().select('*').eq('user_id', userId).maybeSingle();
+      const { data, error } = await table().select('*').is('deleted_at', null).eq('user_id', userId).maybeSingle();
       if (error) return { ok: false, error: mapDbError(error) };
       return { ok: true, value: data ? map(data as Row) : null };
     },
@@ -84,7 +84,7 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
     },
     async list(query?: ProfileListQuery): Promise<Result<PagedResult<Profile>>> {
       const { limit, offset } = rangeOf(query);
-      let request = table().select('*', { count: 'exact' });
+      let request = table().select('*', { count: 'exact' }).is('deleted_at', null);
       if (query?.city) request = request.eq('city', query.city);
       if (query?.maritalStatus) request = request.eq('marital_status', query.maritalStatus);
       const { data, error, count } = await request.range(offset, offset + limit - 1);
