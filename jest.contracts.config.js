@@ -1,25 +1,29 @@
 /**
- * Backend contract harness. Runs against a REAL local Supabase stack, with no
- * behavioural mock. Kept separate so `npm test` (345 suites) never needs a stack.
+ * Backend contract harness. REAL local Supabase stack, node environment.
  *
- * P18b.3 (ب) fix: the inherited Expo/React Native preset adds setupFiles that
- * load @react-native/jest-preset/jest/setup.js (ESM) into a node environment.
- * This harness needs NO React Native setup, so setupFiles is explicitly empty.
+ * IMPORTANT: do NOT spread ./jest.config here. That config uses the Expo/RN
+ * preset, whose setupFiles load @react-native/jest-preset/jest/setup.js (ESM)
+ * and cannot be cancelled by setupFiles: []. This harness needs NO React Native.
  * @type {import('jest').Config}
  */
-const base = require('./jest.config');
-
 module.exports = {
-  ...base,
+  rootDir: __dirname,
+  testEnvironment: 'node',
   testMatch: ['<rootDir>/tests/__tests__/contracts-backend/**/*.test.ts'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/', '/web-build/', '/.expo/'],
 
-  // Critical: do NOT inherit the React Native preset setupFiles.
   setupFiles: [],
   setupFilesAfterEnv: ['<rootDir>/tests/contracts-backend.setup.ts'],
 
-  testEnvironment: 'node',
-  transformIgnorePatterns: ['node_modules/(?!(@supabase)/)'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
+
+  transform: {
+    '^.+\\.[jt]sx?$': 'babel-jest',
+  },
+  transformIgnorePatterns: ['node_modules/(?!(@supabase|zod)/)'],
+
   testTimeout: 60_000,
   maxWorkers: 1,
 };
