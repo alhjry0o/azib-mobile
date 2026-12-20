@@ -4,7 +4,7 @@
 import type { Result } from '@/core/result';
 import type { SupabaseClient } from '@/adapters/supabase/client';
 import { currentUserId } from '@/adapters/supabase/session';
-import { forbidden, mapDbError } from '@/adapters/supabase/errors';
+import { forbidden, mapDbError, notConnected } from '@/adapters/supabase/errors';
 import { subscribeToTable } from '@/adapters/supabase/realtime';
 import { baseOf, camelise, isUuid, strings, text, textOrNull, type Row } from '@/adapters/supabase/rows';
 import type {
@@ -50,20 +50,14 @@ export function createSupabaseSoukChatRepository(client: SupabaseClient): SoukCh
       if (error || !data) return { ok: false, error: mapDbError(error) };
       return { ok: true, value: map(data as Row) };
     },
-    /** Idempotent flag append. Moderation (status) stays staff-only. */
-    async reportMessage(id: string, userId: string): Promise<Result<SoukChatMessage>> {
-      if (!isUuid(id) || !isUuid(userId)) return { ok: false, error: mapDbError({ code: '22P02' }) };
-      const found = await table().select('*').eq('id', id).maybeSingle();
-      if (found.error) return { ok: false, error: mapDbError(found.error) };
-      if (!found.data) return { ok: false, error: mapDbError({ code: 'PGRST116' }) };
-      const current = map(found.data as Row);
-      if (current.reportedBy.includes(userId)) return { ok: true, value: current };
-      const { data, error } = await table()
-        .update({ reported_by: [...current.reportedBy, userId], updated_at: new Date().toISOString() })
-        .eq('id', id).select('*').maybeSingle();
-      if (error) return { ok: false, error: mapDbError(error) };
-      if (!data) return { ok: false, error: mapDbError({ code: 'PGRST116' }) };
-      return { ok: true, value: map(data as Row) };
+    /**
+    * DECLARED OPEN ITEM: 0039 grants UPDATE(reported_by) but 0038 has NO UPDATE
+    * policy on souk_messages, so PostgREST matches zero rows. The moderation path
+    * that DOES work is soukReports.create(kind='souk_chat_message'). Refuse honestly
+    * here instead of returning a fake success or widening a grant.
+    */
+    async reportMessage(_id: string, _userId: string): Promise<Result<SoukChatMessage>> {
+    return { ok: false, error: notConnected('SOUK_MESSAGE_REPORT_POLICY_MISSING') };
     },
     /** status / removed_by have no client grant (0039). */
     async removeMessage(_id: string, _moderatorId: string): Promise<Result<SoukChatMessage>> {
