@@ -1,3 +1,0 @@
-src/repositories/container.ts
-src/repositories/supabase/index.ts
-src/repositories/supabase/souk-chat.ts
