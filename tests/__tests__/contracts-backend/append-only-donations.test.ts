@@ -11,23 +11,17 @@ import { makeContext, type ContractContext } from './harness';
 describe('donations — literal AppendOnly contract on a real stack', () => {
   let ctx: ContractContext | undefined;
 
-  beforeAll(async () => {
-    ctx = await makeContext();
-  });
-
-  afterAll(async () => {
-    await ctx?.dispose();
-  });
-
+  // The protected contract asserts ABSOLUTE totals (3 and 5), so every test
+  // must start from an EMPTY donor. A fresh throwaway account per test makes
+  // that true by construction — no archive path, no read-filter coupling and
+  // no grant touched. This is the harness pattern declared in P18b.0 §8.
   beforeEach(async () => {
-    const { error } = await ctx!.client
-      .from('donations')
-      .update({ deleted_at: new Date().toISOString() })
-      .eq('donor_id', ctx!.userId)
-      .is('deleted_at', null);
-    if (error) throw new Error(`DONATION_CLEANUP ${JSON.stringify(error)}`);
+  ctx = await makeContext();
   });
-
+  afterEach(async () => {
+  await ctx?.dispose();
+  ctx = undefined;
+  });
   appendOnlyRepositoryContract<Donation, CreateDonationInput>({
     getRepo: () => createSupabaseDonationRepository(ctx!.client),
     get validCreate() {
