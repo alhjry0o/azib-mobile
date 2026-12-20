@@ -32,7 +32,7 @@ export function createSupabaseDonationRepository(client: SupabaseClient): Donati
   const table = () => client.from('donations');
   const byId = async (id: string): Promise<Result<Donation | null>> => {
     if (!isUuid(id)) return { ok: true, value: null };
-    const { data, error } = await table().select('*').is('deleted_at', null).eq('id', id).maybeSingle();
+    const { data, error } = await table().select('*').eq('id', id).is('deleted_at', null).maybeSingle();
     if (error) return { ok: false, error: mapDbError(error) };
     return { ok: true, value: data ? map(data as Row) : null };
   };
@@ -41,14 +41,14 @@ export function createSupabaseDonationRepository(client: SupabaseClient): Donati
     async list(query?: ListQuery): Promise<Result<PagedResult<Donation>>> {
       const { limit, offset } = rangeOf(query);
       const { data, error, count } = await table()
-        .select('*', { count: 'exact' }).range(offset, offset + limit - 1);
+        .select('*', { count: 'exact' }).is('deleted_at', null).range(offset, offset + limit - 1);
       if (error) return { ok: false, error: mapDbError(error) };
       return { ok: true, value: page((data ?? []).map((r) => map(r as Row)), count ?? 0, limit, offset) };
     },
     async listByDonor(donorId: string): Promise<Result<PagedResult<Donation>>> {
       if (!isUuid(donorId)) return { ok: true, value: page([], 0, 20, 0) };
       const { data, error, count } = await table()
-        .select('*', { count: 'exact' }).eq('donor_id', donorId);
+        .select('*', { count: 'exact' }).is('deleted_at', null).eq('donor_id', donorId);
       if (error) return { ok: false, error: mapDbError(error) };
       const items = (data ?? []).map((r) => map(r as Row));
       return { ok: true, value: page(items, count ?? items.length, items.length || 20, 0) };
