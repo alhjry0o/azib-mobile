@@ -45,13 +45,13 @@ export function createSupabaseApplicationRepository(client: SupabaseClient): App
   return Object.freeze({
     async getById(id: string): Promise<Result<Application | null>> {
       if (!isUuid(id)) return { ok: true, value: null };
-      const { data, error } = await table().select('*').eq('id', id).maybeSingle();
+      const { data, error } = await table().select('*').is('deleted_at', null).eq('id', id).maybeSingle();
       if (error) return { ok: false, error: mapDbError(error) };
       return { ok: true, value: data ? map(data as Row) : null };
     },
     async list(query?: ApplicationListQuery): Promise<Result<PagedResult<Application>>> {
       const { limit, offset } = rangeOf(query);
-      let request = table().select('*', { count: 'exact' });
+      let request = table().select('*', { count: 'exact' }).is('deleted_at', null);
       if (query?.status) request = request.eq('status', query.status);
       if (query?.programId) request = request.eq('program_id', query.programId);
       if (query?.applicantId) request = request.eq('applicant_id', query.applicantId);
@@ -61,7 +61,7 @@ export function createSupabaseApplicationRepository(client: SupabaseClient): App
     },
     async listByApplicant(applicantId: string): Promise<Result<readonly Application[]>> {
       if (!isUuid(applicantId)) return { ok: true, value: [] };
-      const { data, error } = await table().select('*').eq('applicant_id', applicantId);
+      const { data, error } = await table().select('*').is('deleted_at', null).eq('applicant_id', applicantId);
       if (error) return { ok: false, error: mapDbError(error) };
       return { ok: true, value: (data ?? []).map((r) => map(r as Row)) };
     },
