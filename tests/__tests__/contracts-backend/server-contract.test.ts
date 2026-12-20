@@ -208,6 +208,7 @@ describe('server-enforced contract (application / profile / program / audit)', (
     it('archives on delete and then reads null', async () => {
       const id = await newApplication();
       const d = await applications().delete(id);
+      if (!d.ok) throw new Error(`APP_DELETE ${d.error.kind} ${JSON.stringify(d.error.meta)}`);
       expect(d.ok).toBe(true);
       const r = await applications().getById(id);
       expect(r.ok).toBe(true);
@@ -324,6 +325,7 @@ describe('server-enforced contract (application / profile / program / audit)', (
     // profile assertion may follow it for this account.
     it('delete archives the profile and then reads null', async () => {
       const d = await profiles().delete(profileId);
+      if (!d.ok) throw new Error(`PROFILE_DELETE ${d.error.kind} ${JSON.stringify(d.error.meta)}`);
       expect(d.ok).toBe(true);
       const r = await profiles().getById(profileId);
       expect(r.ok).toBe(true);
