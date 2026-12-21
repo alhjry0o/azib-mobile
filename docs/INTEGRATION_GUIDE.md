@@ -1,0 +1,43 @@
+# INTEGRATION_GUIDE — دليل التكامل
+
+> أُنشئ في P18b لأن الملف لم يكن موجوداً في الحزمة. يوثّق ما اتصل وما بقي Not Connected.
+
+---
+
+---
+
+## P18b — طبقة المهايئات الخلفية (مغلقة 2026-12-17)
+
+### ما اتصل فعلاً
+| الطبقة | الحالة | الدليل |
+|---|---|---|
+| **34/34 مهايئ مستودع** | ✅ مربوط عند حقن عميل | `db-contracts.yml` **6/77** على stack محلي |
+| **AuthProvider** | ✅ **7 قدرات حقيقية** | signIn · signOut · getSession · refreshSession · signUp · changePassword · exportAccountData |
+| **StorageProvider** | ✅ upload/delete/getPublicUrl | 5 حاويات · المسار يبدأ بمعرّف المالك |
+| **DatabaseProvider** | ✅ marker + healthCheck | — |
+| **Realtime** | ✅ اشتراك على **منشور فقط** بـ`wait:true` | `souk_messages` · `wedding_messages` · `wedding_polls` · `wedding_votes` |
+| **الأنواع** | ✅ ملتزَمة + حارس انحراف في CI | `src/types/database.ts` |
+
+### ما بقي Not Connected بصدق
+- **8 قدرات Auth:** OTP · إعادة كلمة المرور · قائمة/إبطال الجلسات · جدولة الحذف وإلغاؤها.
+- **الدفع · SMS · البريد · Push** — لا مزوّد ولا مشروع سحابي.
+- **`recordView`** (عدّاد المشاهدات) · **`volunteers.delete`** · **`volunteerTasks.create`**.
+- **`soukChat/weddingChat.reportMessage`** (سياسة UPDATE ناقصة) · **`weddingBudgets.updateServiceRequest`** · **`weddingChat.purgeOlderThan`**.
+- **`applications.submit(id)`** · **`audit.list/getById`** · **SearchProvider خلفي (FTS)**.
+- **تمهيد عضوية العرس** — `addMember` الأولى Forbidden حتى RPC خادمي.
+
+### كيف تُشغَّل الحاضنة
+**لا تُشغَّل محلياً بلا stack.** المسار الوحيد:
+1. `.github/workflows/db-contracts.yml` يستنسخ **`azib-backend` عند `gate-G7a1`** و`azib-contracts` عند `v0.1.0`.
+2. يولّد الـenums/البذر، يشغّل `supabase start` (**مخرجاته محجوبة**)، ثم `db reset` بالبذر + **صف كتالوج واحد** (`ci/contracts-fixture.sql`).
+3. **حارس انحراف الأنواع** يقارن الملتزَم بالمُولَّد.
+4. `npm run test:contracts` ⇒ **6 مجموعات / 77 توكيداً**.
+
+**الحاضنة ترفض أي هدف غير `127.0.0.1`/`localhost`** وتشترط `SUPABASE_LOCAL=1`.
+**`npm test` لا يشغّلها** ⇒ يبقى **345/1980**.
+
+### قيود demo gate (مهم)
+**82 ملفاً** يعتمد `mode === 'demo'`. **الشاشات لم تُمسّ** ⇒ **التطبيق غير قابل للاستخدام في وضع backend** حتى مرحلة لاحقة ترفع البوابة إلى فحص توفّر. **المهايئات مُثبتة بالعقود لا بالشاشات.**
+
+### 🔴 تنبيه أمني
+بعد backend `0050`، **إخفاء الصفوف المؤرشفة صار تضييق قراءة في المُهايئ لا ضابط RLS**. RLS بقي **مالكاً**، لكن **صف مؤرشف مقروء لمالكه عبر API مباشر**.
