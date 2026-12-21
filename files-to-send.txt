@@ -1,0 +1,15 @@
+PROJECT_CONTEXT.md
+DEVELOPMENT_PROGRESS.md
+README.md
+docs/AGENT_RULES.md
+docs/DECISIONS.md
+docs/ARCHITECTURE.md
+docs/INTEGRATION_GUIDE.md
+jest.contracts.config.js
+jest.contracts.preset.js
+.github/workflows/db-contracts.yml
+tests/__tests__/contracts-backend/append-only-donations.test.ts
+tests/__tests__/contracts-backend/server-contract.test.ts
+src/repositories/supabase/donations.ts
+src/repositories/supabase/profiles.ts
+src/repositories/supabase/applications.ts
