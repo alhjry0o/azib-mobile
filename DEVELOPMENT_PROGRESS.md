@@ -30,9 +30,10 @@
 | P17 (Lite) | Staff Console Deferral & Applicant-Side Completion | Done | 2026-12-09 | جزءان · 350 / 2025 · ADR-0126 · **G2**. |
 | **M2b (P17.5)** | **Adopt azib-contracts Package** | **Done** | **2026-12-09** | **vendored مثبّت بوسم `v0.1.0`** · **345/345 suites · 1980/1980 tests** · lint **0 أخطاء/0 تحذيرات** · Doctor 20/20 · CI أخضر · ADR-0127 · **G5 مُحقَّقة بالأدلة**. |
 | Admin AD01–AD03 | Governance · Setup · Contracts | Done (في مستودعيهما) | 2026-12-09 | contracts **43/329** · Admin **6/25** · **G3/G4**. |
-| AD09 | Backend Foundation ⇒ G6 | Not Started | — | **الصف التالي** · مستودع `azib-backend` جديد · بعد وسم `gate-G5`. |
-| P18 | Supabase | Not Started | — | RLS لكل النطاقات + تخزين دائم + مزامنة ذرّية. |
-| P19 | Security | Not Started | — | يستهلك `THREAT_MODEL.md`. |
+| AD09 | Backend Foundation ⇒ G6 | Done (في `azib-backend`) | 2026-12-17 | 16 مهاجرة · **15/53 pgTAP** · 3 دوال Edge · **G6**. |
+| P18a | Backend Layer 1 (في `azib-backend`) | Done | 2026-12-17 | **50 مهاجرة بعد `0050`** · **38/175 pgTAP** · 57 جدولاً · 11 دالة · **G7a + `gate-G7a1`**. |
+| **P18b** | **Supabase Adapters & Contract Harness** | **Done** | **2026-12-17** | **34/34 مهايئاً** · `ci.yml` **345/1980** · `db-contracts.yml` **6/77** · ADR-0128…0134 · **G7b مُحقَّقة بالأدلة**. |
+| P19 | Security | Not Started | — | **الصف التالي** · بعد وسم `gate-G7b` · يستهلك `THREAT_MODEL.md`. |
 | P20 | Offline / Perf / A11y | Not Started | — | تحقق الأجهزة + **قياس ازدواج zod (#128)**. |
 | P21 | Testing | Not Started | — | Playwright + pgTAP + فحص هشاشة التوقيت (#106) + **#128**. |
 | P22 | GitHub Actions | Not Started | — | الفاحص في P05؛ Doctor في P12؛ حارس الحدود في M2؛ **حارس checksum في M2b**. |
@@ -105,6 +106,65 @@
 
 ---
 
+## قائمة تحقق P18b — أربعة أجزاء (انحراف سقف معتمد مرة واحدة)
+
+### P18b.1 — النواة + 3 مزوّدين + 10 مهايئات
+- [x] `client.ts` (وحيد استيراد SDK وقت التشغيل) · `session.ts` (`currentUserId` بـ`import type`) · `errors.ts` · `rows.ts` · `session-storage.ts` · `realtime.ts`.
+- [x] **جسر الجلسة على SecureStore عبر `token-vault`** — **لا AsyncStorage للتوكنات** · `detectSessionInUrl:false`.
+- [x] **3 مزوّدين**: auth (**7 حقيقية / 8 NotConnected**) · storage (مسار بمعرّف المالك) · database.
+- [x] **التفرّع على العميل المحقون لا على `isSupabaseConfigured`** ⇒ **345/1980 لم تنحدر بالبناء**.
+- [x] الأنواع المولَّدة ملتزَمة + `check-db-types-drift.cjs`.
+- [x] **B19 محسوم من `0039`**: INSERT على `notifications` **ممنوح للمالك** ⇒ ليس حاجزاً.
+
+### P18b.2 — 15 مهايئاً (شركاء · سوق · وظائف · تطوع)
+- [x] **مساعدان مشتركان** (`saved-items` · `reports`) — صفر تكرار ثلاثي.
+- [x] **13 مساراً مرفوضاً بصدق** · لا UPDATE مباشر لأي حالة.
+- [x] **`soukChat.reportMessage ⇒ NotConnected`** (منح UPDATE موجود، سياسة UPDATE ناقصة).
+- [x] **`view_count` غير ممنوح** ⇒ `recordView` NotConnected · `getViews` لا يُصفّر غير المقروء.
+- [x] **`volunteers.delete` · `volunteerTasks.create` ⇒ Forbidden**.
+- [x] **الأرشفة حيث `deleted_at` ممنوح** + مرشّح قراءة حيث سياسة المالك بلا شرط.
+
+### P18b.3 (أ) — 9 مهايئات + Realtime للتصويت
+- [x] **34/34 مهايئاً · صفر موك مع عميل محقون**.
+- [x] `weddings.create` يرفض `coOrganizerIds` · `FORBIDDEN` يشمل `withdrawalPolicyVersion`.
+- [x] **الحذف النهائي للخطط/القوائم معتمد** (`deleted_at` غير ممنوح UPDATE، DELETE ممنوح).
+- [x] **`wedding-realtime.ts`** على `wedding_polls`/`wedding_votes` — **بلا منفذ عقدي** ⇒ وحدة إضافية غير مربوطة.
+- [x] **انسداد تمهيد عضوية العرس معلن** · `updateServiceRequest`/`purgeOlderThan` Forbidden.
+
+### P18b.3 (ب) — الحاضنة + workflow
+- [x] **`crud.contract.ts` و`append-only.contract.ts` حرفياً** على `budgetPlans`/`checklists`/`donations` بأصل `real`.
+- [x] **حاضنة backend مستقلة** لـapplication/profile/program/audit (**30 توكيداً**) — **صفر تعديل للعقود الخمسة · صفر تضعيف منح**.
+- [x] **`weddings.test.ts` يقيس الانسداد** ولا يخترع نجاحاً · **مسبار توصيل Realtime بلا مقبس**.
+- [x] **`tools-engagement.test.ts`**: حذف نهائي معتمد · `initiatives` idempotent · حفظ مقال بslug · **إثبات فلتر الأرشفة عبر `request_account_deletion()`**.
+- [x] **`db-contracts.yml`** يستنسخ backend عند **`gate-G7a1`** · stack محلي · `SUPABASE_LOCAL=1` · حارس الانحراف · `test:contracts`.
+
+### 🔴 الإصلاحات الستة بعد P18b.3 (ب)
+- [x] **1 — `jest.contracts.config.js` عاد يرث الأساس كاملاً** ويبدّل **أربعة مفاتيح فقط**. السبب: إزالة الـpreset أزالت **التحويل نفسه**؛ و`setupFiles: []` **لا يُلغي** setupFiles القادمة من الـpreset لأن **Jest يدمجها**.
+- [x] **2 — `jest.contracts.preset.js` جديد** يرث `jest-expo/jest-preset` **ويُفرغ `setupFiles` و`setupFilesAfterEnv`**. السبب: setupFiles الخاصة بـRN **تستبدل `global.fetch` بنسخة XHR** لا تعمل في Jest ⇒ **`"undefined" is not valid JSON`**.
+- [x] **3 — backend `0050_archival_read_filter.sql`**: نقل `deleted_at is null` **من سياسات SELECT إلى مرشّح القراءة** لـ`profiles`/`assistance_applications`/`donations`. السبب: **Postgres يُطبّق شرط SELECT على الصف الجديد في UPDATE** ⇒ الأرشفة كانت ترمي **`42501 new row violates row-level security policy`**. **الملكية · WITH CHECK للإدراج · منع كتابة الحالات: لم تُمسّ.** وسم **`gate-G7a1`**.
+- [x] **4 — مرشّحات `.is('deleted_at', null)`** في `profiles.ts`/`applications.ts`/`donations.ts` حتى يكون `getById ⇒ null` بعد الأرشفة صادقاً.
+- [x] **5 — `append-only-donations.test.ts`: حساب جديد لكل اختبار.** السبب: العقد المحمي يوكّد **أعداداً مطلقة (3 و5)**، والتنظيف بالأرشفة كان يترك **تراكمات (4 و9)**. الحساب الجديد يضمن الصفر بالبناء.
+- [x] **6 — `db-contracts.yml` يستنسخ `gate-G7a1`** لا `gate-G7a`، لأن **`0050` غير موجودة في الوسم القديم**.
+
+### دفتر الأعداد — بالمقيس
+| المشروع | ملفات | توكيدات | ملاحظة |
+|---|---:|---:|---|
+| `ci.yml` (`npm test`) | **345** | **1980** | **صفر انحدار** عبر P18b.1/2/3أ/3ب |
+| `db-contracts.yml` (`test:contracts`) | **6** | **77** | 9 + 9 + 5 + 30 + 11 + 13 |
+| backend pgTAP | 38 | 175 | **لم يتغيّر بـ`0050`** |
+
+### دروس P18b المُلزِمة
+- [ ] **إزالة `preset` من إعداد Jest تُزيل التحويل** — لا تُفرّغ الإعداد، **ارثه وبدّل مفاتيح محددة**.
+- [ ] **`setupFiles: []` لا يُلغي ما يأتي من الـpreset** (Jest يدمج) ⇒ **preset مخصّص يُفرّغها** هو الحل.
+- [ ] **setupFiles الخاصة بـRN تستبدل `global.fetch`** ⇒ أي عميل HTTP حقيقي يفشل بـ`"undefined" is not valid JSON`.
+- [ ] **شرط `deleted_at is null` في سياسة SELECT يمنع الأرشفة** — Postgres يفحص الصف الجديد في UPDATE ⇒ **الفلتر مكانه القراءة لا السياسة**.
+- [ ] **عقد يوكّد أعداداً مطلقة يحتاج حساباً جديداً لكل اختبار** لا تنظيفاً بالأرشفة.
+- [ ] **الوسم يجب أن يحوي المهاجرة التي يعتمد عليها الـworkflow** (`gate-G7a1` لا `gate-G7a`).
+- [ ] **التفرّع على حقن العميل** يُثبت صفر الانحدار **بالبناء** لا بالحظ.
+- [ ] **مسار غير ممنوح ⇒ Forbidden/NotConnected صادق** — **لا تضعيف منح لتمرير عقد**.
+
+---
+
 ## ✅ القاعدة 7 في M2 وP17 وM2b
 
 **M2: 3 أجزاء · P17 Lite: جزءان · M2b: جزءان** — بقوائم ملفات كاملة مقدّماً. دورات إصلاح وقعت، لكن **لم يُطلب جزء زائد ولم تُؤجَّل وحدة صامتة**.
@@ -122,6 +182,7 @@
 - [x] **M2b:** حُذف اعتماد Git الفاشل · `expo install --fix` ⇒ **expo ~58.1.3 · expo-router ~58.1.0 · react-native 0.88.2 · screens ~4.31.0 · secure-store ~58.0.4 · status-bar ~58.0.6** · سطر `lint` لحارس checksum + `contracts:sync`.
 - [x] **`expo-file-system` بقي `~58.0.13`** — تقرير الصيانة ذكر `~58.0.18`، **والملف الحالي يخالفه** (الملف هو الحقيقة).
 - [x] `ci.yml` و`app.config.ts` **لم يُمسّا** · ولا `continue-on-error` على أي بوابة.
+- [x] **P18b:** `expo install --fix` + `npm install` حاذيا ستة أصناف (`expo ~58.1.4` · `expo-blur ~58.0.7` · `expo-notifications ~58.1.12` · `expo-router ~58.1.1` · `react-native-worklets 0.13.3` · `jest-expo ~58.0.17`) ⇒ **Doctor 20/20** · **345/1980 لم تنحدر** · **لم يُستخدم `expo.install.exclude`**.
 
 ---
 
@@ -168,7 +229,9 @@
 - [ ] **#128** تباعد جيل zod (vendor ^4.6.7 ↔ Mobile ^3.25.76) ⇒ P20/P21.
 - [ ] **#129** انضباط الـvendor (مولَّد · لا تحرير يدوي) · **#131** استثناء ESLint — **مقبولان معلنَين**.
 - [x] **#130** سطر `CONTRACTS_VERSION=v0.1.0` أُضيف، و`contracts:check` مربوط بـ`lint` ويمر.
-- [ ] **#124/#125/#126** كما هي · **#118** مفتوح · **#37/#119 مُغلقان**.
+- [x] **#125 مُغلق (P18a)** — محور الصرف مشتق ذرّياً في نفس المعاملة.
+- [ ] **#124/#126** كما هي · **#118** مفتوح · **#37/#119/#130 مُغلقة**.
+- [ ] **جديد (P18b):** #132 بوابة demo · #133 **#36** · #134 **#49** · #135 **B18** · #136 **B22** · #137 عدّاد المشاهدات · #138 volunteers/volunteerTasks · #139 reportMessage · #140 تمهيد العرس · #141 serviceRequest/purge · #142 FTS · #143 البثّ الحيّ · #144 **إخفاء المؤرشف خرج من RLS** · #145 `0050` بلا pgTAP · #146 تجاوز السقف مرة واحدة.
 - [ ] **#102/#103/#104/#106/#107/#108/#109/#110/#111/#113** كما هي.
 - [ ] **#94/#96/#100/#48/#58/#105/#17/#24** كما هي · تحقق الأجهزة ⇒ P20/P21.
 - [ ] **#65/#66/#67/#71/#87/#88** و**#33/#34/#35** و**#97/#98/#99** و**#80** حزم رقع اختيارية.
@@ -210,5 +273,8 @@
 | G2 | `azib-mobile` — P17 Lite | موجودة على التزام آخر في Mobile |
 | G3 | Admin AD01 + AD02 | **مُحقَّقة** |
 | G4 | AD03 + وسم `v0.1.0` | **مُحقَّقة** (الوسم على `72ba151…`) |
-| **G5** | **M2b + سطر Marker + ربط `contracts:check`** | **مُحقَّقة بالأدلة** — الوسم `gate-G5` بعد الثلاثة |
-| G6 | AD09 (`azib-backend`) | لم تُغلق |
+| **G5** | **M2b + سطر Marker + ربط `contracts:check`** | **مغلقة** (`gate-G5`) |
+| G6 | AD09 (في `azib-backend`) | **مغلقة** (`gate-G6`) |
+| G7a | P18a — الطبقة 1 في `azib-backend` | **مغلقة** (`gate-G7a`) |
+| — | **`gate-G7a1`** — backend بعد `0050` (50 مهاجرة) | **موضوع** |
+| **G7b** | **P18b — المهايئات + حاضنة العقود** | **مُحقَّقة بالأدلة** — الوسم `gate-G7b` بعد الدمج |
