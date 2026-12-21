@@ -168,16 +168,16 @@ CONTRACTS_VERSION=v0.1.0
 |--------|---------|--------------|-------|
 | Node.js | v26.13.0 | `node -v` (بتقرير المالك) | 2026-11-08 |
 | npm | 12.2.1 | `npm -v` (بتقرير المالك) | 2026-11-08 |
-| expo | ~58.1.3 | `package.json` (محاذاة M2b) | 2026-12-09 |
+| expo | ~58.1.4 | `package.json` (محاذاة P18b) | 2026-12-17 |
 | React Native | 0.88.2 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | React / React DOM | 19.3.0 | `package.json` | 2026-11-26 |
-| expo-router | ~58.1.0 | `package.json` (محاذاة M2b) | 2026-12-09 |
+| expo-router | ~58.1.1 | `package.json` (محاذاة P18b) | 2026-12-17 |
 | expo-constants | ~58.0.15 | `package.json` | 2026-11-26 |
 | expo-crypto | ~58.0.9 | `package.json` | 2026-11-26 |
 | expo-document-picker | ~58.0.5 | `package.json` | 2026-11-26 |
 | expo-file-system | ~58.0.13 | `package.json` | 2026-11-26 |
 | expo-font | ~58.0.12 | `package.json` | 2026-11-26 |
-| expo-blur | ~58.0.6 | `package.json` | 2026-11-26 |
+| expo-blur | ~58.0.7 | `package.json` (محاذاة P18b) | 2026-12-17 |
 | expo-haptics | ~58.0.8 | `package.json` | 2026-11-26 |
 | expo-image-manipulator | ~58.0.16 | `package.json` | 2026-11-26 |
 | expo-image-picker | ~58.0.10 | `package.json` | 2026-11-26 |
@@ -190,7 +190,7 @@ CONTRACTS_VERSION=v0.1.0
 | expo-status-bar | ~58.0.6 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | expo-print | ~58.0.9 | `package.json` (التزام صيانة P14) | 2026-11-26 |
 | expo-asset | ~58.0.21 | `package.json` (التزام صيانة P14) | 2026-11-26 |
-| **expo-notifications** | **~58.1.11** | `package.json` (التزام صيانة P16) — **موك عام في `jest.setup.ts`** | 2026-12-05 |
+| **expo-notifications** | **~58.1.12** | `package.json` (التزام صيانة P16 · محاذاة P18b) — **موك عام في `jest.setup.ts`** | 2026-12-17 |
 | **expo-device** | **~58.0.5** | `package.json` (التزام صيانة P16) — **موك عام في `jest.setup.ts`** | 2026-12-05 |
 | @expo-google-fonts/cairo | ^0.4.2 | `package.json` | 2026-11-26 |
 | @expo-google-fonts/ibm-plex-sans-arabic | ^0.4.2 | `package.json` | 2026-11-26 |
@@ -206,7 +206,7 @@ CONTRACTS_VERSION=v0.1.0
 | react-native-safe-area-context | ~5.11.1 | `package.json` | 2026-11-26 |
 | react-native-screens | ~4.31.0 | `package.json` (محاذاة M2b) | 2026-12-09 |
 | react-native-web | ~0.21.4 | `package.json` | 2026-11-26 |
-| react-native-worklets | 0.13.0 | `package.json` | 2026-11-26 |
+| react-native-worklets | 0.13.3 | `package.json` (محاذاة P18b) | 2026-12-17 |
 | react-native-svg | 15.16.0 | `package.json` | 2026-11-26 |
 | zustand | ^5.1.0 | `package.json` | 2026-11-26 |
 | i18next | ^27.1.0 | `package.json` | 2026-11-26 |
@@ -219,7 +219,7 @@ CONTRACTS_VERSION=v0.1.0
 | eslint-import-resolver-typescript | ^4.4.5 | `package.json` | 2026-11-26 |
 | eslint-plugin-import | ^2.32.0 | `package.json` | 2026-11-26 |
 | Jest | ^30.5.2 | `package.json` | 2026-11-26 |
-| jest-expo | ~58.0.16 | `package.json` | 2026-11-26 |
+| jest-expo | ~58.0.17 | `package.json` (محاذاة P18b) | 2026-12-17 |
 | @types/jest | ^30.0.0 | `package.json` | 2026-11-26 |
 | @types/node | ^26.6.6 | `package.json` | 2026-11-26 |
 | @testing-library/react-native | ^14.1.0 | `package.json` — **واجهات async** | 2026-11-26 |
