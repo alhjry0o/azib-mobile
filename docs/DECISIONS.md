@@ -3,7 +3,7 @@
 > كل قرار تقني/معماري مؤثر يُسجَّل هنا.
 > لا يُغيَّر قرار **Accepted** إلا بـ ADR جديد يشير إلى القديم ويشرح السبب، وبموافقة المالك.
 > **عام المستودع:** لا أسرار ولا بيانات حقيقية.
-> **العدد الحالي: 127 قراراً (ADR-0001 … ADR-0127).**
+> **العدد الحالي: 134 قراراً (ADR-0001 … ADR-0134).**
 
 ---
 
@@ -1396,3 +1396,101 @@
 - **🔴 دفتر الأعداد (بالمقيس لا بالتقدير):** الأساس بعد الصيانة **351/2039** · − حارس الحدود **1 suite/9 tests** · − `contracts/enums/__tests__` **7 suites/49 tests** · − اختبارات الآلات الأربع **4 suites/30 tests** · + ستة ملفات جديدة **6 suites/29 tests** ⇒ **345/1980**. **تصحيح مُثبَت: حارس الحدود القديم كان 9 اختبارات لا 10** — هذا يحلّ فرق الـ+1 الذي أُعلن سابقاً بلا سبب مُختلَق.
 - **معايير المراجعة:** ترقية الوسم (عبر `sync-contracts.cjs` فقط) · P20/P21 (قياس ازدواج zod) · إغلاق #120 بالكامل (نقل الآلات/المحركات/المخططات).
 - **المراجع:** `scripts/{sync-contracts,check-contracts-vendor,repoint-contracts,check-contracts-version}.cjs` · `src/contracts-vendor/**` · `src/core/{errors,result}.ts` · `src/theme/shadows.ts` · `eslint.config.js` (`ignores`) · `package.json` (`lint`, `contracts:sync`) · `PROJECT_CONTEXT §2/§3/§8`.
+
+---
+
+## ADR-0128 — طبقة مهايئات Supabase: 34 مهايئاً والتفرّع على العميل المحقون
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted
+- **السياق:** `container.test.ts` يثبّت أن `backend + env مهيّأ` يعطي **NotConnected لكل 12 مزوّداً**. فالتفرّع على `env.isSupabaseConfigured` كان سيكسره، وتحميل `supabase-js` في رسم الاستيراد الافتراضي كان سيمسّ **345 مجموعة**. و«ربط حقيقي بلا تغيير شاشات» متعارضان لأن **82 ملفاً** يعتمد `mode === 'demo'`.
+- **القرار:**
+  - **التفرّع على وجود عميل محقون (`supabaseClient?`) لا على البيئة.** بلا عميل ⇒ سلوك backend **مطابق حرفياً** لما كان ⇒ **صفر انحدار بالبناء**.
+  - **`client.ts` وحده يستورد SDK وقت التشغيل**؛ و`currentUserId` في **`session.ts`** بـ`import type` ⇒ **supabase-js خارج الرسم الافتراضي**.
+  - **34/34 مهايئاً** عند حقن عميل، و**صفر موك** على ذلك المسار. الحاوية تُبنى صريحةً بلا إنشاء موك مُهدَر.
+  - **الشاشات لا تُمسّ (د-3 = ب).** التبديل إلى فحص توفّر **بند مفتوح مسمّى (#132)** لمرحلة لاحقة.
+  - **`delete` = أرشفة** حيث `deleted_at` ممنوح، **وحذف نهائي** حيث DELETE ممنوح و`deleted_at` غير ممنوح (ADR-0131).
+  - **كل مسار غير ممنوح ⇒ `Forbidden` أو `NotConnected` صادق** — **لا تضعيف أي منح لتمرير عقد**: `view_count` · `volunteers.delete` · `volunteerTasks.create` · `soukChat/weddingChat.reportMessage` · `weddingGroups` تمهيد · `updateServiceRequest` · `purgeOlderThan` · `applications.submit(id)` · `audit.list/getById`.
+  - **Realtime `wait:true`** وعلى **منشور فقط**؛ ووحدة `wedding-realtime.ts` إضافية لأن `WeddingPollRepository` **بلا `subscribe`** وإضافته تكسر الموك وتمسّ عقداً.
+- **البدائل:** التفرّع على البيئة (يكسر 16 اختباراً)؛ تحميل SDK في كل مجموعة؛ تعديل الشاشات (يخالف د-3)؛ تضعيف المنح لتمرير العقود (يخالف HRD)؛ إضافة `subscribe` للعقد (يكسر الموك).
+- **التبعات:** + **345/1980 لم تنحدر** · **6/77 على stack حقيقي**. − **التطبيق غير قابل للاستخدام في backend** حتى تُرفع بوابة demo · **13 مساراً مرفوضاً** يحتاج مسارات خادميّة.
+- **معايير المراجعة:** رفع بوابة demo · إضافة الدوال الناقصة · AD25.
+- **المراجع:** `src/adapters/supabase/{client,session,errors,rows,realtime}.ts` · `src/repositories/supabase/**` · `src/repositories/container.ts` · `src/providers/container.ts`.
+
+---
+
+## ADR-0129 — جسر الجلسة على SecureStore عبر `token-vault` — لا AsyncStorage
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted · **يقيّد ADR-0017/0022**
+- **السياق:** `SupportedStorage` يحتاج `getItem/setItem/removeItem`. و`AsyncStorage` يضع توكنات التحديث **غير مشفّرة على القرص**. و`token-vault` هو **الحدّ الوحيد لـSecureStore** (ADR-0022) ويوفّر فتحة واحدة.
+- **القرار:** **جسر أحادي الفتحة** فوق `token-vault`: أول مفتاح يُرى يملك الـvault، وأي مفتاح آخر يبقى في الذاكرة ⇒ **لا كتابة صامتة فوق التوكن**. `isServer:false`. و**`detectSessionInUrl:false`** لأن التدفق بريد/كلمة مرور بلا OAuth ⇒ **مسار URL/PKCE غير مُثار** ⇒ لا polyfill ولا تبعية.
+- **البدائل:** AsyncStorage (توكنات مكشوفة)؛ حدّ SecureStore ثانٍ (يخالف ADR-0022)؛ ذاكرة فقط (يكسر #36 كلياً).
+- **التبعات:** + لا توكنات غير مشفّرة · حدّ واحد. − **#36 غير مغلق:** SecureStore يحذّر فوق ~2048 بايت وجلسة Supabase قد تتجاوزها، و`token-vault.save` **يبتلع الفشل ويحتفظ بنسخة الذاكرة** ⇒ **صمود الجلسة غير مضمون على كل جهاز**.
+- **معايير المراجعة:** #36 · أي تدفق OAuth/PKCE لاحق.
+- **المراجع:** `src/adapters/supabase/session-storage.ts` · `src/features/auth/token-vault.ts` (لم يُمسّ).
+
+---
+
+## ADR-0130 — قدرات Auth: سبع حقيقية وثمانٍ NotConnected بصدق
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted · **يفصّل ADR-0016**
+- **السياق:** عقد `AuthProvider` يحوي **15 قدرة** بنمط تحدٍّ برمز وجدولة حذف. وSupabase يوفّر بعضها فقط؛ ومحاكاة الباقي تخالف «لا ادعاء نجاح غير مُشغَّل».
+- **القرار:** **حقيقية (7):** `signIn` · `signOut` · `getSession` · `refreshSession` · `signUp` · `changePassword` (بإعادة مصادقة) · `exportAccountData` (عبر `export_my_data`). **NotConnected (8) بأسباب معلَنة:** `requestVerification`/`verify` (**لا تحدّي 6 أرقام** — رابط تأكيد، و`enable_confirmations=false`) · `requestPasswordReset`/`resetPassword` (**رابط لا تحدّي**) · `listSessions`/`revokeSession` (**لا واجهة عامة**) · `requestAccountDeletion`/`cancelAccountDeletion` (**العقد يطلب `scheduledFor`/`gracePeriodDays` والخادم يرفض اختراع مدة**).
+  - **`signUp` لا يكتب دوراً:** `user_roles` بلا INSERT للعميل ⇒ الأدوار تُمنح خادمياً، و`roleIntent` **غير مُخزَّن**. يكتب `consents` فقط.
+  - **`exportAccountData` صفوف المالك فقط:** لا طرف آخر، لا ملاحظة مراجع، **ولا تقييم استشاري**؛ و`sessions: []` لأن لا واجهة قائمة جلسات.
+- **البدائل:** محاكاة رمز/جدولة (اختراع)؛ توسيع المنح لكتابة الدور (يخالف الأمان)؛ حذف قدرات من العقد (يكسر الموك والميزات).
+- **التبعات:** + صدق تام · **B22 معلن**. − **8 قدرات معطّلة** في backend حتى مسارات خادميّة/عقدية إضافية.
+- **معايير المراجعة:** B22 · نافذة الاحتفاظ · إضافة عقدية للحذف/الجلسات.
+- **المراجع:** `src/providers/supabase/auth.ts` · `src/providers/contracts/auth.ts` (لم يُمسّ).
+
+---
+
+## ADR-0131 — الحذف النهائي للخطط/القوائم معتمد؛ والأرشفة حيث `deleted_at` ممنوح
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted · **بموافقة المالك الصريحة**
+- **السياق:** `0048` أضاف `deleted_at` لـ`budget_plans`/`checklists` **لكنه لم يمنح UPDATE عليه**، بينما `0039` منح **DELETE على مستوى الجدول**. فالأرشفة كانت ستفشل بـ42501، و**`crud.contract.ts` يوكّد الحذف حرفياً**.
+- **القرار:** **`delete` = حذف نهائي لصف المالك** في `budget_plans`/`checklists` — وهما **تقديرات شخصية لا سجلات مهمة** (كالـ`saves`/`notifications`/`budget_items`). و**الأرشفة** في `profiles`/`assistance_applications`/`donations`/`partner_businesses`/`partner_offers`/`donated_items`/`job_opportunities`/`group_weddings` حيث `deleted_at` ممنوح. **`volunteers.delete` Forbidden** (لا عمود ولا DELETE).
+- **البدائل:** فتح منح `deleted_at` (توسيع سطح بلا داعٍ)؛ جعل `delete` Forbidden (يكسر العقد المحمي)؛ حذف نهائي لكل شيء (يخالف «لا حذف للمهم»).
+- **التبعات:** + العقد يمرّ حرفياً · لا توسيع منح. − **حذف نهائي معتمد لنطاقين** — قرار مالك مسجّل لا اجتهاد.
+- **معايير المراجعة:** نافذة الاحتفاظ (#7) · أي مراجعة لسياسة الحذف.
+- **المراجع:** `src/repositories/supabase/{budget-plans,checklists,volunteers}.ts` · backend `0039`/`0048`.
+
+---
+
+## ADR-0132 — حاضنة العقود: مشروع Jest منفصل بـpreset مخصّص
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted
+- **السياق:** العقود الخمسة المحمية تفترض دلالات الموك (`dataOrigin:'demo'`، كتابة حالة من العميل، كتالوج قابل للكتابة، حذف نهائي). والخادم يمنع ذلك. كما أن **إزالة `preset` أزالت التحويل**، و**`setupFiles: []` لا يُلغي ما يأتي من الـpreset**، و**setupFiles الخاصة بـRN تستبدل `global.fetch`** ⇒ فشل كل نداء HTTP بـ`"undefined" is not valid JSON`.
+- **القرار:**
+  - **`crud.contract.ts` و`append-only.contract.ts` يعملان حرفياً** على `budgetPlans`/`checklists`/`donations` — لأن `expectedDataOrigin` و`validCreate/validUpdate` **معاملات لا ثوابت**، فتُمرَّر fixtures حقيقية وأصل `real`.
+  - **حاضنة backend مستقلة** لـ`application`/`profile`/`program`/`audit` (**30 توكيداً**) تُوكّد **العقد الذي يفرضه الخادم** — **بلا تعديل أي ملف عقد محمي وبلا تضعيف أي منح**.
+  - **`jest.contracts.config.js` يرث الأساس كاملاً** ويبدّل **أربعة مفاتيح فقط**: `testMatch` · `testPathIgnorePatterns` · `setupFilesAfterEnv` · `testTimeout/maxWorkers`.
+  - **`jest.contracts.preset.js`** يرث `jest-expo/jest-preset` **ويُفرّغ `setupFiles` و`setupFilesAfterEnv`** ⇒ لا استبدال لـ`fetch` ولا موك سلوكي.
+  - **الحاضنة تبني عميلها بـ`createClient` مباشرة** (لا `createSupabaseClient`) ⇒ **صفر React Native** في رسمها.
+  - **ترفض أي هدف غير محلي** (`SUPABASE_LOCAL=1` + `127.0.0.1`/`localhost`) ⇒ لا تشغيل سهو على إنتاج.
+  - **حساب جديد لكل اختبار في `donations`**: العقد يوكّد **أعداداً مطلقة (3 و5)** والتنظيف بالأرشفة كان يترك **4 و9**.
+  - **Realtime: مسبار توصيل بنيوي بلا مقبس** — البثّ الحيّ غير مُختبَر.
+- **البدائل:** تعديل العقود الخمسة (مرفوض)؛ توسيع المنح (مرفوض)؛ تفريغ الإعداد بلا preset (أزال التحويل)؛ `setupFiles: []` (لا يُلغي المدموج)؛ تنظيف بالأرشفة (تراكم).
+- **التبعات:** + **6/77 على stack حقيقي** · `npm test` يبقى **345/1980**. − **البثّ الحيّ و`castVote` و`profiles.city` غير مغطّاة** (معلَنة).
+- **معايير المراجعة:** أي عقد جديد · ترقية jest-expo · P20/P21.
+- **المراجع:** `jest.contracts.config.js` · `jest.contracts.preset.js` · `tests/contracts-backend.setup.ts` · `tests/__tests__/contracts-backend/**` · `.github/workflows/db-contracts.yml`.
+
+---
+
+## ADR-0133 — `0050`: فلتر الأرشفة من سياسة SELECT إلى قراءة المُهايئ
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted · **إصلاح عابر للمستودعات**
+- **السياق:** سياسات SELECT في `0022` كانت تحمل `deleted_at is null`. و**Postgres يُطبّق شرط SELECT على الصف الجديد في UPDATE** ⇒ الأرشفة نفسها ترمي **`42501 new row violates row-level security policy`**. فالأرشفة كانت مستحيلة عبر API.
+- **القرار:**
+  - **backend `0050_archival_read_filter.sql`** يُزيل `deleted_at is null` **من سياسات SELECT** لـ`profiles`/`assistance_applications`/`donations`. **الملكية لم تُمسّ · `WITH CHECK` للإدراج لم يُمسّ · منع كتابة الحالات لم يُمسّ.**
+  - **المهايئات تُرشّح `.is('deleted_at', null)`** في كل قراءة ⇒ `getById ⇒ null` بعد الأرشفة يبقى صادقاً.
+  - **الوسم `gate-G7a1`** على backend، و**`db-contracts.yml` يستنسخه** لأن `0050` غير موجودة في `gate-G7a`.
+- **🔴 التبعة الأمنية المعلَنة:** **إخفاء المؤرشف لم يبقَ ضابط أمان.** RLS بقي **مالكاً**، لكن **صفاً مؤرشفاً صار مقروءاً لمالكه عبر API مباشر**. الإخفاء **تضييق قراءة في المُهايئ** — وهذا **مقبول لمالك الصف** ومرفوض لو كان يكشف صف غيره.
+- **البدائل:** سياسة `USING` بلا شرط + `WITH CHECK` يسمح بالأرشفة (يعقّد كل سياسة)؛ عمود حالة منفصل (تكرار)؛ حذف نهائي (يخالف «لا حذف للمهم»)؛ ترك الأرشفة معطّلة (يكسر العقد).
+- **التبعات:** + الأرشفة تعمل · العقد يمرّ. − **#144: الإخفاء خرج من RLS** · **#145: `0050` بلا اختبار pgTAP جديد** (38/175 كما هي) ⇒ اختبار backend لاحق.
+- **معايير المراجعة:** AD25 (RLS النهائي) · أي سياسة أرشفة جديدة.
+- **المراجع:** backend `0050` · `src/repositories/supabase/{profiles,applications,donations}.ts` · backend ADR-0022.
+
+---
+
+## ADR-0134 — تجاوز سقف الأجزاء مرة واحدة (انحراف مساري معتمد)
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted · **بموافقة المالك الصريحة**
+- **السياق:** القاعدة 7 سقفها **3 أجزاء**. وP18b احتاجت **أربعة** (النواة+10 · 15 · 9+Realtime · الحاضنة+workflow) لأن **34 مهايئاً + حاضنة + workflow** لا تتسع في ثلاثة ردود بلا اقتطاع.
+- **القرار:** **تجاوز السقف مرة واحدة فقط لـP18b.3 (أ/ب)**، مُسجَّل انحرافاً معلَناً. **لا يُصبح سابقة**: كل مرحلة لاحقة تعود إلى السقف، وأي نقص **يُعلن بنداً مفتوحاً في نفس الرد**.
+- **البدائل:** تقليل النطاق (نقص صامت)؛ اقتطاع الملفات (أسوأ)؛ جزء رابع بلا إذن (يخالف القاعدة).
+- **التبعات:** + تسليم كامل بلا اقتطاع. − **انحراف مساري مسجّل** يُراجع عند تخطيط P19.
+- **معايير المراجعة:** تخطيط P19 — العودة إلى السقف.
+- **المراجع:** `AGENT_RULES` القاعدة 7 · #113 (إخفاق P16) · #146.
