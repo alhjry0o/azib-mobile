@@ -2,82 +2,72 @@
 
 منصة اجتماعية **غير ربحية** لتيسير الزواج في السوق الأول (صنعاء/اليمن).
 
-- مساعدات مالية منضبطة بمراجعة أهلية بشرية.
-- أعراس جماعية · شركاء بخصومات · سوق خير للتبرعات العينية.
-- وظائف ومتطوعون · أدوات تخطيط شخصية.
+- مساعدات مالية منضبطة بمراجعة أهلية بشرية · أعراس جماعية · شركاء بخصومات.
+- سوق خير للتبرعات العينية · وظائف ومتطوعون · أدوات تخطيط شخصية.
 - محتوى توعوي وميثاق تيسير الزواج وتقارير أثر شفافة.
 - إشعارات موحّدة وبحث موحّد يحترم الخصوصية.
 
-> **الإدارة ليست هنا.** طوابير المراجعة والصرف والإشراف وإدارة القواعد في **AZIB Admin** المستقل. هذا التطبيق يخدم مقدّم الطلب والمتبرع والشريك والمتطوع فقط.
+> **الإدارة ليست هنا.** طوابير المراجعة والصرف والإشراف وإدارة القواعد في **AZIB Admin** المستقل.
 
 ---
 
 ## حالة المشروع
 
-**المرحلة التالية:** **AD09 — Backend Foundation ⇒ G6** (في `azib-backend` جديد · بعد وسم `gate-G5`).
-**M2b (P17.5) مغلقة** (2026-12-09): العقود تُستهلك من **`azib-contracts v0.1.0`** كـ**vendor مثبّت بوسم** ومحمي بـchecksum.
+**المرحلة التالية:** **P19 (Security)** — بعد وسم `gate-G7b`.
+**P18b مغلقة** (2026-12-17): **34/34 مهايئاً** خلفياً + حاضنة عقود على stack حقيقي.
 
 | المؤشر | الحالة |
 |--------|--------|
-| Expo SDK | ~58.1.3 |
+| Expo SDK | ~58.1.4 (محاذاة رقع SDK 58 — Doctor 20/20) |
 | React / React Native | 19.3 / 0.88.2 |
 | TypeScript | ~6.0.3 (strict + noUncheckedIndexedAccess) |
 | Node | 26 |
-| Providers | 12 contracts + 12 mocks + 12 NotConnected stubs |
-| Repositories | **34** (منها 2 مثبّتان محلياً) |
-| **العقود** | ✅ **`src/contracts-vendor/`** — مولَّد من **`v0.1.0`** · SHA `72ba151…` · **460 ملفاً** |
-| **حارس العقود** | ✅ **checksum مربوط بـ`lint`** — يفشل على أي تعديل يدوي |
-| **حالة الطلب** | ✅ 11 حالة + `appeal_status` + `disbursement_status` · هجرة الـ13 عند القراءة |
-| Design System | ✅ 42 مكوّناً + tokens من الـvendor + Gallery (محجوبة في الإنتاج) |
-| المصادقة | ✅ 15 capability |
-| الملف / الإعدادات | ✅ Module 20 (13 شاشة) |
-| الرئيسية | ✅ 8 أقسام + تخصيص محفوظ |
-| المساعدات | ✅ Wizard 8 خطوات + محرك استشاري + محور موحّد |
-| التمويل | ✅ فصل رباعي + Maker≠Checker + إيصال بعد التحقق فقط |
-| الأعراس · الشركاء · سوق خير · الوظائف · التطوع · الأدوات | ✅ منفَّذة |
-| التوعية والميثاق والأثر | ✅ 7 تصنيفات · ميثاق اختياري · 9 مقاييس · قصص بموافقة |
-| الإشعارات · البحث | ✅ ناقل 16 نوعاً · مركز مجمّع · بحث بـ7 أنواع سماح |
-| **Push خارجي** | ⛔ **Not Connected بصدق** (يحتاج FCM/APNs + بناء أصلي) |
+| **العقود** | `src/contracts-vendor` من **v0.1.0** · SHA `72ba151…` · **460 ملفاً** بـchecksum |
+| **المهايئات الخلفية** | ✅ **34/34** عند حقن عميل · **صفر موك** على ذلك المسار |
+| **المزوّدون الخلفيون** | ✅ auth (**7 حقيقية / 8 NotConnected**) · storage · database |
+| **جلسة المستخدم** | ✅ **SecureStore عبر token-vault** — لا AsyncStorage للتوكنات |
+| **Realtime** | ✅ `wait:true` على **32 منشوراً** · **12 محجوباً** لا يُشترك فيها |
+| **الأنواع** | ✅ `src/types/database.ts` ملتزَمة + **حارس انحراف في CI** |
+| Design System | ✅ 42 مكوّناً + tokens من الـvendor |
+| المصادقة/الملف/الإعدادات | ✅ 15 capability · Module 20 |
+| المساعدات/التمويل/الأعراس/الشركاء/السوق/الوظائف/التطوع/الأدوات | ✅ منفَّذة |
+| التوعية والميثاق والأثر | ✅ 7 تصنيفات · 9 مقاييس · قصص بموافقة |
+| الإشعارات/البحث | ✅ ناقل 16 نوعاً · 7 أنواع سماح |
+| **Push خارجي** | ⛔ **Not Connected بصدق** |
 | **لوحة الموظفين** | ⛔ **مؤجّلة إلى AZIB Admin** · علم افتراضي `false` مفروض في الإنتاج |
-| القانوني | ✅ 5 وثائق — **قوالب تتطلب مراجعة قانونية قبل الإطلاق** |
-| i18n | 15 namespace (ar + en) + RTL |
-| الاختبارات | **345 suites · 1980 tests** ناجحة |
-| CI | أخضر: Doctor 20/20 · Lint (**0 أخطاء · 0 تحذيرات**) · Dead Buttons · Typecheck · Test · Web Export |
-| البوابات | ✅ G1 · G2 · G3 · G4 · **G5 مُحقَّقة بالأدلة** (الوسم بعد سطر Marker) |
-| قاعدة بيانات | غير متصلة (AD09/P18) |
-| تحقق الأجهزة | **لم يُجرَ** — P20/P21 |
+| الاختبارات | **345 suites · 1980 tests** (`ci.yml`) |
+| **حاضنة العقود** | **6 suites · 77 tests** (`db-contracts.yml` · stack محلي) |
+| CI | أخضر: Doctor 20/20 · Lint 0/0 · Dead Buttons · Typecheck · Test · Web Export · **حارس الانحراف** |
+| البوابات | G1–G6 · G7a مغلقة · backend على `gate-G7a1` · **G7b مُحقَّقة بالأدلة** |
+| **مشروع سحابي** | ⛔ **لا مشروع** — التحقق محلي فقط |
+| **استخدام backend من التطبيق** | ⛔ **بوابة `mode === 'demo'` (82 ملفاً) لم تُمسّ** |
 
 ---
 
-## كيف تُستهلك العقود
+## كيف تُشغَّل الحاضنة الخلفية
 
-```bash
-npm run contracts:sync    # من clone محلي عند الوسم — يولّد src/contracts-vendor
-npm run lint              # يشمل حارس checksum
-npm run contracts:check   # يقارن الـvendor بـCONTRACTS_VERSION (غير مربوط بـlint بعد)
-```
+**لا تُشغَّل محلياً بلا stack.** المسار الوحيد عبر `.github/workflows/db-contracts.yml`:
+استنساخ backend عند **`gate-G7a1`** + contracts عند `v0.1.0` → توليد enums/بذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر + صف كتالوج واحد → **حارس انحراف الأنواع** → `npm run test:contracts`.
 
-- **الـvendor مولَّد ولا يُحرَّر يدوياً.** أي تحديث عبر `contracts:sync` من clone عند الوسم.
-- **التحقّق بـ`git tag --points-at HEAD`** — تعدّد الوسوم على التزام واحد حالة طبيعية.
-- **`core/errors` و`core/result` حدّ إعادة تصدير دائم بلا منطق** — لا نسخة ثانية.
+**الحاضنة ترفض أي هدف غير محلي** وتشترط `SUPABASE_LOCAL=1`. و**`npm test` لا يشغّلها**.
 
 ---
 
 ## قيود صادقة معروفة
 
-- **لا اعتماد Git للعقود:** **npm 12.2.3 يمنع Git deps (`EALLOWGIT`)** — ضابط سلسلة توريد **لم يُعطّل** ⇒ المسار vendored.
-- **الـvendor 460 ملفاً مولَّداً متتبَّعاً في Git** ⇒ ضجيج مراجعة مقصود، ومحمي بـchecksum.
-- **الـvendor مستثنى من ESLint** — تقشير لافتاته يكسر الـchecksum، و`--fix` فخّ.
-- **تباعد جيل zod:** الـvendor مبني على **^4.6.7** وMobile على **^3.25.76**؛ التحميل مُثبت على v3، **والازدواج محتمل في الحزمة النهائية** ⇒ P20/P21.
-- **ازدواج منطق باقٍ:** **9 آلات نطاق** بمسارات الميزات · **3 محركات** · **`src/schemas/**`** — خارج نطاق M2b، **معلن لا مخفي**.
-- **`contracts:check` غير مربوط بـ`lint`** حتى يُضاف سطر `CONTRACTS_VERSION`.
-- **`assistanceCompleted` يبقى 0** حتى يُغلق الطلب في Admin · **مزامنة محور الصرف غير ذرّية** · **`disputed ⇒ approved` إسقاط ناقص**.
-- **Push يبقى Not Connected** · عرض الإشعار في المقدمة والإشعار المحلي **غير متحققين على جهاز**.
-- **أحداث الأعراس خارج الناقل** · **`wedding.date_changed` بلا موضع نداء** · **`souk-items` غير مُدرَج في البحث**.
-- **قيم P16 التشغيلية بلا وسم سياسة** · **النشر الحقيقي للمحتوى والميثاق معلّق** على مراجعة شرعية/اجتماعية.
-- **PDF لم يُتحقق على Android** · **غير مدعوم على الويب** · **الخطط وسجل البحث غير مشفّرين على القرص**.
-- **إخفاق عملية مسجَّل:** P16 في 5 ردود بدل 3. **M2 (3) وP17 Lite (2) وM2b (2) حققت القاعدة 7.**
-- **كل شيء في الذاكرة عدا الخطط**؛ RLS هو الضابط الحقيقي، والحذف مجدول لا منفَّذ.
+- **التطبيق غير قابل للاستخدام في backend بعد:** **82 ملفاً** يعتمد `mode === 'demo'`؛ المهايئات مُثبتة **بالعقود لا بالشاشات**.
+- **🔴 بعد backend `0050`:** إخفاء المؤرشف **تضييق قراءة في المُهايئ لا ضابط RLS** — صف مؤرشف مقروء **لمالكه** عبر API مباشر.
+- **#36 غير مغلق:** SecureStore قد يرفض جلسة >2048 بايت، و`token-vault` يبتلع الفشل ⇒ صمود الجلسة غير مضمون.
+- **8 قدرات Auth معطّلة** بصدق: OTP · إعادة كلمة المرور · الجلسات · جدولة الحذف.
+- **مسارات مرفوضة بصدق:** `recordView` · `volunteers.delete` · `volunteerTasks.create` · `reportMessage` (سوق/عرس) · `updateServiceRequest` · `purgeOlderThan` · `applications.submit(id)` · `audit.list/getById`.
+- **انسداد تمهيد عضوية العرس** — يحتاج RPC خادمي.
+- **SearchProvider خلفي (FTS) غير منفَّذ** · **البثّ الحيّ غير مُختبَر** (مسبار بلا مقبس).
+- **الدوال الإحدى عشرة في backend لم تُستدعَ HTTPياً** — typecheck فقط.
+- **`0050` بلا اختبار pgTAP جديد** (38/175 كما هي).
+- **ازدواج باقٍ:** 9 آلات نطاق + 3 محركات + `src/schemas/**` (#120 جزئي) · **تباعد جيل zod** (#128).
+- **Push/SMS/البريد/الدفع Not Connected** · **الجدولة مؤجّلة** · **`locations` بلا بذر** · **نافذة الاحتفاظ معلّقة**.
+- **PDF لم يُتحقق على Android** · **الخطط غير مشفّرة على القرص** (#100).
+- **إخفاقات مسارية مسجّلة:** P16 في 5 ردود · **P18b.3 تجاوز السقف مرة واحدة بموافقة** (ADR-0134).
 
 ---
 
@@ -89,25 +79,25 @@ npm run contracts:check   # يقارن الـvendor بـCONTRACTS_VERSION (غي�
 - Non-Custodial: لا محفظة، لا Escrow، لا تحويل داخلي، لا أرصدة.
 - ثروة الأقارب والميراث غير المستلم **لا تُسقط الاستحقاق**.
 - **الميثاق لا يُصنّف الأسر ولا يرتّبها ولا يضغط عليها.**
-- **نية تبرع ≠ مبلغ مستلم** · **تكلفة مقسّمة ≠ دين** · **شارة توثيق ≠ حقل يكتبه الشريك** · **تبرع عيني ≠ سلعة** · **راتب معلَن ≠ وعد ملزم** · **تقدير حاسبة ≠ سعر** · **رقم تجريبي ≠ إنجاز** · **إشعار ≠ كشف هوية** · **دفع مسجّل ≠ تأكيد مستفيد** · **إخفاء مسار ≠ حماية**.
+- **نية تبرع ≠ مبلغ مستلم** · **تكلفة مقسّمة ≠ دين** · **شارة توثيق ≠ حقل يكتبه الشريك** · **تبرع عيني ≠ سلعة** · **راتب معلَن ≠ وعد ملزم** · **تقدير حاسبة ≠ سعر** · **رقم تجريبي ≠ إنجاز** · **إشعار ≠ كشف هوية** · **دفع مسجّل ≠ تأكيد مستفيد** · **إخفاء مسار ≠ حماية** · **تضييق قراءة ≠ ضابط أمان**.
 
 ---
 
 ## البيئة التقنية
 
-Expo + React Native + TypeScript (strict) + Expo Router · Zustand (7 stores) + TanStack Query · React Hook Form + Zod · i18next (`ar`, RTL) · Reanimated + Gesture Handler + svg · SecureStore · LocalAuthentication · expo-crypto/document-picker/linking/sharing · expo-print + expo-asset · AsyncStorage · expo-notifications + expo-device · عارض Markdown داخلي · **`src/contracts-vendor` من `azib-contracts v0.1.0`** · Supabase خلف Provider Abstraction (AD09/P18) · Jest + RNTL v14 + Playwright + pgTAP · GitHub Actions · npm · expo-doctor مثبّت.
+Expo + React Native + TypeScript (strict) + Expo Router · Zustand + TanStack Query · React Hook Form + Zod · i18next (`ar`, RTL) · Reanimated + Gesture Handler + svg · **SecureStore عبر token-vault** · expo-crypto/document-picker/linking/sharing · expo-print + expo-asset · AsyncStorage (الخطط) · expo-notifications + expo-device · **`@supabase/supabase-js` 2.120.1** · `src/contracts-vendor` من `azib-contracts v0.1.0` · Jest + RNTL v14 · GitHub Actions · npm.
 
 ---
 
 ## الحوكمة
 
 - `docs/AGENT_RULES.md` — القواعد الملزمة.
-- `PROJECT_CONTEXT.md` — السياق والإصدارات و**سطر `CONTRACTS_VERSION`**.
-- `DEVELOPMENT_PROGRESS.md` — حالة المراحل.
-- `docs/DECISIONS.md` — **ADR-0001 … ADR-0127**.
-- `docs/ARCHITECTURE.md` — البنية · **§15-هـ طبقة الـvendor** · §15-د حدود Mobile/Admin.
-- `docs/STATE_UNIFICATION.md` — المحاور والانتقالات والثوابت والهجرة.
-- `docs/ELIGIBILITY_ENGINE.md` · `docs/FINANCE_ARCHITECTURE.md` · `docs/COST_SHARING.md` · `docs/INTEGRATIONS.md` · `docs/DESIGN_SYSTEM.md`.
+- `PROJECT_CONTEXT.md` — الحالة والإصدارات و`CONTRACTS_VERSION`.
+- `DEVELOPMENT_PROGRESS.md` — المراحل ودفتر الأعداد.
+- `docs/DECISIONS.md` — **ADR-0001 … ADR-0134**.
+- `docs/ARCHITECTURE.md` — البنية · **§15-هـ طبقة المهايئات**.
+- **`docs/INTEGRATION_GUIDE.md`** — ما اتصل وما بقي · تشغيل الحاضنة · قيود demo gate.
+- `docs/STATE_UNIFICATION.md` · `docs/ELIGIBILITY_ENGINE.md` · `docs/FINANCE_ARCHITECTURE.md` · `docs/COST_SHARING.md` · `docs/INTEGRATIONS.md` · `docs/DESIGN_SYSTEM.md`.
 - `docs/PRODUCT_POLICIES.md` · `docs/GLOSSARY.md` · `docs/ASSET_LICENSES.md` · `docs/THREAT_MODEL.md`.
 
 ---
