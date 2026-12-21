@@ -381,6 +381,30 @@ src/contracts-vendor/          # مولَّد من azib-contracts v0.1.0 · 460 
 
 ---
 
+## 15-و) طبقة المهايئات الخلفية (P18b / ADR-0128…0133)
+
+    src/adapters/supabase/
+    ├─ client.ts          # وحده يستورد SDK وقت التشغيل · detectSessionInUrl:false
+    ├─ session.ts         # currentUserId — import type فقط
+    ├─ session-storage.ts # جسر SecureStore عبر token-vault (فتحة واحدة)
+    ├─ errors.ts          # 42501→Forbidden · 23505→Conflict · PGRST116→NotFound
+    ├─ rows.ts            # camelise سطحي · isUuid · page/rangeOf
+    └─ realtime.ts        # wait:true · 32 منشوراً · رفض غير المنشور
+    src/providers/supabase/   # auth (7 حقيقية/8 NotConnected) · storage · database
+    src/repositories/supabase/ # 34 مهايئاً + saved-items/reports/json/wedding-realtime
+
+**التفرّع على العميل المحقون لا على البيئة** ⇒ بلا عميل، سلوك backend **مطابق حرفياً** للسابق ⇒ **345/1980 صفر انحدار بالبناء**. و**`supabase-js` خارج رسم الاستيراد الافتراضي**.
+
+**الحاويات:** `createProviderContainer({..., supabaseClient?})` و`createRepositoryContainer({..., supabaseClient?})` — **إضافة فقط**، ولا مزوّد 13.
+
+**الحاضنة المنفصلة:** `jest.contracts.config.js` **يرث الأساس** ويبدّل 4 مفاتيح · **`jest.contracts.preset.js`** يرث `jest-expo/jest-preset` **ويُفرّغ `setupFiles`/`setupFilesAfterEnv`** (وإلا استُبدل `global.fetch` بنسخة XHR) · `tests/contracts-backend.setup.ts` **لا يموّك شيئاً** · الحاضنة **ترفض أي هدف غير محلي**.
+
+**🔴 `0050` (backend):** `deleted_at is null` **خرج من سياسات SELECT** إلى **مرشّح قراءة المُهايئ** ⇒ **الإخفاء تضييق قراءة لا ضابط أمان**؛ RLS بقي مالكاً (ADR-0133).
+
+**بوابة demo باقية:** **82 ملفاً** يعتمد `mode === 'demo'` ⇒ **التطبيق غير قابل للاستخدام في backend**؛ المهايئات مُثبتة **بالعقود لا بالشاشات** (#132).
+
+---
+
 ## 16) AppMode
 
 | الوضع | Adapters | Registry |
@@ -449,7 +473,9 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 24) Testing
-- **Jest + jest-expo + RNTL v14** — **345 suites · 1980 tests** عند إغلاق M2b (بتقرير المالك).
+- **Jest + jest-expo + RNTL v14** — **345 suites · 1980 tests** عند إغلاق P18b (بتقرير المالك).
+- **مشروع حاضنة منفصل:** `db-contracts.yml` ⇒ **6 suites · 77 tests** على **stack محلي حقيقي**، بلا موك سلوكي. `crud`/`append-only` **حرفياً** على `budgetPlans`/`checklists`/`donations`؛ وحاضنة backend مستقلة (**30**) لـapplication/profile/program/audit.
+- **الحاضنة خارج `npm test`** (`testPathIgnorePatterns`) و**ترفض أي هدف غير محلي**.
 - **نقص العدد مقصود ومُطابَق:** اختبارات الوحدات المنقولة إلى الحزمة لا تُكرَّر هنا؛ **التكامل بقي** (round-trip · i18n · `core/errors+result` 25 · contrast 26 بـ17 زوجاً · stats-privacy 11 · normalize-arabic 5).
 - **كل اختبار يرسم `Screen`** يلفّ بـ`SafeAreaProvider` + `initialMetrics` صريحة، و**كل `render` بـ`await`**.
 - **فاحص الحدود مُختبَر وحدوياً** على حالات مصطنعة عبر `require('...cjs')` — لا يمسّ المستودع عند الاستيراد.
@@ -461,7 +487,9 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 25) CI
-`npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (يشمل العربية **+ حارس checksum للـvendor**) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
+**`ci.yml`:** `npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (العربية + حارس checksum + **`contracts:check`**) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
+
+**`db-contracts.yml` (منفصل):** استنساخ backend عند **`gate-G7a1`** + contracts عند `v0.1.0` → توليد الـenums/البذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر والـfixture → **حارس انحراف الأنواع** → `test:contracts` (**6/77**). **لا `continue-on-error` على أي بوابة.**
 **`contracts:check` غير مربوط بعد** — يُربط بعد سطر `CONTRACTS_VERSION` (#130).
 **لا `continue-on-error` على أي بوابة جودة.**
 
@@ -562,3 +590,9 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 91. **`core/errors` و`core/result` حدّ إعادة تصدير دائم بلا منطق — لا نسخة ثانية من `AppError`/`Result`.**
 92. **الكود المولَّد يُستثنى من ESLint ولا تُقشَر لافتاته ولا تُخفض `reportUnusedDisableDirectives`.**
 93. **التحقّق من الوسم بـ`tag --points-at` لا `describe --exact-match` — تعدّد الوسوم على التزام واحد طبيعي.**
+94. **المهايئات تُبنى عند حقن عميل فقط؛ وبلا عميل يبقى سلوك backend مطابقاً حرفياً.**
+95. **`client.ts` وحده يستورد SDK وقت التشغيل؛ و`currentUserId` من `session.ts` بـ`import type`.**
+96. **التوكنات في SecureStore عبر `token-vault` — لا AsyncStorage؛ وفتحة واحدة للجسر.**
+97. **مسار غير ممنوح ⇒ Forbidden/NotConnected صادق — لا تضعيف منح لتمرير عقد.**
+98. **فلتر الأرشفة في قراءة المُهايئ لا في سياسة SELECT (وإلا منعت الأرشفة بـ42501).**
+99. **إزالة `preset` من إعداد Jest تُزيل التحويل؛ و`setupFiles: []` لا يُلغي المدموج ⇒ preset مخصّص.**
