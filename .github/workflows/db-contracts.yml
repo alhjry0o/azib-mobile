@@ -58,6 +58,16 @@ jobs:
         working-directory: .backend
         run: |
           supabase stop || true
+          # A leftover supabase container can keep a host port bound (54324
+          # here), so `supabase start` fails with "address already in use".
+          # Remove every supabase container by name, then PROVE the port is
+          # free. Cleanup only — never a gate.
+          docker ps -aq --filter "name=supabase_" | xargs -r docker rm -f || true
+          if ss -ltnp 2>/dev/null | grep -q ':54324 '; then
+            echo "port 54324 is still bound after cleanup:" >&2
+            ss -ltnp | grep ':54324 ' >&2 || true
+            exit 1
+          fi
           if supabase start > /tmp/start.log 2>&1; then
             echo "local stack started (output suppressed: it prints local keys)"
           else
