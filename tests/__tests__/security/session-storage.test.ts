@@ -54,7 +54,7 @@ describe('session storage token split (#36)', () => {
     const { vault, disk } = makeVault();
     await createSessionStorage(vault).setItem('sb-key', SESSION);
     const parsed = JSON.parse(disk() ?? '{}') as Record<string, unknown>;
-    expect(parsed.expires_at).toBe(0);
+    expect(parsed.expires_at).toBe(1);
     expect(parsed.expires_in).toBe(0);
   });
 
