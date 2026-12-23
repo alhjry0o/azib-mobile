@@ -23,6 +23,12 @@ export interface AuthState {
   endGuest: () => void;
   setChallenge: (challenge: AuthChallengeState | null) => void;
   setRedirectAfterAuth: (path: string | null) => void;
+  /**
+   * P19.2 — sign-out cleanup. challenge/redirectAfterAuth are MEMORY-ONLY
+   * (partialize persists guestActive alone), so no AsyncStorage migration is
+   * needed: clearing them here is enough, and guestActive is rewritten false.
+   */
+  clearOnSignOut: () => void;
   /** Internal: used by persist middleware only. */
   _setHydrated: (hydrated: boolean) => void;
 }
@@ -40,6 +46,8 @@ export const useAuthStore = create<AuthState>()(
       endGuest: () => set({ guestActive: false }),
       setChallenge: (challenge) => set({ challenge }),
       setRedirectAfterAuth: (redirectAfterAuth) => set({ redirectAfterAuth }),
+      clearOnSignOut: () =>
+        set({ guestActive: false, challenge: null, redirectAfterAuth: null }),
       _setHydrated: (hydrated) => set({ hydrated }),
     }),
     {
