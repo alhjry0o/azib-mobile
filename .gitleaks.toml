@@ -1,0 +1,24 @@
+# P19.2 — gitleaks config. EXTENDS the default rules; it does not replace them.
+# Two narrow, reasoned allowlists for MEASURED false positives. No rule is
+# removed, no severity lowered, and the CI step keeps --exit-code=2 (blocking).
+
+[extend]
+useDefault = true
+
+# (1) The contracts vendor manifest is a GENERATED {path: sha256} map.
+#     sync-contracts.cjs writes createHash('sha256').digest('hex') => 64 hex
+#     chars. A path containing "tokens" plus a high-entropy hex value trips
+#     generic-api-key. The file is 100% checksums and is INDEPENDENTLY guarded
+#     by scripts/check-contracts-vendor.cjs: any hand edit already fails lint.
+[[allowlists]]
+description = "contracts-vendor manifest: generated SHA256 checksums, not secrets"
+paths = ['''^src/contracts-vendor/manifest\.json$''']
+
+# (2) i18n message keys. Every UI string is a namespaced key such as
+#     'marketplace:offers.title'. The FIELD NAME ends with "Key", which trips
+#     generic-api-key. This matches the KEY SHAPE, not the field name alone:
+#     a real credential never looks like `namespace:dotted.path`.
+[[allowlists]]
+description = "i18n message keys (namespace:dotted.path) are not credentials"
+regexTarget = "line"
+regexes = ['''[A-Za-z]*[Kk]ey\s*:\s*['"][a-z][a-z0-9-]*:[A-Za-z0-9._-]+['"]''']
