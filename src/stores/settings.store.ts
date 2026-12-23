@@ -17,18 +17,21 @@ export interface NotificationPrefs {
   readonly marketplace: boolean;
 }
 
-// ---- P16.1 additions (separate structures; NotificationPrefs stays intact) ----
+// - P16.1 additions (separate structures; NotificationPrefs stays intact) -
 export type NotificationChannel = 'inApp' | 'push';
+
 export interface NotificationChannelPrefs {
   readonly inApp: boolean;
   readonly push: boolean;
 }
+
 export interface QuietHoursPrefs {
   readonly enabled: boolean;
   /** "HH:MM" local wall-clock text. No Date, no timezone. */
   readonly from: string;
   readonly to: string;
 }
+
 export const SEARCH_HISTORY_LIMIT = 10;
 
 export interface SettingsState {
@@ -72,6 +75,13 @@ export interface SettingsState {
   setQuietHours: (patch: Partial<QuietHoursPrefs>) => void;
   pushSearchHistory: (term: string) => void;
   clearSearchHistory: () => void;
+  /**
+   * P19.2 — sign-out cleanup. ONLY user-entered local text is cleared.
+   * Preferences (appearance/visibility/channels/quietHours/home) are NOT session
+   * state and stay. storiesConsent is a CONSENT, not a session: signing out is
+   * not a withdrawal, so it stays too. Server-side saves are not stored here.
+   */
+  clearOnSignOut: () => void;
   /** Internal: used by persist middleware only. */
   _setHydrated: (hydrated: boolean) => void;
 }
@@ -161,6 +171,7 @@ export const useSettingsStore = create<SettingsState>()(
           };
         }),
       clearSearchHistory: () => set({ searchHistory: [] }),
+      clearOnSignOut: () => set({ searchHistory: [] }),
       _setHydrated: (hydrated) => set({ hydrated }),
     }),
     {
