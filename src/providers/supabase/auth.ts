@@ -7,6 +7,8 @@ import { NewPasswordSchema, SignUpSchema } from '@/schemas/auth';
 import type { SupabaseClient } from '@/adapters/supabase/client';
 import { mapAuthError, mapDbError, notConnected } from '@/adapters/supabase/errors';
 import { strings, text } from '@/adapters/supabase/rows';
+import { useAuthStore } from '@/stores/auth.store';
+import { useSettingsStore } from '@/stores/settings.store';
 import type {
   AccountDeletionRequest,
   AccountExport,
@@ -102,9 +104,21 @@ export function createSupabaseAuthProvider(client: SupabaseClient): AuthProvider
       return { ok: true, value: toSession(data.session as unknown as SessionLike) };
     },
 
+    /**
+     * P19.2 — the default scope is `global`, which needs the network. Offline it
+     * fails and the user would stay signed in, so we fall back to `local`.
+     * DECLARED WINDOW: jwt_expiry = 3600 ⇒ an already-issued access token stays
+     * valid for up to an hour after revocation; only the refresh path is cut.
+     *
+     * Local cleanup runs here because the sign-out hook lives in features/**,
+     * which P19 must not touch. The demo path is a DECLARED open item.
+     */
     async signOut(): Promise<Result<void>> {
-      const { error } = await client.auth.signOut();
-      if (error) return { ok: false, error: mapAuthError(error) };
+      const global = await client.auth.signOut();
+      const outcome = global.error ? await client.auth.signOut({ scope: 'local' }) : global;
+      if (outcome.error) return { ok: false, error: mapAuthError(outcome.error) };
+      useAuthStore.getState().clearOnSignOut();
+      useSettingsStore.getState().clearOnSignOut();
       return { ok: true, value: undefined };
     },
 
@@ -173,7 +187,8 @@ export function createSupabaseAuthProvider(client: SupabaseClient): AuthProvider
       if (userError || !userData.user?.email) {
         return { ok: false, error: AppError.auth({ code: 'NO_SESSION' }) };
       }
-      // Re-authentication inside the sensitive operation (ADR-0016).
+      // Re-authentication inside the sensitive operation (ADR-0016). The server
+      // now also enforces secure_password_change, so this is not client-only.
       const again = await client.auth.signInWithPassword({
         email: userData.user.email,
         password: input.currentPassword,
