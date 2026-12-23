@@ -1,0 +1,68 @@
+{
+  "$comment": "P19.2 — named supply-chain registry. Matched by package+severity. id is filled from the real npm audit output; null means the advisory id was not available when this entry was written and MUST be completed from the CI log. reviewAt is a PHASE GATE, not an invented date. Only high/critical severities are allowed here.",
+  "entries": [
+    {
+      "id": null,
+      "package": "cross-spawn",
+      "severity": "critical",
+      "reachability": "build-time CLI argument escaping",
+      "verdict": "FIXED",
+      "reason": "Pinned by package.json overrides to ^7.1.1, derived from the advisory range >=7.0.0 <7.1.1. Layer 1 still fails on ANY critical, so this entry documents the fix and never grants an exception.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": null,
+      "package": "plist",
+      "severity": "high",
+      "reachability": "build-time only (iOS plist parsing via simple-plist <- xcode <- @expo/config-plugins)",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "Runs during Expo prebuild on trusted local project files. It is not shipped in the app bundle and never parses untrusted runtime input. No fix is available at any version compatible with Expo SDK 58.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": null,
+      "package": "domutils",
+      "severity": "high",
+      "reachability": "reachable only through react-native-svg / css-select",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "CONDITIONAL: the app renders only internally authored SVG (lucide icons and our own charts). ADR-0100 forbids WebView/HTML, so no untrusted markup is ever parsed. fixAvailable=false. Re-review immediately if external SVG or HTML rendering is introduced.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": null,
+      "package": "css-select",
+      "severity": "high",
+      "reachability": "reachable only through react-native-svg",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "CONDITIONAL: same internal-SVG-only argument as domutils. fixAvailable=false. Re-review if untrusted markup rendering is ever introduced.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": "GHSA-wp8c-jm64-5g84",
+      "package": "parse5",
+      "severity": "high",
+      "reachability": "test tooling only (jsdom <- jest-environment-jsdom <- jest-expo)",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "Development dependency reached only by the Jest jsdom environment. It is not shipped in the application bundle and never parses untrusted input at runtime. CVSS 7.5.",
+      "reviewAt": "P21"
+    },
+    {
+      "id": null,
+      "package": "ws",
+      "severity": "high",
+      "reachability": "development tooling WebSocket server (Metro / test stack)",
+      "verdict": "SCHEDULED",
+      "reason": "A fix exists but the required bump lands inside react-native's dependency tree and may break the development toolchain. Deferred to the P20 device-verification phase where a Metro/Worklets regression can actually be observed.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "severity": "high",
+      "reachability": "runtime schema parsing of the user's OWN form input",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "Schemas validate the signed-in user's own form input; server reads do not pass through zod, and every bounded collection carries .max(). Migrating v3 to v4 is a breaking major that also conflicts with the vendored contracts generation, so it is SCHEDULED with #128 for P20/P21.",
+      "reviewAt": "P20"
+    }
+  ]
+}
