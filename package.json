@@ -2,6 +2,9 @@
   "name": "azib-mobile",
   "version": "0.1.0",
   "private": true,
+  "overrides": {
+    "cross-spawn": "^7.1.1"
+  },
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
@@ -20,7 +23,9 @@
     "contracts:check": "node scripts/check-contracts-version.cjs",
     "contracts:sync": "node scripts/sync-contracts.cjs",
     "test:contracts": "jest --config jest.contracts.config.js --runInBand",
-    "db:types:check": "node scripts/check-db-types-drift.cjs"
+    "db:types:check": "node scripts/check-db-types-drift.cjs",
+    "audit:gate": "node scripts/audit-gate.cjs",
+    "security:pii": "node scripts/pii-leak-scan.cjs"
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.4.2",
