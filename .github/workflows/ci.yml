@@ -17,6 +17,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -26,9 +30,10 @@ jobs:
         run: npm ci
       - name: Expo Doctor
         run: npx expo-doctor
-      - name: Audit (informational, non-blocking)
-        continue-on-error: true
-        run: npm audit --audit-level=high || true
+      - name: Supply-chain gate (critical=0, every high root recorded)
+        run: npm run audit:gate
+      - name: PII leak scan
+        run: npm run security:pii
       - name: Lint (includes hardcoded-Arabic check)
         run: npm run lint
       - name: Dead Buttons Check
