@@ -4,8 +4,9 @@
 // TOKEN SPLIT (#36):
 //   * access_token lives in MEMORY ONLY and is never written to disk.
 //   * The persisted copy keeps refresh_token + user + token_type and forces
-//     expires_at/expires_in to 0 with an empty access_token, so auth-js treats
-//     the recovered session as expired and refreshes it on boot.
+//     expires_at to epoch 1 (truthy, unambiguously past) and expires_in to 0
+//     with an empty access_token, so auth-js treats the recovered session as
+//     expired and refreshes it on boot.
 //   * Reads inside the same process return the FULL live session from memory,
 //     so no forced refresh happens mid-session.
 //
@@ -43,8 +44,9 @@ export function redactSession(raw: string): string | null {
   return JSON.stringify({
     refresh_token: refresh,
     token_type: typeof session.token_type === 'string' ? session.token_type : 'bearer',
-    // Forced expiry: the recovered session MUST be refreshed before use.
-    expires_at: 0,
+    // Forced expiry: epoch second 1 is TRUTHY and unambiguously past, so a
+    // falsy-zero check cannot read it as "no expiry". Boot MUST refresh.
+    expires_at: 1,
     expires_in: 0,
     // Never persisted. Kept as an empty string so the Session shape survives.
     access_token: '',
