@@ -1,0 +1,18 @@
+# P19.2 — supply-chain maintenance. Weekly cadence and a 5-PR cap are declared
+# operational settings, not product policy.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Major bumps are deliberate phase work (Expo SDK, zod #128), never automatic.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
