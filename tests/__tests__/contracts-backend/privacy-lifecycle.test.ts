@@ -17,11 +17,16 @@ describe('privacy lifecycle (HTTP/RPC)', () => {
     await other.client.from('profiles').insert({
       user_id: other.userId,
       display_name: otherName,
+      gender: 'unspecified',
+      marital_status: 'single',
       data_origin: 'real',
     });
+    
     await owner.client.from('profiles').insert({
       user_id: owner.userId,
       display_name: 'Privacy Owner',
+      gender: 'unspecified',
+      marital_status: 'single',
       phone: '777000001',
       data_origin: 'real',
     });
