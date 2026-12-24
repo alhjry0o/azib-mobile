@@ -63,7 +63,7 @@ describe('pii leak scan', () => {
   });
 
   it('flags a leak inside mocks exactly as it does inside src', () => {
-    const v = scan.scanSource('console.log(partner.contactPhone);', 'mocks/seed/offers.ts');
+    const v = scan.scanSource('console.log(partner.phone);', 'mocks/seed/offers.ts');
     expect(v).toHaveLength(1);
     expect(v[0]?.code).toBe('CONSOLE_PII');
     expect(v[0]?.file).toBe('mocks/seed/offers.ts');
