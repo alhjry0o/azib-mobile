@@ -50,7 +50,7 @@ jobs:
           node scripts/generate-layer1-part2.mjs ../.contracts
 
       - name: Setup Supabase CLI (pinned)
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
         
