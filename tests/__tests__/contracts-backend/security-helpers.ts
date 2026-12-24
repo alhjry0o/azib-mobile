@@ -61,7 +61,7 @@ export async function callFunction(
     body: JSON.stringify(body),
   });
   const text = await response.text();
-  if (response.status === 404) {
+  if (response.status === 404 && !/"ok"\s*:/.test(text)) {
     throw new Error(
       `Edge function "${name}" was not served at ${url}/functions/v1. ` +
         'The stack must serve local functions (supabase start / functions serve).',
