@@ -5,8 +5,11 @@
 //   2. a token/session key written to AsyncStorage
 //   3. expo-secure-store imported outside its single boundary (ADR-0022)
 // Escape hatch: `// security-allow-pii` on the SAME line.
+//
+// P19.3 — 'mocks' joined SCAN_ROOTS as a COMPENSATING CONTROL: the gitleaks
+// path allowlist covers mocks/seed/offers.ts, which had no automated guard.
 // .cjs + module.exports so it is both a CLI and unit-testable (ADR-0125).
-const SCAN_ROOTS = ['src', 'app'];
+const SCAN_ROOTS = ['src', 'app', 'mocks'];
 const SCAN_EXTENSIONS = ['.ts', '.tsx'];
 const ALLOW_MARKER = 'security-allow-pii';
 const SECURE_BOUNDARY = 'src/features/auth/token-vault.ts';
@@ -88,7 +91,7 @@ function main() {
   console.log(`[pii-scan] OK - ${files.length} file(s) checked.`);
 }
 
-module.exports = { ALLOW_MARKER, SECURE_BOUNDARY, isExcluded, shouldScan, scanSource };
+module.exports = { ALLOW_MARKER, SECURE_BOUNDARY, SCAN_ROOTS, isExcluded, shouldScan, scanSource };
 
 const invoked = String(process.argv[1] ?? '').replace(/\\/g, '/').endsWith('scripts/pii-leak-scan.cjs');
 if (invoked) main();
