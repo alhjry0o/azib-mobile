@@ -327,6 +327,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"edge_rate_limits": {
+                  Row: {
+                    "bucket_key": string,"hits": number,"updated_at": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket_key": string,"hits"?: number,"updated_at"?: string,"window_start": string
+                  }
+                  Update: {
+                    "bucket_key"?: string,"hits"?: number,"updated_at"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"eligibility_assessments": {
                   Row: {
                     "advisory": boolean,"application_id": string,"band_id": string,"breakdown": NonNullable<Json>,"created_at": string,"data_origin": Database["public"]['Enums']["data_origin"],"evaluated_at": string,"flags": NonNullable<Json>,"gate_passed": boolean,"gates": NonNullable<Json>,"id": string,"rule_version": string,"total_score": number
@@ -1438,6 +1452,9 @@ isOneToOne: false
                            },
 "confirm_disbursement_received":
 { Args: { "p_disbursement_id": string,"p_note": string,"p_outcome": string }; Returns: Json
+                           },
+"consume_rate_limit":
+{ Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: Json
                            },
 "create_donation_intent":
 { Args: { "p_amount": number,"p_anonymous": boolean,"p_idempotency_key": string,"p_note": string,"p_program_id": string }; Returns: Json
