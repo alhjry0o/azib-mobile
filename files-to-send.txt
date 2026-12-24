@@ -1,8 +1,0 @@
-.gitleaks.toml
-.github/workflows/db-contracts.yml
-package.json
-src/adapters/supabase/session-storage.ts
-tests/__tests__/security/session-storage.test.ts
-scripts/pii-leak-scan.cjs
-scripts/security-audit-registry.json
-tests/__tests__/contracts-backend/harness.ts
