@@ -1,0 +1,773 @@
+===============================================
+### FILE: .gitleaks.toml
+===============================================
+
+```
+# P19.2 — gitleaks config. EXTENDS the default rules; removes none of them.
+# The CI step keeps --exit-code=2 (blocking). Nothing here is a severity
+# override and no rule is disabled.
+#
+# WHY PATHS ONLY: the previous [[allowlists]] (plural) form was parsed but not
+# applied to rules inherited via useDefault — proven by the fact that even a
+# trivial exact-path allowlist did not suppress its finding. The singular
+# [allowlist] form is the one consulted for inherited rules. Paths alone also
+# remove any dependence on AND/OR semantics or on the i18n key shape.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Two measured false positives, each guarded by another gate"
+paths = [
+  # 100% GENERATED {path: sha256} map. sync-contracts.cjs writes
+  # createHash('sha256').digest('hex') => 64 hex chars, and the word "tokens"
+  # in a path plus high-entropy hex trips generic-api-key.
+  # COMPENSATING GATE: scripts/check-contracts-vendor.cjs runs inside `lint`
+  # and fails on ANY hand edit, addition or removal in this tree.
+  '''^src/contracts-vendor/manifest\.json$''',
+
+  # Demo seed. Every value is an i18n KEY (namespace:dotted.path), never a
+  # credential; the field name ends with "Key" which trips generic-api-key.
+  # COMPENSATING DOCTRINE: no real data in seed, dataOrigin='demo' everywhere.
+  '''^mocks/seed/offers\.ts$''',
+]
+```
+
+===============================================
+### FILE: .github/workflows/db-contracts.yml
+===============================================
+
+```
+name: db-contracts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Backend contract harness (real local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout azib-mobile
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      - name: Fetch azib-backend at gate-G7a1
+        run: git clone --depth 1 --branch gate-G7a1 https://github.com/alhjry0o/azib-backend.git .backend
+
+      - name: Fetch azib-contracts at the pinned tag
+        run: git clone --depth 1 --branch v0.1.0 https://github.com/alhjry0o/azib-contracts.git .contracts
+
+      - name: Build contracts
+        working-directory: .contracts
+        run: npm ci
+
+      - name: Vendor contracts and generate the backend enums + seed
+        working-directory: .backend
+        run: |
+          node scripts/sync-contracts.mjs ../.contracts
+          node scripts/check-contracts-vendor.mjs
+          node scripts/generate-seed.mjs ../.contracts
+          node scripts/generate-layer1-enums.mjs ../.contracts
+          node scripts/generate-layer1-part2.mjs ../.contracts
+
+      - name: Setup Supabase CLI (pinned)
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Start the local stack
+        working-directory: .backend
+        run: |
+          supabase stop || true
+          # A leftover supabase container can keep a host port bound (54324
+          # here), so `supabase start` fails with "address already in use".
+          # Remove every supabase container by name, then PROVE the port is
+          # free. Cleanup only — never a gate.
+          docker ps -aq --filter "name=supabase_" | xargs -r docker rm -f || true
+          if ss -ltnp 2>/dev/null | grep -q ':54324 '; then
+            echo "port 54324 is still bound after cleanup:" >&2
+            ss -ltnp | grep ':54324 ' >&2 || true
+            exit 1
+          fi
+          if supabase start > /tmp/start.log 2>&1; then
+            echo "local stack started (output suppressed: it prints local keys)"
+          else
+            grep -v -E 'Secret|Access Key|Secret Key|sb_secret_|sb_publishable_' /tmp/start.log || true
+            exit 1
+          fi
+
+      - name: Write the contract fixture (ONE catalog row, zero grants touched)
+        working-directory: .backend
+        run: |
+          cat > supabase/ci/contracts-fixture.sql <<'SQL'
+          -- LOCAL / CI FIXTURE for the mobile contract harness. NOT a migration.
+          -- assistance_applications.program_id is a foreign key and clients hold
+          -- no INSERT grant on assistance_programs, so one catalog row is needed.
+          -- ZERO user rows. No grant, policy or RLS setting is touched here.
+          insert into public.assistance_programs
+            (id, name_key, description_key, status, kind, min_amount, max_amount, currency, data_origin)
+          values
+            ('00000000-0000-4000-8000-0000000000a1',
+             'assistance:programs.contractFixture',
+             'assistance:programs.contractFixtureDesc',
+             'open', 'grant', 1, 1000000, 'YER', 'real')
+          on conflict (id) do nothing;
+          SQL
+
+      - name: Apply migrations, catalog seed and fixture
+        working-directory: .backend
+        run: |
+          supabase db reset \
+            --sql-paths ci/environment.sql \
+            --sql-paths seed.sql \
+            --sql-paths ci/contracts-fixture.sql
+          # Settle wait for the PostgREST schema cache. Not a gate.
+          sleep 5
+
+      - name: Generate database types
+        working-directory: .backend
+        run: |
+          mkdir -p ../build
+          supabase gen types typescript --local > ../build/database.types.ts
+          test -s ../build/database.types.ts
+
+      - name: Drift guard (committed mobile types must match the database)
+        run: npm run db:types:check -- build/database.types.ts
+
+      - name: Export the local public URL and anon key
+        working-directory: .backend
+        run: |
+          supabase status -o env > /tmp/status.env 2>/dev/null
+          url=$(grep -m1 -E '^[A-Z_]*API_URL=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          anon=$(grep -m1 -E '^[A-Z_]*(ANON|PUBLISHABLE)_KEY=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          rm -f /tmp/status.env
+          if [ -z "$url" ] || [ -z "$anon" ]; then
+            echo "could not read API_URL / ANON_KEY from supabase status -o env" >&2
+            exit 1
+          fi
+          {
+            echo "SUPABASE_LOCAL=1"
+            echo "AZIB_CONTRACTS_URL=$url"
+            echo "AZIB_CONTRACTS_ANON_KEY=$anon"
+          } >> "$GITHUB_ENV"
+
+      - name: Backend contract harness
+        run: npm run test:contracts
+
+      - name: Stop the local stack (cleanup only, never a gate)
+        if: always()
+        working-directory: .backend
+        run: supabase stop || true
+```
+
+===============================================
+### FILE: package.json
+===============================================
+
+```
+{
+  "name": "azib-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "overrides": {
+    "cross-spawn": "^7.1.1"
+  },
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "npm run lint:js && npm run lint:arabic && node scripts/check-contracts-vendor.cjs && npm run contracts:check",
+    "lint:js": "expo lint",
+    "lint:arabic": "node scripts/check-hardcoded-arabic.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "web:export": "expo export --platform web",
+    "doctor": "npx expo-doctor",
+    "contracts:check": "node scripts/check-contracts-version.cjs",
+    "contracts:sync": "node scripts/sync-contracts.cjs",
+    "test:contracts": "jest --config jest.contracts.config.js --runInBand",
+    "db:types:check": "node scripts/check-db-types-drift.cjs",
+    "audit:gate": "node scripts/audit-gate.cjs",
+    "security:pii": "node scripts/pii-leak-scan.cjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/cairo": "^0.4.2",
+    "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
+    "@hookform/resolvers": "^7.0.6",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "12.0.1",
+    "@supabase/supabase-js": "2.120.1",
+    "@tanstack/react-query": "^5.107.1",
+    "expo": "~58.1.5",
+    "expo-asset": "~58.0.21",
+    "expo-blur": "~58.0.7",
+    "expo-constants": "~58.0.15",
+    "expo-crypto": "~58.0.9",
+    "expo-device": "~58.0.5",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.13",
+    "expo-font": "~58.0.12",
+    "expo-haptics": "~58.0.8",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-linking": "~58.0.18",
+    "expo-local-authentication": "~58.0.3",
+    "expo-localization": "~58.0.5",
+    "expo-notifications": "~58.1.12",
+    "expo-print": "~58.0.9",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "i18next": "^27.1.0",
+    "lucide-react-native": "^1.72.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-hook-form": "^7.92.0",
+    "react-i18next": "^18.0.1",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.3",
+    "zod": "^3.25.76",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "^58.0.4",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import": "^2.32.0",
+    "expo-doctor": "1.21.9",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.18",
+    "prettier": "^3.10.0",
+    "react-test-renderer": "^19.3.0",
+    "typescript": "~6.0.3"
+  }
+}
+```
+
+===============================================
+### FILE: src/adapters/supabase/session-storage.ts
+===============================================
+
+```
+// SupportedStorage bridge over the EXISTING SecureStore boundary (token-vault).
+// NO AsyncStorage: refresh tokens must never sit unencrypted on disk.
+//
+// TOKEN SPLIT (#36):
+//   * access_token lives in MEMORY ONLY and is never written to disk.
+//   * The persisted copy keeps refresh_token + user + token_type and forces
+//     expires_at to epoch 1 (truthy, unambiguously past) and expires_in to 0
+//     with an empty access_token, so auth-js treats the recovered session as
+//     expired and refreshes it on boot.
+//   * Reads inside the same process return the FULL live session from memory,
+//     so no forced refresh happens mid-session.
+//
+// token-vault exposes ONE slot. The primary key is the first key that ever
+// receives a real session; every other key stays in memory and can never
+// overwrite the token slot.
+import type { TokenVault } from '@/features/auth/token-vault';
+
+/** Structurally assignable to Supabase's SupportedStorage (Promise returns). */
+export interface SessionStorage {
+  readonly isServer?: boolean;
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+}
+
+/** expo-secure-store warns above this size; token-vault owns the fallback. */
+export const SECURE_PAYLOAD_LIMIT = 2048;
+
+/**
+ * Returns the disk-safe copy of a Supabase session, or null when the value is
+ * not a session at all (code verifier, PKCE state, ...). Pure and unit-tested.
+ */
+export function redactSession(raw: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (parsed === null || typeof parsed !== 'object') return null;
+  const session = parsed as Record<string, unknown>;
+  const refresh = session.refresh_token;
+  if (typeof refresh !== 'string' || refresh.length === 0) return null;
+  return JSON.stringify({
+    refresh_token: refresh,
+    token_type: typeof session.token_type === 'string' ? session.token_type : 'bearer',
+    // Forced expiry: epoch second 1 is TRUTHY and unambiguously past, so a
+    // falsy-zero check cannot read it as "no expiry". Boot MUST refresh.
+    expires_at: 1,
+    expires_in: 0,
+    // Never persisted. Kept as an empty string so the Session shape survives.
+    access_token: '',
+    user: session.user ?? null,
+  });
+}
+
+export function createSessionStorage(vault: TokenVault): SessionStorage {
+  const memory = new Map<string, string>();
+  let primaryKey: string | null = null;
+
+  return {
+    isServer: false,
+
+    async getItem(key: string): Promise<string | null> {
+      const live = memory.get(key);
+      if (live !== undefined) return live;
+      if (primaryKey === null || key === primaryKey) {
+        // Boot path: the redacted copy forces a refresh through refresh_token.
+        return vault.read();
+      }
+      return null;
+    },
+
+    async setItem(key: string, value: string): Promise<void> {
+      memory.set(key, value);
+      const redacted = redactSession(value);
+      // Non-session values never touch the secure slot.
+      if (redacted === null) return;
+      if (primaryKey === null) primaryKey = key;
+      if (key !== primaryKey) return;
+      await vault.save(redacted);
+    },
+
+    async removeItem(key: string): Promise<void> {
+      memory.delete(key);
+      if (primaryKey !== null && key === primaryKey) {
+        await vault.clear();
+        primaryKey = null;
+      }
+    },
+  };
+}
+```
+
+===============================================
+### FILE: tests/__tests__/security/session-storage.test.ts
+===============================================
+
+```
+import {
+  SECURE_PAYLOAD_LIMIT,
+  createSessionStorage,
+  redactSession,
+} from '@/adapters/supabase/session-storage';
+
+interface FakeVault {
+  readonly persistent: boolean;
+  save(token: string): Promise<void>;
+  read(): Promise<string | null>;
+  clear(): Promise<void>;
+}
+
+function makeVault(): { vault: FakeVault; disk: () => string | null } {
+  let slot: string | null = null;
+  return {
+    vault: {
+      persistent: true,
+      async save(token: string) { slot = token; },
+      async read() { return slot; },
+      async clear() { slot = null; },
+    },
+    disk: () => slot,
+  };
+}
+
+const SESSION = JSON.stringify({
+  access_token: 'a'.repeat(1200),
+  refresh_token: 'r-123456',
+  token_type: 'bearer',
+  expires_at: 4102444800,
+  expires_in: 3600,
+  user: { id: 'u1', email: 'x@example.invalid' },
+});
+
+describe('session storage token split (#36)', () => {
+  it('never writes the access token to disk', async () => {
+    const { vault, disk } = makeVault();
+    const storage = createSessionStorage(vault);
+    await storage.setItem('sb-key', SESSION);
+    expect(disk()).not.toContain('a'.repeat(1200));
+    expect(disk()).toContain('"access_token":""');
+  });
+
+  it('persists the refresh token and the user shape', async () => {
+    const { vault, disk } = makeVault();
+    await createSessionStorage(vault).setItem('sb-key', SESSION);
+    const parsed = JSON.parse(disk() ?? '{}') as Record<string, unknown>;
+    expect(parsed.refresh_token).toBe('r-123456');
+    expect(parsed.user).toEqual({ id: 'u1', email: 'x@example.invalid' });
+  });
+
+  it('forces expiry on the persisted copy so boot must refresh', async () => {
+    const { vault, disk } = makeVault();
+    await createSessionStorage(vault).setItem('sb-key', SESSION);
+    const parsed = JSON.parse(disk() ?? '{}') as Record<string, unknown>;
+    expect(parsed.expires_at).toBe(1);
+    expect(parsed.expires_in).toBe(0);
+  });
+
+  it('same-process reads return the FULL live session', async () => {
+    const { vault } = makeVault();
+    const storage = createSessionStorage(vault);
+    await storage.setItem('sb-key', SESSION);
+    expect(await storage.getItem('sb-key')).toBe(SESSION);
+  });
+
+  it('a fresh bridge over the same vault returns the redacted boot copy', async () => {
+    const { vault } = makeVault();
+    await createSessionStorage(vault).setItem('sb-key', SESSION);
+    const restarted = createSessionStorage(vault);
+    const recovered = await restarted.getItem('sb-key');
+    expect(recovered).not.toBeNull();
+    const parsed = JSON.parse(recovered ?? '{}') as Record<string, unknown>;
+    expect(parsed.access_token).toBe('');
+    expect(parsed.refresh_token).toBe('r-123456');
+  });
+
+  it('a non-session value never touches the secure slot', async () => {
+    const { vault, disk } = makeVault();
+    const storage = createSessionStorage(vault);
+    await storage.setItem('sb-key', SESSION);
+    await storage.setItem('other-key', 'not-json');
+    expect(disk()).toContain('r-123456');
+    expect(await storage.getItem('other-key')).toBe('not-json');
+  });
+
+  it('removeItem clears both memory and the secure slot', async () => {
+    const { vault, disk } = makeVault();
+    const storage = createSessionStorage(vault);
+    await storage.setItem('sb-key', SESSION);
+    await storage.removeItem('sb-key');
+    expect(disk()).toBeNull();
+    expect(await storage.getItem('sb-key')).toBeNull();
+  });
+
+  it('redactSession refuses values that are not a session', () => {
+    expect(redactSession('not-json')).toBeNull();
+    expect(redactSession('{"a":1}')).toBeNull();
+    expect(redactSession('{"refresh_token":""}')).toBeNull();
+    expect(redactSession('null')).toBeNull();
+  });
+
+  it('a typical redacted payload stays under the SecureStore warning limit', () => {
+    const redacted = redactSession(SESSION) ?? '';
+    expect(redacted.length).toBeLessThan(SECURE_PAYLOAD_LIMIT);
+  });
+});
+```
+
+===============================================
+### FILE: scripts/pii-leak-scan.cjs
+===============================================
+
+```
+#!/usr/bin/env node
+// P19.2 — static PII leak scan. It COMPLEMENTS the backend pgTAP scan (which
+// covers the public projections); this one covers what only the client can leak:
+//   1. console.* carrying a sensitive identifier
+//   2. a token/session key written to AsyncStorage
+//   3. expo-secure-store imported outside its single boundary (ADR-0022)
+// Escape hatch: `// security-allow-pii` on the SAME line.
+// .cjs + module.exports so it is both a CLI and unit-testable (ADR-0125).
+const SCAN_ROOTS = ['src', 'app'];
+const SCAN_EXTENSIONS = ['.ts', '.tsx'];
+const ALLOW_MARKER = 'security-allow-pii';
+const SECURE_BOUNDARY = 'src/features/auth/token-vault.ts';
+
+const SENSITIVE = /\b(phone|phoneNumber|national_id|nationalId|identityHash|identity_hash|phoneHash|phone_hash|password|access_token|refresh_token|iban|cvv)\b/;
+const CONSOLE_CALL = /\bconsole\s*\.\s*(log|info|warn|error|debug|trace)\s*\(/;
+const ASYNC_WRITE = /\bAsyncStorage\s*\.\s*(setItem|mergeItem|multiSet|multiMerge)\s*\(/;
+const TOKEN_KEY = /['"][^'"]*(token|session|auth|jwt)[^'"]*['"]/i;
+const SECURE_IMPORT = /from\s*['"]expo-secure-store['"]/;
+
+function normalizePath(p) {
+  return String(p).replace(/\\/g, '/');
+}
+
+function isExcluded(path) {
+  const p = normalizePath(path);
+  return (
+    p.includes('/__tests__/') ||
+    p.includes('/contracts-vendor/') ||
+    p.includes('/node_modules/') ||
+    p.endsWith('.d.ts')
+  );
+}
+
+function shouldScan(path) {
+  const p = normalizePath(path);
+  if (isExcluded(p)) return false;
+  if (!SCAN_ROOTS.some((root) => p === root || p.startsWith(`${root}/`))) return false;
+  return SCAN_EXTENSIONS.some((ext) => p.endsWith(ext));
+}
+
+function scanSource(source, path) {
+  if (!shouldScan(path)) return [];
+  const violations = [];
+  const lines = String(source).split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? '';
+    if (line.includes(ALLOW_MARKER)) continue;
+    const at = { file: normalizePath(path), line: i + 1 };
+    if (CONSOLE_CALL.test(line) && SENSITIVE.test(line)) {
+      violations.push({ ...at, code: 'CONSOLE_PII' });
+    }
+    if (ASYNC_WRITE.test(line) && TOKEN_KEY.test(line)) {
+      violations.push({ ...at, code: 'ASYNC_TOKEN' });
+    }
+    if (SECURE_IMPORT.test(line) && normalizePath(path) !== SECURE_BOUNDARY) {
+      violations.push({ ...at, code: 'SECURESTORE_BOUNDARY' });
+    }
+  }
+  return violations;
+}
+
+function main() {
+  const { readdirSync, readFileSync, statSync } = require('node:fs');
+  const { join } = require('node:path');
+  const files = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of entries) {
+      if (name === 'node_modules' || name.startsWith('.')) continue;
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (shouldScan(full)) files.push(full);
+    }
+  };
+  for (const root of SCAN_ROOTS) walk(root);
+  const violations = files.flatMap((f) => scanSource(readFileSync(f, 'utf8'), f));
+  if (violations.length > 0) {
+    for (const v of violations) console.error(`[pii-scan] ${v.file}:${v.line} ${v.code}`);
+    console.error(`[pii-scan] ${violations.length} violation(s).`);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`[pii-scan] OK - ${files.length} file(s) checked.`);
+}
+
+module.exports = { ALLOW_MARKER, SECURE_BOUNDARY, isExcluded, shouldScan, scanSource };
+
+const invoked = String(process.argv[1] ?? '').replace(/\\/g, '/').endsWith('scripts/pii-leak-scan.cjs');
+if (invoked) main();
+```
+
+===============================================
+### FILE: scripts/security-audit-registry.json
+===============================================
+
+```
+{
+  "$comment": "P19.2 — named supply-chain registry. Matched by package+severity. id is filled from the real npm audit output; null means the advisory id was not available when this entry was written and MUST be completed from the CI log. reviewAt is a PHASE GATE, not an invented date. Only high/critical severities are allowed here.",
+  "entries": [
+    {
+      "id": null,
+      "package": "cross-spawn",
+      "severity": "critical",
+      "reachability": "build-time CLI argument escaping",
+      "verdict": "FIXED",
+      "reason": "Pinned by package.json overrides to ^7.1.1, derived from the advisory range >=7.0.0 <7.1.1. Layer 1 still fails on ANY critical, so this entry documents the fix and never grants an exception.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": null,
+      "package": "plist",
+      "severity": "high",
+      "reachability": "build-time only (iOS plist parsing via simple-plist <- xcode <- @expo/config-plugins)",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "Runs during Expo prebuild on trusted local project files. It is not shipped in the app bundle and never parses untrusted runtime input. No fix is available at any version compatible with Expo SDK 58.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": null,
+      "package": "domutils",
+      "severity": "high",
+      "reachability": "reachable only through react-native-svg / css-select",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "CONDITIONAL: the app renders only internally authored SVG (lucide icons and our own charts). ADR-0100 forbids WebView/HTML, so no untrusted markup is ever parsed. fixAvailable=false. Re-review immediately if external SVG or HTML rendering is introduced.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": null,
+      "package": "css-select",
+      "severity": "high",
+      "reachability": "reachable only through react-native-svg",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "CONDITIONAL: same internal-SVG-only argument as domutils. fixAvailable=false. Re-review if untrusted markup rendering is ever introduced.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": "GHSA-wp8c-jm64-5g84",
+      "package": "parse5",
+      "severity": "high",
+      "reachability": "test tooling only (jsdom <- jest-environment-jsdom <- jest-expo)",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "Development dependency reached only by the Jest jsdom environment. It is not shipped in the application bundle and never parses untrusted input at runtime. CVSS 7.5.",
+      "reviewAt": "P21"
+    },
+    {
+      "id": null,
+      "package": "ws",
+      "severity": "high",
+      "reachability": "development tooling WebSocket server (Metro / test stack)",
+      "verdict": "SCHEDULED",
+      "reason": "A fix exists but the required bump lands inside react-native's dependency tree and may break the development toolchain. Deferred to the P20 device-verification phase where a Metro/Worklets regression can actually be observed.",
+      "reviewAt": "P20"
+    },
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "severity": "high",
+      "reachability": "runtime schema parsing of the user's OWN form input",
+      "verdict": "RISK_ACCEPTED",
+      "reason": "Schemas validate the signed-in user's own form input; server reads do not pass through zod, and every bounded collection carries .max(). Migrating v3 to v4 is a breaking major that also conflicts with the vendored contracts generation, so it is SCHEDULED with #128 for P20/P21.",
+      "reviewAt": "P20"
+    }
+  ]
+}
+```
+
+===============================================
+### FILE: tests/__tests__/contracts-backend/harness.ts
+===============================================
+
+```
+// Real-stack fixtures for the backend contract harness. NO behavioural mock.
+//
+// The client is built directly (not via createSupabaseClient) because that
+// factory pulls token-vault -> react-native + expo-secure-store. This harness
+// tests the ADAPTERS, not the client factory.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createSupabaseProgramRepository } from '@/repositories/supabase/programs';
+
+export interface ContractContext {
+  readonly client: SupabaseClient;
+  readonly userId: string;
+  readonly email: string;
+  dispose(): Promise<void>;
+}
+
+/** Local-only. The harness must never be pointed at a hosted project. */
+const LOCAL_URL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/;
+
+export function stackEnv(): { url: string; anonKey: string } {
+  const url = process.env.AZIB_CONTRACTS_URL ?? '';
+  const anonKey = process.env.AZIB_CONTRACTS_ANON_KEY ?? '';
+  if (process.env.SUPABASE_LOCAL !== '1' || url.length === 0 || anonKey.length === 0) {
+    throw new Error(
+      'contracts-backend needs a REAL local stack: SUPABASE_LOCAL=1 + ' +
+        'AZIB_CONTRACTS_URL + AZIB_CONTRACTS_ANON_KEY. ' +
+        'Run it through .github/workflows/db-contracts.yml.',
+    );
+  }
+  if (!LOCAL_URL.test(url)) {
+    throw new Error(`refusing a non-local target for the contract harness: ${url}`);
+  }
+  return { url, anonKey };
+}
+
+export function newClient(): SupabaseClient {
+  const { url, anonKey } = stackEnv();
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+function suffix(): string {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+export function uniqueKey(prefix: string): string {
+  return `${prefix}-${suffix()}`;
+}
+
+/**
+ * One throwaway account per suite. config.jsonc sets enable_confirmations=false,
+ * so signUp returns a session immediately and sends NO email.
+ */
+export async function makeContext(): Promise<ContractContext> {
+  const client = newClient();
+  const email = `contract-${Date.now()}-${suffix()}@example.invalid`;
+  const { data, error } = await client.auth.signUp({
+    email,
+    password: 'Contract-Pass-1234',
+  });
+  if (error || !data.user || !data.session) {
+    throw new Error(
+      `signUp failed (auth.email.enable_confirmations must be false): ${
+        error?.message ?? 'no session returned'
+      }`,
+    );
+  }
+  const userId = data.user.id;
+  return {
+    client,
+    userId,
+    email,
+    async dispose(): Promise<void> {
+      await client.auth.signOut();
+    },
+  };
+}
+
+/**
+ * The fixture seeds exactly ONE open, real catalog program. It is DISCOVERED
+ * here, never hard-coded, so the workflow and the harness share no literal id.
+ */
+export async function seededProgramId(client: SupabaseClient): Promise<string> {
+  const listed = await createSupabaseProgramRepository(client).list({ limit: 5 });
+  if (!listed.ok) {
+    throw new Error(`programs.list failed: ${listed.error.meta.code ?? listed.error.kind}`);
+  }
+  const first = listed.value.items[0];
+  if (!first) {
+    throw new Error(
+      'no readable assistance_programs row. db-contracts.yml must apply ' +
+        'ci/contracts-fixture.sql after the catalog seed.',
+    );
+  }
+  return first.id;
+}
+```
+
