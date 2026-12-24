@@ -1,5 +1,6 @@
 interface Violation { file: string; line: number; code: string }
 interface ScanModule {
+  SCAN_ROOTS: readonly string[];
   shouldScan(path: string): boolean;
   isExcluded(path: string): boolean;
   scanSource(source: string, path: string): Violation[];
@@ -53,5 +54,18 @@ describe('pii leak scan', () => {
     expect(scan.scanSource('console.log(phone); // security-allow-pii', 'src/a.ts')).toEqual([]);
     const twoLines = '// security-allow-pii\nconsole.log(phone);';
     expect(scan.scanSource(twoLines, 'src/a.ts')).toHaveLength(1);
+  });
+
+  // P19.3 — compensating control for the gitleaks path allowlist.
+  it('covers mocks so the gitleaks-allowed seed file has an automated guard', () => {
+    expect(scan.SCAN_ROOTS).toContain('mocks');
+    expect(scan.shouldScan('mocks/seed/offers.ts')).toBe(true);
+  });
+
+  it('flags a leak inside mocks exactly as it does inside src', () => {
+    const v = scan.scanSource('console.log(partner.contactPhone);', 'mocks/seed/offers.ts');
+    expect(v).toHaveLength(1);
+    expect(v[0]?.code).toBe('CONSOLE_PII');
+    expect(v[0]?.file).toBe('mocks/seed/offers.ts');
   });
 });
