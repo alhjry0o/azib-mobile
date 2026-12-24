@@ -1,17 +1,17 @@
 {
-  "$comment": "P19.2 — named supply-chain registry. Matched by package+severity. id is filled from the real npm audit output; null means the advisory id was not available when this entry was written and MUST be completed from the CI log. reviewAt is a PHASE GATE, not an invented date. Only high/critical severities are allowed here.",
+  "$comment": "P19.2/P19.3 — named supply-chain registry, permanently kept in scripts/ because it is machine-read gate data, not prose. Matched by package+severity. Advisory ids are copied from the measured npm audit output. css-select has NO direct advisory (via[] is strings only), so id:null is legitimate and its roots are named. reviewAt is a PHASE GATE, not an invented date. Only high/critical severities are allowed here.",
   "entries": [
     {
-      "id": null,
+      "id": "GHSA-ghv9-86vm-4v8m",
       "package": "cross-spawn",
       "severity": "critical",
       "reachability": "build-time CLI argument escaping",
       "verdict": "FIXED",
-      "reason": "Pinned by package.json overrides to ^7.1.1, derived from the advisory range >=7.0.0 <7.1.1. Layer 1 still fails on ANY critical, so this entry documents the fix and never grants an exception.",
+      "reason": "Pinned by package.json overrides to ^7.1.1, derived from the advisory range >=7.0.0 <7.1.1. Also covered by GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f. Layer 1 still fails on ANY critical, so this entry documents the fix and never grants an exception.",
       "reviewAt": "P20"
     },
     {
-      "id": null,
+      "id": "GHSA-rwwr-mcmf-whxp",
       "package": "plist",
       "severity": "high",
       "reachability": "build-time only (iOS plist parsing via simple-plist <- xcode <- @expo/config-plugins)",
@@ -20,21 +20,21 @@
       "reviewAt": "P20"
     },
     {
-      "id": null,
+      "id": "GHSA-42h4-gpjh-8xhf",
       "package": "domutils",
       "severity": "high",
       "reachability": "reachable only through react-native-svg / css-select",
       "verdict": "RISK_ACCEPTED",
-      "reason": "CONDITIONAL: the app renders only internally authored SVG (lucide icons and our own charts). ADR-0100 forbids WebView/HTML, so no untrusted markup is ever parsed. fixAvailable=false. Re-review immediately if external SVG or HTML rendering is introduced.",
+      "reason": "CONDITIONAL: the app renders only internally authored SVG (lucide icons and our own charts). ADR-0100 forbids WebView/HTML, so no untrusted markup is ever parsed. Also covered by GHSA-67qx-9g9r-35qr. fixAvailable=false. Re-review immediately if external SVG or HTML rendering is introduced.",
       "reviewAt": "P20"
     },
     {
       "id": null,
       "package": "css-select",
       "severity": "high",
-      "reachability": "reachable only through react-native-svg",
+      "reachability": "reachable only through react-native-svg; transitive node, no direct advisory",
       "verdict": "RISK_ACCEPTED",
-      "reason": "CONDITIONAL: same internal-SVG-only argument as domutils. fixAvailable=false. Re-review if untrusted markup rendering is ever introduced.",
+      "reason": "CONDITIONAL: npm audit reports this package as high with via[] containing strings only. Its direct roots are css-what and domutils, so no advisory id exists for this node and id:null is legitimate. Same internal-SVG-only argument as domutils. fixAvailable=false. Re-review if untrusted markup rendering is ever introduced.",
       "reviewAt": "P20"
     },
     {
@@ -47,7 +47,7 @@
       "reviewAt": "P21"
     },
     {
-      "id": null,
+      "id": "GHSA-37g9-w4hg-h9qr",
       "package": "ws",
       "severity": "high",
       "reachability": "development tooling WebSocket server (Metro / test stack)",
