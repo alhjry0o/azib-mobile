@@ -30,8 +30,8 @@ jobs:
       - name: Install (npm ci)
         run: npm ci
 
-      - name: Fetch azib-backend at gate-G7a1
-        run: git clone --depth 1 --branch gate-G7a1 https://github.com/alhjry0o/azib-backend.git .backend
+      - name: Fetch azib-backend at gate-G7a2
+        run: git clone --depth 1 --branch gate-G7a2 https://github.com/alhjry0o/azib-backend.git .backend
 
       - name: Fetch azib-contracts at the pinned tag
         run: git clone --depth 1 --branch v0.1.0 https://github.com/alhjry0o/azib-contracts.git .contracts
