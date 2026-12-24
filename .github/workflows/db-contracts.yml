@@ -148,10 +148,6 @@ jobs:
           exit 1
           fi
           {
-            echo "SUPABASE_URL=$url"
-            echo "SUPABASE_ANON_KEY=$anon"
-            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
-            echo "SERVICE_ROLE_KEY=$service"
             echo "AZIB_RL_WINDOW_SECONDS=60"
             echo "AZIB_RL_PRE_LIMIT=30"
             echo "AZIB_RL_POST_LIMIT=20"
