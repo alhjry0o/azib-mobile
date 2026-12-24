@@ -12,8 +12,12 @@ import {
   type Actor,
 } from './security-helpers';
 
-const BUCKET = 'avatars-public-optional';
-const IMAGE_MAX = 5242880; // RULES_V1.documentLimits.imageMaxBytes, capped for images
+// application-docs has a 10MiB bucket limit, so a 5MiB+1 object can be
+// uploaded and then refused by the FUNCTION (413). avatars-public-optional
+// has a 5MiB bucket limit and would reject the upload before enforcement.
+const BUCKET = 'application-docs';
+const KIND = 'application-doc';
+const IMAGE_MAX = 5242880; // RULES_V1.documentLimits.imageMaxBytes
 
 describe('validate-upload post enforcement (HTTP)', () => {
   let owner: Actor;
@@ -34,7 +38,7 @@ describe('validate-upload post enforcement (HTTP)', () => {
     await uploadObject(owner, BUCKET, relative, pngBytes(2048), 'image/png');
     const reply = await callFunction('validate-upload', owner.accessToken, {
       mode: 'post',
-      kind: 'avatar',
+      kind: KIND,
       objectPath: relative,
       declaredMimeType: 'image/png',
     });
@@ -52,7 +56,7 @@ describe('validate-upload post enforcement (HTTP)', () => {
 
     const reply = await callFunction('validate-upload', owner.accessToken, {
       mode: 'post',
-      kind: 'avatar',
+      kind: KIND,
       objectPath: relative,
       declaredMimeType: 'image/png',
     });
@@ -66,7 +70,7 @@ describe('validate-upload post enforcement (HTTP)', () => {
     await uploadObject(owner, BUCKET, relative, pngBytes(IMAGE_MAX + 1), 'image/png');
     const reply = await callFunction('validate-upload', owner.accessToken, {
       mode: 'post',
-      kind: 'avatar',
+      kind: KIND,
       objectPath: relative,
       declaredMimeType: 'image/png',
     });
@@ -78,7 +82,7 @@ describe('validate-upload post enforcement (HTTP)', () => {
   it('refuses a path outside the caller prefix with 403 before any read', async () => {
     const reply = await callFunction('validate-upload', owner.accessToken, {
       mode: 'post',
-      kind: 'avatar',
+      kind: KIND,
       objectPath: `${stranger.userId}/steal.png`,
       declaredMimeType: 'image/png',
     });
