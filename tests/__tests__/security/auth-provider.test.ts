@@ -3,6 +3,7 @@
 // emptied setupFiles and must not pull React Native through the stores.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseAuthProvider } from '@/providers/supabase/auth';
+import type { DeleteAccountInput } from '@/providers/contracts/auth';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSettingsStore } from '@/stores/settings.store';
 
@@ -129,9 +130,11 @@ describe('supabase auth provider', () => {
 
   it('account deletion scheduling stays NotConnected, never fabricated', async () => {
     const { client } = fakeClient({});
-    const result = await createSupabaseAuthProvider(client).requestAccountDeletion({
-      reasonKey: 'settings:delete.reason',
-    });
+    // The capability returns NotConnected BEFORE using its input, so this test
+    // asserts the refusal, not the contract's field names.
+    const result = await createSupabaseAuthProvider(client).requestAccountDeletion(
+      {} as DeleteAccountInput,
+    );
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.kind).toBe('NotConnected');
