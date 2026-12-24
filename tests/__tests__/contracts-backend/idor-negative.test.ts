@@ -67,14 +67,16 @@ describe('IDOR and privilege negatives (HTTP)', () => {
     expect((check.data as Record<string, unknown>).notes).not.toBe('tampered');
   });
 
-  it('a non-owner DELETE affects zero rows', async () => {
-    const { data, error } = await stranger.client
+  it('a non-owner DELETE is refused by the missing grant, before any policy', async () => {
+    // application_documents carries NO client DELETE grant (0023). Per ADR-0009
+    // a missing-grant denial raises 42501 BEFORE RLS — it is not "zero rows".
+    // No grant is widened to make this look like a silent no-op.
+    const { error } = await stranger.client
       .from('application_documents')
       .delete()
-      .eq('application_id', applicationId)
-      .select('id');
-    expect(error).toBeNull();
-    expect(data ?? []).toEqual([]);
+      .eq('application_id', applicationId);
+    expect(error).not.toBeNull();
+    expect((error as { code?: string }).code).toBe('42501');
   });
 
   it('anon is refused by privileges on a private table', async () => {
