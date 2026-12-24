@@ -53,6 +53,11 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 3.6.0
+        
+      - name: Setup Deno (functions serve)
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
       - name: Start the local stack
         working-directory: .backend
@@ -130,8 +135,42 @@ jobs:
             echo "AZIB_CONTRACTS_ANON_KEY=$anon"
           } >> "$GITHUB_ENV"
 
-      - name: Backend contract harness
-        run: npm run test:contracts
+      - name: Prepare local functions env (keys never logged)
+        working-directory: .backend
+        run: |
+          supabase status -o env > /tmp/status.env 2>/dev/null
+          url=$(grep -m1 -E '^[A-Z_]*API_URL=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          anon=$(grep -m1 -E '^[A-Z_]*(ANON|PUBLISHABLE)_KEY=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          service=$(grep -m1 -E '^[A-Z_]*(SERVICE_ROLE|SECRET)_KEY=' /tmp/status.env | cut -d= -f2- | tr -d '"')
+          rm -f /tmp/status.env
+          if [ -z "$url" ] || [ -z "$anon" ] || [ -z "$service" ]; then
+          echo "could not read local keys for functions serve" >&2
+          exit 1
+          fi
+          {
+            echo "SUPABASE_URL=$url"
+            echo "SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "SERVICE_ROLE_KEY=$service"
+            echo "AZIB_RL_WINDOW_SECONDS=60"
+            echo "AZIB_RL_PRE_LIMIT=30"
+            echo "AZIB_RL_POST_LIMIT=20"
+          } > .env.functions
+          
+      - name: Backend contract harness (serves validate-upload)
+        run: |
+          cd .backend
+          supabase functions serve validate-upload --env-file .env.functions > /tmp/functions.log 2>&1 &
+          FUNCTIONS_PID=$!
+          cd ..
+          sleep 5
+          npm run test:contracts
+          STATUS=$?
+          kill "$FUNCTIONS_PID" || true
+          if [ "$STATUS" -ne 0 ]; then
+            grep -v -E 'Secret|Access Key|Secret Key|sb_secret_|sb_publishable_' /tmp/functions.log || true
+            exit "$STATUS"
+          fi
 
       - name: Stop the local stack (cleanup only, never a gate)
         if: always()
