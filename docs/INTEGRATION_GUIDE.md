@@ -41,3 +41,31 @@
 
 ### 🔴 تنبيه أمني
 بعد backend `0050`، **إخفاء الصفوف المؤرشفة صار تضييق قراءة في المُهايئ لا ضابط RLS**. RLS بقي **مالكاً**، لكن **صف مؤرشف مقروء لمالكه عبر API مباشر**.
+
+---
+
+## P19 — ما اتصل وما بقي (2026-12-17)
+
+### اتصل فعلاً بدليل HTTP/RPC على stack حقيقي
+| المسار | الدليل |
+|---|---|
+| سياسة كلمة المرور خادمياً (8 · letters_digits · secure_password_change) | `password-policy.test.ts` (5) |
+| `validate-upload mode:'post'` — بايتات + حذف المخالف | `upload-enforcement.test.ts` (4) |
+| `export_my_data` — بلا طرف آخر ولا تقييم | `privacy-lifecycle.test.ts` (5) |
+| `request_account_deletion` — أرشفة · `retentionDays:null` | `privacy-lifecycle.test.ts` |
+| استعادة الجلسة بعد إعادة التشغيل | `session-recovery.test.ts` (3) |
+| IDOR / كتابة عابرة / anon | `idor-negative.test.ts` (4) |
+
+### بقي NotConnected أو غير مربوط
+- **`mode:'post'` لم يُربط بتدفق الرفع في التطبيق** (`features/**` محظورة).
+- **تنظيف الخروج بمسار backend فقط** — مسار demo غير مربوط.
+- **`submit-application` (HMAC) لم يُستدعَ HTTPياً** — typecheck فقط.
+- **8 قدرات Auth** · دفع/SMS/بريد/Push · **FTS خلفي (#142)** · **البثّ الحيّ (#143)**.
+- **إبطال الجلسات (B22)** · **بوابة demo (82 ملفاً)**.
+
+### تشغيل الحاضنة
+**لا تُشغَّل محلياً بلا stack.** `.github/workflows/db-contracts.yml`: تنظيف حاويات `supabase_*` + إثبات خلو **54324** → استنساخ backend عند **`gate-G7a3`** + contracts `v0.1.0` → توليد → `supabase start` (محجوب) → `db reset` بالبذر والـfixture → **حارس الانحراف** → `npm run test:contracts` (**11/98 مُؤلَّف**).
+**ترفض أي هدف غير محلي** وتشترط `SUPABASE_LOCAL=1`. **`npm test` لا يشغّلها** (**349/2017**).
+
+### بوابات أمنية في `ci.yml`
+**gitleaks · `audit:gate` · `security:pii`** — **بلا `continue-on-error` ولا `|| true`**.
