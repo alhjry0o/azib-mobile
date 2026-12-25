@@ -487,9 +487,10 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 ---
 
 ## 25) CI
-**`ci.yml`:** `npm ci` → **Expo Doctor (مثبّت)** → audit (informational) → `lint` (العربية + حارس checksum + **`contracts:check`**) → **Dead Buttons Check** → `typecheck` → `test --ci` → `web:export`.
+**`ci.yml`:** checkout → **gitleaks** → setup-node → `npm ci` → **Expo Doctor (مثبّت)** → **`audit:gate`** (critical=0 · كل جذر high مُدرَج) → **`security:pii`** → `lint` (العربية + حارس checksum + `contracts:check`) → **Dead Buttons Check** → `typecheck` → `test --ci` (**349/2017**) → `web:export`.
+**🔴 لا `continue-on-error` ولا `|| true` على أي بوابة** — خطوة audit الصورية أُزيلت.
 
-**`db-contracts.yml` (منفصل):** استنساخ backend عند **`gate-G7a1`** + contracts عند `v0.1.0` → توليد الـenums/البذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر والـfixture → **حارس انحراف الأنواع** → `test:contracts` (**6/77**). **لا `continue-on-error` على أي بوابة.**
+**`db-contracts.yml` (منفصل):** تنظيف حاويات `supabase_*` المتخلّفة + **إثبات خلو المنفذ 54324** → استنساخ backend عند **`gate-G7a3`** + contracts عند `v0.1.0` → توليد الـenums/البذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر والـfixture → **حارس انحراف الأنواع** → `test:contracts` (**11/98 مُؤلَّف — بانتظار تثبيت من السجل**). **لا `continue-on-error` على أي بوابة.**
 **`contracts:check` غير مربوط بعد** — يُربط بعد سطر `CONTRACTS_VERSION` (#130).
 **لا `continue-on-error` على أي بوابة جودة.**
 
@@ -596,3 +597,8 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 97. **مسار غير ممنوح ⇒ Forbidden/NotConnected صادق — لا تضعيف منح لتمرير عقد.**
 98. **فلتر الأرشفة في قراءة المُهايئ لا في سياسة SELECT (وإلا منعت الأرشفة بـ42501).**
 99. **إزالة `preset` من إعداد Jest تُزيل التحويل؛ و`setupFiles: []` لا يُلغي المدموج ⇒ preset مخصّص.**
+100. **اسم الكائن في Storage يشمل بادئة المالك** — التجريد للتفويض فقط، والاسم الكامل للتنزيل والحذف.
+101. **حد الحاوية يسبق الدالة** — مسبار الحجم يختار حاوية حدّها أعلى من الحالة.
+102. **`expires_at=1` لا `0`** لفرض انتهاء truthy وماضٍ.
+103. **الوسم العابر يشمل المهاجرات والتهيئة وكود الدالة** (`gate-G7a3`).
+104. **سجل audit في `scripts/` دائماً** — بيانات آلة لا نثر توثيقي.
