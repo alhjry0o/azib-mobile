@@ -194,6 +194,7 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('expo-device', () => ({ isDevice: true }));
 jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
+  setNotificationHandler: jest.fn(),
   scheduleNotificationAsync: jest.fn(async () => 'mock-notification'),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   getPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
