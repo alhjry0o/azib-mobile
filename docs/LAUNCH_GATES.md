@@ -250,7 +250,7 @@
 | البند | القيمة |
 |---|---|
 | mobile `ci.yml` | **349 suites / 2017 tests** |
-| mobile `db-contracts` | **11 / 98 — مُؤلَّف بانتظار تثبيت من السجل** |
+| mobile `db-contracts` | **11 suites / 98 tests — مقيس** |
 | backend | **51 مهاجرة · 44 ملف pgTAP / 219 توكيداً · 58 جدولاً · 11 دالة** |
 | contracts · Admin | **43/329** · **6/25** |
 | الوسوم | `gate-G7b` (mobile) · **`gate-G7a3`** (backend — ما يعتمد عليه workflow الموبايل) |
