@@ -64,3 +64,35 @@ export function createTokenVault(
     },
   });
 }
+
+// ---------------------------------------------------------------------------
+// P20 (#100, ق-6): ADDITIVE named slots. ADR-0022 = ONE boundary MODULE, not one
+// slot. The default slot above (createTokenVault / REFRESH_TOKEN_KEY) is kept
+// literally identical so the 9+3 session tests cannot regress.
+//
+// Named slots differ deliberately from the token vault: they PROPAGATE storage
+// failures (no silent memory fallback). Disk persistence for plans/checklists
+// must fail honestly (invariant #62) rather than pretend a write landed.
+// Native only — the caller (secure-persistence) owns the web fallback.
+// ---------------------------------------------------------------------------
+export interface NamedSlot {
+  save(value: string): Promise<void>;
+  read(): Promise<string | null>;
+  clear(): Promise<void>;
+}
+
+export function createNamedSlot(key: string): NamedSlot {
+  return Object.freeze({
+    async save(value: string): Promise<void> {
+      await SecureStore.setItemAsync(key, value, {
+        keychainAccessible: SecureStore.WHEN_UNLOCKED,
+      });
+    },
+    async read(): Promise<string | null> {
+      return (await SecureStore.getItemAsync(key)) ?? null;
+    },
+    async clear(): Promise<void> {
+      await SecureStore.deleteItemAsync(key);
+    },
+  });
+}
