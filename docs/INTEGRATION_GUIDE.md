@@ -64,7 +64,7 @@
 - **إبطال الجلسات (B22)** · **بوابة demo (82 ملفاً)**.
 
 ### تشغيل الحاضنة
-**لا تُشغَّل محلياً بلا stack.** `.github/workflows/db-contracts.yml`: تنظيف حاويات `supabase_*` + إثبات خلو **54324** → استنساخ backend عند **`gate-G7a3`** + contracts `v0.1.0` → توليد → `supabase start` (محجوب) → `db reset` بالبذر والـfixture → **حارس الانحراف** → `npm run test:contracts` (**11/98 مُؤلَّف**).
+**لا تُشغَّل محلياً بلا stack.** `.github/workflows/db-contracts.yml`: تنظيف حاويات `supabase_*` + إثبات خلو **54324** → استنساخ backend عند **`gate-G7a3`** + contracts `v0.1.0` → توليد → `supabase start` (محجوب) → `db reset` بالبذر والـfixture → **حارس الانحراف** → `npm run test:contracts` (**11/98**).
 **ترفض أي هدف غير محلي** وتشترط `SUPABASE_LOCAL=1`. **`npm test` لا يشغّلها** (**349/2017**).
 
 ### بوابات أمنية في `ci.yml`
