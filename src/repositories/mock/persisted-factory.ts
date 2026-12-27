@@ -10,7 +10,7 @@
 // (start empty); a storage rejection is surfaced as an AppError, never swallowed.
 import type { ZodType } from 'zod';
 import type { MockRepositoryOptions } from './profile';
-import { AppError, toAppError } from '@/core/errors';
+import { AppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
 import type { BaseEntity, CrudRepository, ListQuery, PagedResult } from '../types';
 import { createSecureJsonStore, type SecureJsonStore } from './secure-persistence';
