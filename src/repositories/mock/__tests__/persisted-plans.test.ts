@@ -8,15 +8,19 @@ import { createSecureJsonStore } from '../secure-persistence';
 // AsyncStorage.clear() no longer isolates them. Each test uses a UNIQUE storage
 // key (the SecureStore jest mock is a per-file Map). Contract runs already do
 // this; the persistence suite below migrates from fixed keys + clear() to keys.
-let planKeyCounter = 0;
-let checklistKeyCounter = 0;
-
+let planSeq = 0;
+let checklistSeq = 0;
+let planKey = '';
+let checklistKey = '';
 describe('MockBudgetPlanRepository (contract)', () => {
+  // ONE key per TEST, not per getRepo() call: the protected contract may call
+  // getRepo() more than once inside a single test and must see the same data.
+  beforeEach(() => {
+    planSeq += 1;
+    planKey = `test-plan-${planSeq}`;
+  });
   crudRepositoryContract({
-    getRepo: () => {
-      planKeyCounter += 1;
-      return createMockBudgetPlanRepository({ storageKey: `test-plan-${planKeyCounter}` });
-    },
+    getRepo: () => createMockBudgetPlanRepository({ storageKey: planKey }),
     validCreate: { ownerId: 'owner-1', name: 'Plan A' },
     invalidCreate: { ownerId: '', name: '' },
     validUpdate: { name: 'Plan B' },
@@ -25,11 +29,12 @@ describe('MockBudgetPlanRepository (contract)', () => {
 });
 
 describe('MockChecklistRepository (contract)', () => {
+  beforeEach(() => {
+    checklistSeq += 1;
+    checklistKey = `test-checklist-${checklistSeq}`;
+  });
   crudRepositoryContract({
-    getRepo: () => {
-      checklistKeyCounter += 1;
-      return createMockChecklistRepository({ storageKey: `test-checklist-${checklistKeyCounter}` });
-    },
+    getRepo: () => createMockChecklistRepository({ storageKey: checklistKey }),
     validCreate: {
       ownerId: 'owner-1',
       templateKey: 'essentials',
