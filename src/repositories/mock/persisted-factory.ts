@@ -1,17 +1,19 @@
-// Offline-first CRUD mock backed by AsyncStorage (P14, D-3).
-// Used ONLY by budget plans and checklists: the repository stays the single
-// source of truth (ADR-0002), works without network, and is swapped for a
-// Supabase adapter in P18. No Zustand for data that syncs.
+// Offline-first CRUD mock (P14, D-3). Used ONLY by budget plans and checklists:
+// the repository stays the single source of truth (ADR-0002), works without
+// network, and is swapped for a Supabase adapter in P18. No Zustand for data
+// that syncs.
 //
-// Write order: persist FIRST, then commit to memory — a failed write never
-// leaves a half-applied state. Corrupt payloads are ignored (start empty);
-// a storage rejection is surfaced as an AppError, never swallowed.
-import AsyncStorage from '@react-native-async-storage/async-storage';
+// P20 (#100): persistence moved from plaintext AsyncStorage to encrypted
+// SecureStore chunks via secure-persistence (native). Web keeps AsyncStorage
+// (declared). Write order is unchanged: persist FIRST, then commit to memory —
+// a failed write never leaves a half-applied state. Corrupt payloads are ignored
+// (start empty); a storage rejection is surfaced as an AppError, never swallowed.
 import type { ZodType } from 'zod';
 import type { MockRepositoryOptions } from './profile';
 import { AppError, toAppError } from '@/core/errors';
 import { ok, type Result } from '@/core/result';
 import type { BaseEntity, CrudRepository, ListQuery, PagedResult } from '../types';
+import { createSecureJsonStore, type SecureJsonStore } from './secure-persistence';
 
 export interface PersistedCrudRepository<T extends BaseEntity, TCreate, TUpdate>
   extends CrudRepository<T, TCreate, TUpdate> {
@@ -20,7 +22,7 @@ export interface PersistedCrudRepository<T extends BaseEntity, TCreate, TUpdate>
 
 export interface PersistedFactoryOptions<T extends BaseEntity, TCreate, TUpdate> {
   readonly idPrefix: string;
-  /** Stable AsyncStorage key. Override in tests to isolate instances. */
+  /** Stable storage key. Override in tests to isolate instances. */
   readonly storageKey: string;
   readonly schemaCreate: ZodType<TCreate>;
   readonly schemaUpdate: ZodType<TUpdate>;
@@ -31,6 +33,8 @@ export interface PersistedFactoryOptions<T extends BaseEntity, TCreate, TUpdate>
   readonly applyUpdate: (args: { existing: T; patch: TUpdate; nowIso: string }) => T;
   readonly delayMs?: number;
   readonly forceErrorKind?: MockRepositoryOptions['forceErrorKind'];
+  /** Injectable for tests; defaults to the platform-aware secure store. */
+  readonly store?: SecureJsonStore;
 }
 
 export function createPersistedMockRepository<T extends BaseEntity, TCreate, TUpdate>(
@@ -48,6 +52,7 @@ export function createPersistedMockRepository<T extends BaseEntity, TCreate, TUp
   } = options;
   const delayMs = options.delayMs ?? 0;
   const forceErrorKind = options.forceErrorKind ?? null;
+  const store = options.store ?? createSecureJsonStore();
 
   const byId = new Map<string, T>();
   let loaded = false;
@@ -61,12 +66,9 @@ export function createPersistedMockRepository<T extends BaseEntity, TCreate, TUp
 
   async function load(): Promise<AppError | null> {
     if (loaded) return null;
-    let raw: string | null;
-    try {
-      raw = await AsyncStorage.getItem(storageKey);
-    } catch (caught) {
-      return toAppError(caught);
-    }
+    const rawResult = await store.read(storageKey);
+    if (!rawResult.ok) return rawResult.error;
+    const raw = rawResult.value;
     if (raw) {
       try {
         const parsed: unknown = JSON.parse(raw);
@@ -85,12 +87,8 @@ export function createPersistedMockRepository<T extends BaseEntity, TCreate, TUp
   }
 
   async function persist(next: ReadonlyMap<string, T>): Promise<AppError | null> {
-    try {
-      await AsyncStorage.setItem(storageKey, JSON.stringify(Array.from(next.values())));
-      return null;
-    } catch (caught) {
-      return toAppError(caught);
-    }
+    const written = await store.write(storageKey, JSON.stringify(Array.from(next.values())));
+    return written.ok ? null : written.error;
   }
 
   function commit(next: ReadonlyMap<string, T>): void {
