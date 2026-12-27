@@ -2,9 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { crudRepositoryContract } from '../../__tests__/contracts/crud.contract';
 import { createMockBudgetPlanRepository } from '../budget-plan';
 import { createMockChecklistRepository } from '../checklist';
+import { createSecureJsonStore } from '../secure-persistence';
 
-// Each contract run gets its OWN storage key so instances stay isolated,
-// exactly like the in-memory crud-factory does per call.
+// P20 (#100): plans/checklists now live in encrypted SecureStore chunks, so
+// AsyncStorage.clear() no longer isolates them. Each test uses a UNIQUE storage
+// key (the SecureStore jest mock is a per-file Map). Contract runs already do
+// this; the persistence suite below migrates from fixed keys + clear() to keys.
 let planKeyCounter = 0;
 let checklistKeyCounter = 0;
 
@@ -38,13 +41,16 @@ describe('MockChecklistRepository (contract)', () => {
   });
 });
 
-describe('offline persistence and per-owner isolation', () => {
-  beforeEach(async () => {
-    await AsyncStorage.clear();
-  });
+describe('offline persistence and per-owner isolation (secure)', () => {
+  let seq = 0;
+  const nextKey = (prefix: string): string => {
+    seq += 1;
+    return `${prefix}-${seq}`;
+  };
 
   it('keeps plans after the repository instance is re-created', async () => {
-    const first = createMockBudgetPlanRepository({ storageKey: 'persist-plan' });
+    const key = nextKey('persist-plan');
+    const first = createMockBudgetPlanRepository({ storageKey: key });
     const created = await first.create({
       ownerId: 'owner-1',
       name: 'Persisted plan',
@@ -54,8 +60,7 @@ describe('offline persistence and per-owner isolation', () => {
     expect(created.ok).toBe(true);
     if (!created.ok) return;
 
-    // A brand-new instance reads the same storage — offline-first survives restart.
-    const second = createMockBudgetPlanRepository({ storageKey: 'persist-plan' });
+    const second = createMockBudgetPlanRepository({ storageKey: key });
     const found = await second.getById(created.value.id);
     expect(found.ok).toBe(true);
     if (found.ok && found.value) {
@@ -69,24 +74,28 @@ describe('offline persistence and per-owner isolation', () => {
   });
 
   it('persists updates and deletions across instances', async () => {
-    const first = createMockBudgetPlanRepository({ storageKey: 'persist-mutate' });
+    const key = nextKey('persist-mutate');
+    const first = createMockBudgetPlanRepository({ storageKey: key });
     const created = await first.create({ ownerId: 'owner-1', name: 'Before' });
     if (!created.ok) throw new Error('setup failed');
     await first.update(created.value.id, { name: 'After', savedAmount: 1000 });
-    const second = createMockBudgetPlanRepository({ storageKey: 'persist-mutate' });
+
+    const second = createMockBudgetPlanRepository({ storageKey: key });
     const updated = await second.getById(created.value.id);
     if (updated.ok && updated.value) {
       expect(updated.value.name).toBe('After');
       expect(updated.value.savedAmount).toBe(1000);
     }
     await second.delete(created.value.id);
-    const third = createMockBudgetPlanRepository({ storageKey: 'persist-mutate' });
+
+    const third = createMockBudgetPlanRepository({ storageKey: key });
     const gone = await third.getById(created.value.id);
     if (gone.ok) expect(gone.value).toBeNull();
   });
 
   it('never returns another owner’s plans through listByOwner', async () => {
-    const repo = createMockBudgetPlanRepository({ storageKey: 'isolation-plan' });
+    const key = nextKey('isolation-plan');
+    const repo = createMockBudgetPlanRepository({ storageKey: key });
     await repo.create({ ownerId: 'owner-1', name: 'Mine' });
     await repo.create({ ownerId: 'owner-2', name: 'Theirs' });
     const mine = await repo.listByOwner('owner-1');
@@ -101,7 +110,8 @@ describe('offline persistence and per-owner isolation', () => {
   });
 
   it('isolates checklists per owner and persists them', async () => {
-    const first = createMockChecklistRepository({ storageKey: 'isolation-checklist' });
+    const key = nextKey('isolation-checklist');
+    const first = createMockChecklistRepository({ storageKey: key });
     await first.create({
       ownerId: 'owner-1',
       templateKey: 'kitchen',
@@ -113,7 +123,7 @@ describe('offline persistence and per-owner isolation', () => {
       templateKey: 'bedroom',
       titleKey: 'tools:guide.templates.bedroom',
     });
-    const second = createMockChecklistRepository({ storageKey: 'isolation-checklist' });
+    const second = createMockChecklistRepository({ storageKey: key });
     const mine = await second.listByOwner('owner-1');
     expect(mine.ok).toBe(true);
     if (mine.ok) {
@@ -123,19 +133,23 @@ describe('offline persistence and per-owner isolation', () => {
   });
 
   it('starts empty on a corrupt payload instead of crashing', async () => {
-    await AsyncStorage.setItem('corrupt-plan', '{not json');
-    const repo = createMockBudgetPlanRepository({ storageKey: 'corrupt-plan' });
+    const key = nextKey('corrupt-plan');
+    const store = createSecureJsonStore();
+    await store.write(key, '{not json');
+    const repo = createMockBudgetPlanRepository({ storageKey: key });
     const listed = await repo.list();
     expect(listed.ok).toBe(true);
     if (listed.ok) expect(listed.value.total).toBe(0);
   });
 
   it('drops records that fail entity validation on read', async () => {
-    await AsyncStorage.setItem(
-      'bad-record',
+    const key = nextKey('bad-record');
+    const store = createSecureJsonStore();
+    await store.write(
+      key,
       JSON.stringify([{ id: 'x', ownerId: 'o', name: 'n', lines: 'not-an-array' }]),
     );
-    const repo = createMockBudgetPlanRepository({ storageKey: 'bad-record' });
+    const repo = createMockBudgetPlanRepository({ storageKey: key });
     const listed = await repo.list();
     expect(listed.ok).toBe(true);
     if (listed.ok) expect(listed.value.total).toBe(0);
@@ -143,11 +157,61 @@ describe('offline persistence and per-owner isolation', () => {
 
   it('propagates forced errors on every method', async () => {
     const repo = createMockBudgetPlanRepository({
-      storageKey: 'forced-error',
+      storageKey: nextKey('forced-error'),
       forceErrorKind: 'Network',
     });
     const result = await repo.listByOwner('owner-1');
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('Network');
+  });
+
+  it('migrates legacy AsyncStorage plans into SecureStore and removes plaintext', async () => {
+    const key = nextKey('migrate-plan');
+    const legacy = JSON.stringify([
+      {
+        id: 'bp-legacy-1',
+        ownerId: 'owner-1',
+        name: 'Legacy plan',
+        lines: [],
+        savedAmount: 0,
+        targetDate: null,
+        currency: 'YER',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        dataOrigin: 'demo',
+      },
+    ]);
+    await AsyncStorage.setItem(key, legacy);
+
+    const repo = createMockBudgetPlanRepository({ storageKey: key });
+    const listed = await repo.list();
+    expect(listed.ok).toBe(true);
+    if (listed.ok) expect(listed.value.total).toBe(1);
+    await expect(AsyncStorage.getItem(key)).resolves.toBeNull();
+
+    // A fresh instance reads from SecureStore (no legacy left).
+    const again = createMockBudgetPlanRepository({ storageKey: key });
+    const found = await again.getById('bp-legacy-1');
+    if (found.ok && found.value) expect(found.value.name).toBe('Legacy plan');
+    else throw new Error('migrated plan not recovered');
+  });
+
+  it('persists a 60-line plan across instances via chunked SecureStore', async () => {
+    const key = nextKey('large-plan');
+    const lines = Array.from({ length: 60 }, (_, i) => ({
+      id: `l${i}`,
+      category: 'housing',
+      amount: 1000 + i,
+    }));
+    const first = createMockBudgetPlanRepository({ storageKey: key });
+    const created = await first.create({ ownerId: 'owner-1', name: 'Big', lines });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    const second = createMockBudgetPlanRepository({ storageKey: key });
+    const found = await second.getById(created.value.id);
+    expect(found.ok).toBe(true);
+    if (found.ok && found.value) expect(found.value.lines.length).toBe(60);
+    else throw new Error('large plan not recovered');
   });
 });
