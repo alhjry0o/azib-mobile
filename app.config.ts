@@ -35,6 +35,19 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     'expo-splash-screen',
     'expo-image-picker',
     'expo-sharing',
+    // P20 (ق-3): cleartext off + R8 in release. shrinkResources stays OFF (owner).
+    // Runtime R8 proof is blocked (unsigned release); cleartext/Metro needs a
+    // device check. No blind option beyond what the owner approved.
+    [
+      'expo-build-properties',
+      {
+        android: {
+          usesCleartextTraffic: false,
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: false,
+        },
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
