@@ -11,6 +11,23 @@ import type { PermissionStatus, PushNotificationPayload } from '../contracts/not
 
 export const PUSH_REQUIREMENTS_KEY = 'common:notifications.preferences.pushRequirements';
 
+// P20 (#109): foreground presentation. Set at module scope so it is active
+// before any notification arrives (the boundary loads with the container).
+// Badge stays owned by the in-app unread source (#20), not the OS badge.
+// Native only; web foreground presentation is out of scope.
+export const FOREGROUND_NOTIFICATION_HANDLER = {
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+};
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler(FOREGROUND_NOTIFICATION_HANDLER);
+}
+
 export interface PushAvailability {
   readonly available: false;
   readonly reasonKey: string;
