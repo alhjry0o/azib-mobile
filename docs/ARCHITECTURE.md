@@ -490,7 +490,7 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 **`ci.yml`:** checkout → **gitleaks** → setup-node → `npm ci` → **Expo Doctor (مثبّت)** → **`audit:gate`** (critical=0 · كل جذر high مُدرَج) → **`security:pii`** → `lint` (العربية + حارس checksum + `contracts:check`) → **Dead Buttons Check** → `typecheck` → `test --ci` (**349/2017**) → `web:export`.
 **🔴 لا `continue-on-error` ولا `|| true` على أي بوابة** — خطوة audit الصورية أُزيلت.
 
-**`db-contracts.yml` (منفصل):** تنظيف حاويات `supabase_*` المتخلّفة + **إثبات خلو المنفذ 54324** → استنساخ backend عند **`gate-G7a3`** + contracts عند `v0.1.0` → توليد الـenums/البذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر والـfixture → **حارس انحراف الأنواع** → `test:contracts` (**11/98 مُؤلَّف — بانتظار تثبيت من السجل**). **لا `continue-on-error` على أي بوابة.**
+**`db-contracts.yml` (منفصل):** تنظيف حاويات `supabase_*` المتخلّفة + **إثبات خلو المنفذ 54324** → استنساخ backend عند **`gate-G7a3`** + contracts عند `v0.1.0` → توليد الـenums/البذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر والـfixture → **حارس انحراف الأنواع** → `test:contracts` (**11/98**). **لا `continue-on-error` على أي بوابة.**
 **`contracts:check` غير مربوط بعد** — يُربط بعد سطر `CONTRACTS_VERSION` (#130).
 **لا `continue-on-error` على أي بوابة جودة.**
 
