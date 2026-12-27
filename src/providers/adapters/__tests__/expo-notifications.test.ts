@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import {
+  FOREGROUND_NOTIFICATION_HANDLER,
   cancelLocalNotification,
   presentLocalNotification,
   pushAvailability,
@@ -10,6 +11,7 @@ const mockSchedule = jest.fn(async (_request: unknown) => 'notif-1');
 const mockCancel = jest.fn(async (_id: string) => undefined);
 const mockGetPermissions = jest.fn(async () => ({ status: 'denied' }));
 const mockRequestPermissions = jest.fn(async () => ({ status: 'granted' }));
+const mockSetHandler = jest.fn();
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 jest.mock('expo-device', () => ({ isDevice: true }));
@@ -19,6 +21,7 @@ jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: (id: string) => mockCancel(id),
   getPermissionsAsync: () => mockGetPermissions(),
   requestPermissionsAsync: () => mockRequestPermissions(),
+  setNotificationHandler: (handler: unknown) => mockSetHandler(handler),
 }));
 
 const payload = { title: 'Title', body: 'Body', data: { deepLink: '/learn' } };
@@ -30,6 +33,11 @@ describe('expo-notifications boundary', () => {
     mockCancel.mockClear();
     mockGetPermissions.mockClear();
     mockRequestPermissions.mockClear();
+    // mockSetHandler is NOT cleared: it fires once at module import (#109).
+  });
+
+  it('configures foreground presentation at module scope (#109)', () => {
+    expect(mockSetHandler).toHaveBeenCalledWith(FOREGROUND_NOTIFICATION_HANDLER);
   });
 
   it('states honestly that remote push is unavailable', () => {
