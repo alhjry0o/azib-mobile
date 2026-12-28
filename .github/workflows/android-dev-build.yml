@@ -80,6 +80,20 @@ jobs:
           fi
           wc -l android/app/build/outputs/mapping/release/mapping.txt
 
+      # PERFORMANCE_BUDGET evidence — measurement only, NEVER a gate.
+      # 100.82 MB is measured (owner), but its DISTRIBUTION is not. R8 minifies
+      # classes.dex, not native libs, so a big APK is not proof of a JS problem.
+      - name: Measure bundle composition (evidence, not a gate)
+        run: |
+          for apk in android/app/build/outputs/apk/*/*.apk; do
+            echo "=== $apk ==="
+            stat -c '  apk on disk: %s bytes' "$apk"
+            unzip -l "$apk" | awk '$4 ~ /^lib\// {split($4,a,"/"); s[a[2]]+=$1} END {for (k in s) printf "  lib/%s: %.2f MB\n", k, s[k]/1048576}'
+            unzip -l "$apk" | awk '$4 ~ /index\.android\.bundle/ {printf "  JS bundle: %.2f MB\n", $1/1048576}'
+            unzip -l "$apk" | awk '$4 ~ /\.(ttf|otf)$/ {s+=$1} END {printf "  fonts: %.2f MB\n", s/1048576}'
+            unzip -l "$apk" | tail -1
+          done
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
