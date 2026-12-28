@@ -6,7 +6,6 @@ import {
   type StyleProp,
   type TextStyle,
 } from 'react-native';
-
 import { useDirection } from '@/hooks';
 import { useTheme } from '@/theme';
 import type { Theme } from '@/theme';
@@ -61,6 +60,10 @@ export function Text({
 
   return (
     <RNText
+      // P20.2 — guarantee font scaling up to 200% (HRD). Defaults come BEFORE
+      // {...rest} so a caller can still override per instance.
+      allowFontScaling
+      maxFontSizeMultiplier={2}
       {...rest}
       style={[theme.typography[variant], { color: resolvedColor, textAlign: resolvedAlign }, style]}
     >
