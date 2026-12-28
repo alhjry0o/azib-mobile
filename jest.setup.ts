@@ -53,6 +53,8 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key: string) => {
       store.delete(key);
     }),
+    // Test-only hook so the global beforeEach below can reset the mock keychain.
+    __reset: () => store.clear(),
   };
 });
 
@@ -200,3 +202,14 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
   requestPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
 }));
+
+// P20 (#100): plans/checklists moved from plaintext AsyncStorage to SecureStore
+// chunks. Suites that isolated themselves with AsyncStorage.clear() no longer
+// clear them, so rows leaked between tests INSIDE a file. Reset the mock
+// keychain before every test — the same isolation AsyncStorage.clear() gave.
+// A file-level mock without __reset is simply skipped (optional call).
+beforeEach(() => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const SecureStore = require('expo-secure-store') as { __reset?: () => void };
+  SecureStore.__reset?.();
+});
