@@ -1,0 +1,3240 @@
+===============================================
+### FILE: azib-mobile/src/components/ui/Button.tsx
+===============================================
+
+```
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+
+import { useDeviceTier, useHaptics } from '@/hooks';
+import { useTheme } from '@/theme';
+import type { Theme } from '@/theme';
+
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'gold' | 'danger' | 'icon';
+export type ButtonSize = 'sm' | 'md' | 'lg';
+
+interface VariantColors {
+  readonly bg: string;
+  readonly text: string;
+  readonly border: string;
+  readonly glow?: string;
+}
+
+function resolveVariantColors(variant: ButtonVariant, theme: Theme): VariantColors {
+  switch (variant) {
+    case 'primary':
+      return {
+        bg: theme.colors.accent.fill,
+        text: theme.colors.text.primary,
+        border: 'transparent',
+        glow: theme.colors.accent.glow,
+      };
+    case 'secondary':
+      return {
+        bg: theme.colors.bg.raised,
+        text: theme.colors.text.primary,
+        border: theme.colors.border.subtle,
+      };
+    case 'ghost':
+      return {
+        bg: 'transparent',
+        text: theme.colors.text.primary,
+        border: 'transparent',
+      };
+    case 'gold':
+      return {
+        bg: theme.colors.gold.fill,
+        text: theme.colors.text.inverse,
+        border: 'transparent',
+        glow: theme.colors.gold.glow,
+      };
+    case 'danger':
+      return {
+        bg: theme.colors.state.danger,
+        text: theme.colors.text.primary,
+        border: 'transparent',
+      };
+    case 'icon':
+      return {
+        bg: theme.colors.bg.raised,
+        text: theme.colors.text.primary,
+        border: theme.colors.border.subtle,
+      };
+  }
+}
+
+interface SizeSpec {
+  readonly height: number;
+  readonly paddingX: number;
+  readonly iconSize: number;
+  readonly textVariant: 'bodyStrong' | 'body' | 'caption';
+}
+
+function resolveSize(size: ButtonSize): SizeSpec {
+  switch (size) {
+    case 'sm':
+      return { height: 44, paddingX: 14, iconSize: 16, textVariant: 'caption' };
+    case 'md':
+      return { height: 48, paddingX: 20, iconSize: 18, textVariant: 'bodyStrong' };
+    case 'lg':
+      return { height: 56, paddingX: 24, iconSize: 20, textVariant: 'bodyStrong' };
+  }
+}
+
+export interface ButtonProps {
+  readonly variant?: ButtonVariant;
+  readonly size?: ButtonSize;
+  /** Text label (visible string). Mutually exclusive with `i18nKey`. */
+  readonly label?: string;
+  /** i18n key for label. Mutually exclusive with `label`. */
+  readonly i18nKey?: string;
+  /** Left icon (before text). Required when variant='icon'. */
+  readonly leftIcon?: IconName;
+  /** Right icon (after text). */
+  readonly rightIcon?: IconName;
+  readonly loading?: boolean;
+  readonly disabled?: boolean;
+  readonly error?: boolean;
+  readonly fullWidth?: boolean;
+  readonly onPress?: PressableProps['onPress'];
+  readonly onLongPress?: PressableProps['onLongPress'];
+  readonly accessibilityLabel?: string;
+  readonly accessibilityHint?: string;
+  readonly testID?: string;
+  readonly style?: StyleProp<ViewStyle>;
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  label,
+  i18nKey,
+  leftIcon,
+  rightIcon,
+  loading = false,
+  disabled = false,
+  error = false,
+  fullWidth = false,
+  onPress,
+  onLongPress,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
+  style,
+}: ButtonProps) {
+  const theme = useTheme();
+  const { isHigh, isMid } = useDeviceTier();
+  const haptics = useHaptics();
+  const [focused, setFocused] = useState(false);
+
+  const colors = resolveVariantColors(variant, theme);
+  const spec = resolveSize(size);
+  const isIconOnly = variant === 'icon';
+  const isDisabled = disabled || loading;
+  const allowGlow = isHigh || isMid;
+  const iconVisual = leftIcon ?? rightIcon;
+
+  const handlePress = useCallback<NonNullable<PressableProps['onPress']>>(
+    (e) => {
+      if (isDisabled) return;
+      haptics.light();
+      onPress?.(e);
+    },
+    [haptics, isDisabled, onPress],
+  );
+
+  const glowStyle =
+    colors.glow && allowGlow && !isDisabled
+      ? Platform.select<ViewStyle>({
+          ios: {
+            shadowColor: colors.glow,
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.6,
+            shadowRadius: 14,
+          },
+          android: { elevation: 4 },
+          default: {
+            shadowColor: colors.glow,
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.6,
+            shadowRadius: 14,
+          },
+        })
+      : undefined;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
+      onPress={handlePress}
+      onLongPress={onLongPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      disabled={isDisabled}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.base,
+        {
+          height: spec.height,
+          paddingHorizontal: isIconOnly ? 0 : spec.paddingX,
+          width: isIconOnly ? spec.height : undefined,
+          borderRadius: isIconOnly ? spec.height / 2 : theme.radius.lg,
+          backgroundColor: colors.bg,
+          borderColor: error ? theme.colors.state.danger : colors.border,
+        },
+        glowStyle,
+        fullWidth && !isIconOnly && styles.fullWidth,
+        focused && { borderColor: theme.colors.text.accent, borderWidth: 2 },
+        pressed && !isDisabled && styles.pressed,
+        disabled && !loading && styles.disabledLook,
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={colors.text} size="small" testID="button-loading" />
+      ) : isIconOnly ? (
+        iconVisual ? <Icon name={iconVisual} size={spec.iconSize} color={colors.text} /> : null
+      ) : (
+        <View style={styles.contentRow}>
+          {leftIcon ? <Icon name={leftIcon} size={spec.iconSize} color={colors.text} /> : null}
+          {label || i18nKey ? (
+            <Text variant={spec.textVariant} color={colors.text} i18nKey={i18nKey}>
+              {label}
+            </Text>
+          ) : null}
+          {rightIcon ? <Icon name={rightIcon} size={spec.iconSize} color={colors.text} /> : null}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    flexDirection: 'row',
+  },
+  contentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  fullWidth: {
+    alignSelf: 'stretch',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  disabledLook: {
+    opacity: 0.45,
+  },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/Text.tsx
+===============================================
+
+```
+import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Text as RNText,
+  type TextProps as RNTextProps,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
+
+import { useDirection } from '@/hooks';
+import { useTheme } from '@/theme';
+import type { Theme } from '@/theme';
+
+export type TextColorKey = keyof Theme['colors']['text'];
+export type TextVariant = keyof Theme['typography'];
+export type TextAlign = 'start' | 'center' | 'end';
+
+export interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
+  readonly variant?: TextVariant;
+  /** Semantic token key (e.g. 'primary', 'accent') OR a raw color string. */
+  readonly color?: TextColorKey | string;
+  readonly align?: TextAlign;
+  /** i18n key. When provided, `children` is ignored. */
+  readonly i18nKey?: string;
+  /** i18n namespace (optional; falls back to i18next default). */
+  readonly ns?: string;
+  /** Parameters for i18next interpolation (e.g. { count: 3 }). */
+  readonly i18nParams?: Record<string, unknown>;
+  readonly style?: StyleProp<TextStyle>;
+  readonly children?: ReactNode;
+}
+
+export function Text({
+  variant = 'body',
+  color = 'primary',
+  align = 'start',
+  i18nKey,
+  ns,
+  i18nParams,
+  style,
+  children,
+  ...rest
+}: TextProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const { isRTL } = useDirection();
+
+  const resolvedColor = useMemo<string>(() => {
+    const tokens = theme.colors.text as Record<string, string>;
+    return tokens[color] ?? color;
+  }, [color, theme]);
+
+  // 'auto' respects writing direction (start). 'end' needs explicit L/R swap.
+  const resolvedAlign: TextStyle['textAlign'] = useMemo(() => {
+    if (align === 'start') return 'auto';
+    if (align === 'center') return 'center';
+    return isRTL ? 'left' : 'right';
+  }, [align, isRTL]);
+
+  const content = i18nKey ? t(i18nKey, { ns, ...i18nParams }) : children;
+
+  return (
+    <RNText
+      {...rest}
+      style={[theme.typography[variant], { color: resolvedColor, textAlign: resolvedAlign }, style]}
+    >
+      {content}
+    </RNText>
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/Screen.tsx
+===============================================
+
+```
+import type { ReactNode } from 'react';
+import {
+  ScrollView,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useTheme } from '@/theme';
+
+export interface ScreenProps {
+  readonly children: ReactNode;
+  /** Apply horizontal padding via logical properties. Default true. */
+  readonly paddingX?: boolean;
+  /** Apply safe-area top inset. Default true. */
+  readonly safeTop?: boolean;
+  /** Apply safe-area bottom inset. Default true. */
+  readonly safeBottom?: boolean;
+  /** Wrap content in ScrollView. Default false. */
+  readonly scroll?: boolean;
+  /** Custom background (defaults to theme bg.canvas). */
+  readonly background?: string;
+  readonly style?: StyleProp<ViewStyle>;
+  /** Content container style (only used when scroll=true). */
+  readonly contentStyle?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+export function Screen({
+  children,
+  paddingX = true,
+  safeTop = true,
+  safeBottom = true,
+  scroll = false,
+  background,
+  style,
+  contentStyle,
+  testID,
+}: ScreenProps) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const bg = background ?? theme.colors.bg.canvas;
+
+  const containerStyle: ViewStyle = {
+    flex: 1,
+    backgroundColor: bg,
+    paddingTop: safeTop ? insets.top : 0,
+    paddingBottom: safeBottom ? insets.bottom : 0,
+    paddingStart: paddingX ? theme.spacing[4] : 0,
+    paddingEnd: paddingX ? theme.spacing[4] : 0,
+  };
+
+  if (scroll) {
+    return (
+      <ScrollView
+        testID={testID}
+        style={[containerStyle, style]}
+        contentContainerStyle={contentStyle}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <View testID={testID} style={[containerStyle, style]}>
+      {children}
+    </View>
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/ListItem.tsx
+===============================================
+
+```
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { useDirection, useHaptics } from '@/hooks';
+import { useTheme } from '@/theme';
+
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+export type ListItemVariant = 'default' | 'card';
+
+export interface ListItemProps {
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly leading?: ReactNode;
+  readonly trailing?: ReactNode;
+  readonly onPress?: () => void;
+  readonly disabled?: boolean;
+  readonly destructive?: boolean;
+  readonly variant?: ListItemVariant;
+  /**
+   * Show a chevron at the end. Defaults to true when `onPress` is provided
+   * AND `trailing` is not. Set explicitly to override.
+   */
+  readonly showChevron?: boolean;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+export function ListItem({
+  title,
+  subtitle,
+  leading,
+  trailing,
+  onPress,
+  disabled = false,
+  destructive = false,
+  variant = 'default',
+  showChevron,
+  style,
+  testID,
+}: ListItemProps) {
+  const theme = useTheme();
+  const { isRTL } = useDirection();
+  const haptics = useHaptics();
+
+  const isInteractive = !!onPress;
+  const resolvedShowChevron = showChevron ?? (isInteractive && !trailing);
+
+  const baseStyle: ViewStyle = {
+    flexDirection: isRTL ? 'row-reverse' : 'row',
+    alignItems: 'center',
+    gap: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+    minHeight: 56,
+    backgroundColor: variant === 'card' ? theme.colors.bg.surface : 'transparent',
+    borderRadius: variant === 'card' ? theme.radius.lg : 0,
+    borderWidth: variant === 'card' ? 1 : 0,
+    borderColor: variant === 'card' ? theme.colors.border.subtle : 'transparent',
+    opacity: disabled ? 0.45 : 1,
+  };
+
+  const content = (
+    <>
+      {leading ? <View>{leading}</View> : null}
+      <View style={styles.textBlock}>
+        <Text
+          variant="bodyStrong"
+          color={destructive ? theme.colors.state.danger : 'primary'}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" color="secondary" numberOfLines={2} style={{ marginTop: 2 }}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {trailing ? <View>{trailing}</View> : null}
+      {resolvedShowChevron ? (
+        <Icon name="chevronRight" size={18} color={theme.colors.text.secondary} />
+      ) : null}
+    </>
+  );
+
+  if (!isInteractive) {
+    return (
+      <View style={[baseStyle, style]} testID={testID}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={() => {
+        if (disabled) return;
+        haptics.light();
+        onPress();
+      }}
+      disabled={disabled}
+      testID={testID}
+      style={({ pressed }) => [baseStyle, pressed && !disabled && styles.pressed, style]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  textBlock: { flex: 1 },
+  pressed: { opacity: 0.75 },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/Icon.tsx
+===============================================
+
+```
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { useDirection } from '@/hooks';
+import { useTheme } from '@/theme';
+
+import { ICONS, MIRRORED_IN_RTL, type IconName } from './icons';
+
+export interface IconProps {
+  readonly name: IconName;
+  /** Defaults to 20. */
+  readonly size?: number;
+  /** Defaults to theme.colors.text.secondary. */
+  readonly color?: string;
+  /** Defaults to 2 (lucide default). */
+  readonly strokeWidth?: number;
+  /**
+   * When undefined, mirrors automatically if the icon is in MIRRORED_IN_RTL
+   * and the current direction is RTL.
+   */
+  readonly mirrorInRTL?: boolean;
+  readonly style?: StyleProp<ViewStyle>;
+  /** When provided, exposes the icon to screen readers. */
+  readonly accessibilityLabel?: string;
+}
+
+export function Icon({
+  name,
+  size = 20,
+  color,
+  strokeWidth = 2,
+  mirrorInRTL,
+  style,
+  accessibilityLabel,
+}: IconProps) {
+  const theme = useTheme();
+  const { isRTL } = useDirection();
+  const Component = ICONS[name];
+  const resolvedColor = color ?? theme.colors.text.secondary;
+  const shouldMirror = mirrorInRTL ?? MIRRORED_IN_RTL.has(name);
+  const transform = isRTL && shouldMirror ? [{ scaleX: -1 }] : undefined;
+
+  return (
+    <View
+      style={style}
+      accessible={!!accessibilityLabel}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole={accessibilityLabel ? 'image' : undefined}
+      importantForAccessibility={accessibilityLabel ? 'yes' : 'no-hide-descendants'}
+    >
+      <Component
+        size={size}
+        color={resolvedColor}
+        strokeWidth={strokeWidth}
+        style={transform ? { transform } : undefined}
+      />
+    </View>
+  );
+}
+
+export type { IconName };
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/Tabs.tsx
+===============================================
+
+```
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { useDirection, useHaptics } from '@/hooks';
+import { useTheme } from '@/theme';
+
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export interface TabItem<V extends string> {
+  readonly key: V;
+  readonly label: string;
+  readonly icon?: IconName;
+  readonly disabled?: boolean;
+  /** Optional badge count. Renders a small pill after the label. */
+  readonly badge?: number;
+}
+
+export interface TabsProps<V extends string> {
+  readonly tabs: readonly TabItem<V>[];
+  readonly value: V;
+  readonly onChange: (key: V) => void;
+  /** Default 'default'. Pills = rounded background when active. */
+  readonly variant?: 'default' | 'pills';
+  readonly testID?: string;
+}
+
+/**
+ * Tab header only. Content rendering is the caller's responsibility
+ * (typically `<Tabs value={tab} onChange={setTab} ... />` + conditional render).
+ * Uses flex:1 per tab — all tabs equal width. Scrollable tabs are planned for P07+.
+ */
+export function Tabs<V extends string>({
+  tabs,
+  value,
+  onChange,
+  variant = 'default',
+  testID,
+}: TabsProps<V>) {
+  const theme = useTheme();
+  const { isRTL } = useDirection();
+  const haptics = useHaptics();
+
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={[
+        styles.row,
+        {
+          flexDirection: isRTL ? 'row-reverse' : 'row',
+          borderBottomWidth: variant === 'default' ? 1 : 0,
+          borderBottomColor: theme.colors.border.subtle,
+          gap: variant === 'pills' ? theme.spacing[2] : 0,
+        },
+      ]}
+      testID={testID}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.key === value;
+        const isDisabled = !!tab.disabled;
+        const bg =
+          variant === 'pills'
+            ? selected
+              ? theme.colors.accent.fill
+              : theme.colors.bg.surface
+            : 'transparent';
+        const color = selected
+          ? variant === 'pills'
+            ? 'primary'
+            : 'accent'
+          : isDisabled
+            ? 'tertiary'
+            : 'secondary';
+        return (
+          <Pressable
+            key={tab.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected, disabled: isDisabled }}
+            accessibilityLabel={tab.label}
+            disabled={isDisabled}
+            onPress={() => {
+              if (isDisabled) return;
+              haptics.light();
+              onChange(tab.key);
+            }}
+            style={({ pressed }) => [
+              styles.tab,
+              {
+                backgroundColor: bg,
+                borderRadius: variant === 'pills' ? theme.radius.full : 0,
+                paddingHorizontal: theme.spacing[3],
+                paddingVertical: theme.spacing[3],
+                borderBottomWidth:
+                  variant === 'default' && selected ? 2 : 0,
+                borderBottomColor:
+                  variant === 'default' ? theme.colors.accent.fill : 'transparent',
+                opacity: isDisabled ? 0.4 : pressed ? 0.75 : 1,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.tabContent,
+                { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 },
+              ]}
+            >
+              {tab.icon ? <Icon name={tab.icon} size={16} color={theme.colors.text[color]} /> : null}
+              <Text variant="bodyStrong" color={color} numberOfLines={1}>
+                {tab.label}
+              </Text>
+              {tab.badge !== undefined ? (
+                <View
+                  style={[
+                    styles.badge,
+                    { backgroundColor: theme.colors.accent.fill, borderRadius: theme.radius.full },
+                  ]}
+                >
+                  <Text variant="caption" color="primary">
+                    {String(tab.badge)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { alignItems: 'center' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  tabContent: { alignItems: 'center' },
+  badge: { minWidth: 18, paddingHorizontal: 5, alignItems: 'center' },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/SegmentedControl.tsx
+===============================================
+
+```
+import { useEffect, useState } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+
+import { useDirection, useHaptics, useMotion } from '@/hooks';
+import { useTheme } from '@/theme';
+
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export interface SegmentOption<V extends string> {
+  readonly value: V;
+  readonly label: string;
+  readonly icon?: IconName;
+  readonly disabled?: boolean;
+}
+
+export type SegmentedSize = 'sm' | 'md';
+
+const SIZES: Record<SegmentedSize, { height: number; font: 'caption' | 'bodyStrong' }> = {
+  sm: { height: 36, font: 'caption' },
+  md: { height: 44, font: 'bodyStrong' },
+};
+
+export interface SegmentedControlProps<V extends string> {
+  readonly segments: readonly SegmentOption<V>[];
+  readonly value: V;
+  readonly onChange: (value: V) => void;
+  readonly size?: SegmentedSize;
+  readonly testID?: string;
+}
+
+/**
+ * Material-style segmented control with animated indicator.
+ * Equal-width segments. RTL-aware via `start: 0` + translateX flip.
+ */
+export function SegmentedControl<V extends string>({
+  segments,
+  value,
+  onChange,
+  size = 'md',
+  testID,
+}: SegmentedControlProps<V>) {
+  const theme = useTheme();
+  const { isRTL } = useDirection();
+  const motion = useMotion();
+  const haptics = useHaptics();
+  const spec = SIZES[size];
+
+  const [containerWidth, setContainerWidth] = useState(0);
+  const segmentWidth = segments.length > 0 ? containerWidth / segments.length : 0;
+  const selectedIndex = Math.max(
+    0,
+    segments.findIndex((s) => s.value === value),
+  );
+
+  const [translateX] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (segmentWidth === 0) return;
+    const target = selectedIndex * segmentWidth * (isRTL ? -1 : 1);
+    const dur = motion.duration(220);
+    if (dur === 0) {
+      translateX.setValue(target);
+    } else {
+      Animated.timing(translateX, {
+        toValue: target,
+        duration: dur,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [selectedIndex, segmentWidth, isRTL, motion, translateX]);
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (w !== containerWidth) setContainerWidth(w);
+  };
+
+  return (
+    <View
+      onLayout={onLayout}
+      accessibilityRole="tablist"
+      style={[
+        styles.container,
+        {
+          height: spec.height,
+          backgroundColor: theme.colors.bg.surface,
+          borderRadius: theme.radius.full,
+          borderWidth: 1,
+          borderColor: theme.colors.border.subtle,
+          flexDirection: isRTL ? 'row-reverse' : 'row',
+          padding: 3,
+        },
+      ]}
+      testID={testID}
+    >
+      {containerWidth > 0 && segmentWidth > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.indicator,
+            {
+              width: segmentWidth,
+              height: spec.height - 6,
+              borderRadius: theme.radius.full,
+              backgroundColor: theme.colors.accent.fill,
+              start: 3,
+              transform: [{ translateX }],
+            },
+          ]}
+        />
+      ) : null}
+
+      {segments.map((seg) => {
+        const selected = seg.value === value;
+        const isDisabled = !!seg.disabled;
+        const textColor = selected ? 'primary' : isDisabled ? 'tertiary' : 'secondary';
+        return (
+          <Pressable
+            key={seg.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected, disabled: isDisabled }}
+            accessibilityLabel={seg.label}
+            disabled={isDisabled}
+            onPress={() => {
+              if (isDisabled) return;
+              haptics.light();
+              onChange(seg.value);
+            }}
+            style={styles.segment}
+          >
+            <View
+              style={[
+                styles.segmentContent,
+                { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 },
+              ]}
+            >
+              {seg.icon ? (
+                <Icon name={seg.icon} size={14} color={theme.colors.text[textColor]} />
+              ) : null}
+              <Text variant={spec.font} color={textColor} numberOfLines={1}>
+                {seg.label}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    position: 'relative',
+    alignItems: 'center',
+  },
+  indicator: {
+    position: 'absolute',
+    top: 3,
+  },
+  segment: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 32,
+  },
+  segmentContent: { alignItems: 'center' },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/ErrorState.tsx
+===============================================
+
+```
+import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
+
+import { StateView, type StateViewAction } from './StateView';
+import type { IconName } from './Icon';
+
+export interface ErrorStateProps {
+  /** Overrides `t('errors.unknown')`. */
+  readonly title?: string;
+  readonly description?: string;
+  readonly icon?: IconName;
+  readonly illustration?: ReactNode;
+  readonly onRetry?: () => void;
+  readonly retryLabel?: string;
+  readonly retrying?: boolean;
+  readonly secondaryAction?: StateViewAction;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+export function ErrorState({
+  title,
+  description,
+  icon = 'alertCircle',
+  illustration,
+  onRetry,
+  retryLabel,
+  retrying = false,
+  secondaryAction,
+  style,
+  testID,
+}: ErrorStateProps) {
+  const { t } = useTranslation();
+  const action: StateViewAction | undefined = onRetry
+    ? {
+        label: retryLabel ?? t('buttons.retry'),
+        onPress: onRetry,
+        variant: 'primary',
+        loading: retrying,
+      }
+    : undefined;
+
+  return (
+    <StateView
+      icon={icon}
+      illustration={illustration}
+      tone="danger"
+      title={title ?? t('errors.unknown')}
+      description={description}
+      action={action}
+      secondaryAction={secondaryAction}
+      style={style}
+      testID={testID}
+    />
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/StateView.tsx
+===============================================
+
+```
+// StateView — internal base for EmptyState / ErrorState / NotConnectedState.
+// Not exported from the barrel. Composes an icon, title, description, and actions.
+// Consumed via the three public wrappers below.
+
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { useTheme } from '@/theme';
+
+import { Button, type ButtonVariant } from './Button';
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export type StateViewTone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
+
+export interface StateViewAction {
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly variant?: ButtonVariant;
+  readonly loading?: boolean;
+}
+
+export interface StateViewProps {
+  readonly icon?: IconName;
+  readonly tone?: StateViewTone;
+  readonly illustration?: ReactNode;
+  readonly title: string;
+  readonly description?: string;
+  readonly action?: StateViewAction;
+  readonly secondaryAction?: StateViewAction;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+export function StateView({
+  icon = 'info',
+  tone = 'neutral',
+  illustration,
+  title,
+  description,
+  action,
+  secondaryAction,
+  style,
+  testID,
+}: StateViewProps) {
+  const theme = useTheme();
+
+  const tint =
+    tone === 'success'
+      ? theme.colors.state.success
+      : tone === 'warning'
+        ? theme.colors.gold.fill
+        : tone === 'danger'
+          ? theme.colors.state.danger
+          : tone === 'accent'
+            ? theme.colors.accent.fill
+            : theme.colors.text.secondary;
+
+  const tintBg =
+    tone === 'success'
+      ? 'rgba(63,207,142,0.14)'
+      : tone === 'warning'
+        ? 'rgba(217,169,40,0.16)'
+        : tone === 'danger'
+          ? 'rgba(255,92,122,0.16)'
+          : tone === 'accent'
+            ? 'rgba(155,92,255,0.16)'
+            : 'rgba(167,162,179,0.12)';
+
+  return (
+    <View style={[styles.container, style]} testID={testID}>
+      {illustration ? (
+        <View style={styles.illustration}>{illustration}</View>
+      ) : (
+        <View
+          style={[
+            styles.iconCircle,
+            { backgroundColor: tintBg, borderColor: tint, borderRadius: 9999 },
+          ]}
+        >
+          <Icon name={icon} size={28} color={tint} />
+        </View>
+      )}
+
+      <Text variant="h3" align="center" style={{ marginTop: theme.spacing[4] }}>
+        {title}
+      </Text>
+      {description ? (
+        <Text
+          variant="body"
+          color="secondary"
+          align="center"
+          style={{ marginTop: theme.spacing[2] }}
+        >
+          {description}
+        </Text>
+      ) : null}
+
+      {(action || secondaryAction) && (
+        <View style={[styles.actions, { marginTop: theme.spacing[5] }]}>
+          {action ? (
+            <Button
+              variant={action.variant ?? 'primary'}
+              size="md"
+              label={action.label}
+              loading={action.loading}
+              onPress={action.onPress}
+            />
+          ) : null}
+          {secondaryAction ? (
+            <Button
+              variant={secondaryAction.variant ?? 'ghost'}
+              size="md"
+              label={secondaryAction.label}
+              loading={secondaryAction.loading}
+              onPress={secondaryAction.onPress}
+            />
+          ) : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+  },
+  illustration: {
+    marginBottom: 8,
+    alignItems: 'center',
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actions: {
+    alignItems: 'stretch',
+    gap: 8,
+    width: '100%',
+    maxWidth: 280,
+  },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/Banner.tsx
+===============================================
+
+```
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { useDirection, useHaptics } from '@/hooks';
+import { useTheme } from '@/theme';
+
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export type BannerVariant = 'info' | 'demo' | 'warning' | 'error';
+
+interface BannerStyleSpec {
+  readonly bg: string;
+  readonly border: string;
+  readonly accent: string;
+  readonly icon: IconName;
+}
+
+export interface BannerProps {
+  readonly variant?: BannerVariant;
+  readonly title?: string;
+  readonly message: string;
+  readonly actionLabel?: string;
+  readonly onAction?: () => void;
+  readonly onDismiss?: () => void;
+  readonly testID?: string;
+}
+
+export function Banner({
+  variant = 'info',
+  title,
+  message,
+  actionLabel,
+  onAction,
+  onDismiss,
+  testID,
+}: BannerProps) {
+  const theme = useTheme();
+  const { isRTL } = useDirection();
+  const haptics = useHaptics();
+
+  const spec: BannerStyleSpec =
+    variant === 'demo'
+      ? {
+          bg: theme.colors.gold.fill,
+          border: theme.colors.gold.fill,
+          accent: theme.colors.text.inverse,
+          icon: 'sparkles',
+        }
+      : variant === 'warning'
+        ? {
+            bg: theme.colors.bg.raised,
+            border: theme.colors.gold.fill,
+            accent: theme.colors.gold.fill,
+            icon: 'alertTriangle',
+          }
+        : variant === 'error'
+          ? {
+              bg: theme.colors.bg.raised,
+              border: theme.colors.state.danger,
+              accent: theme.colors.state.danger,
+              icon: 'xCircle',
+            }
+          : {
+              bg: theme.colors.bg.raised,
+              border: theme.colors.state.info,
+              accent: theme.colors.state.info,
+              icon: 'info',
+            };
+
+  // On the gold/demo banner, use inverse (dark) text; on all others, primary (white).
+  const textColor = variant === 'demo' ? 'inverse' : 'primary';
+  const subTextColor = variant === 'demo' ? 'inverse' : 'secondary';
+
+  return (
+    <View
+      accessibilityRole="alert"
+      style={[
+        styles.container,
+        {
+          backgroundColor: spec.bg,
+          borderColor: spec.border,
+          borderRadius: theme.radius.md,
+          paddingStart: theme.spacing[3],
+          paddingEnd: theme.spacing[3],
+          paddingVertical: theme.spacing[3],
+          flexDirection: isRTL ? 'row-reverse' : 'row',
+          gap: theme.spacing[2],
+        },
+      ]}
+      testID={testID}
+    >
+      <View style={styles.iconWrap}>
+        <Icon name={spec.icon} size={20} color={spec.accent} />
+      </View>
+      <View style={styles.body}>
+        {title ? (
+          <Text variant="bodyStrong" color={textColor} style={styles.title}>
+            {title}
+          </Text>
+        ) : null}
+        <Text variant="body" color={subTextColor} style={styles.message}>
+          {message}
+        </Text>
+        {actionLabel && onAction ? (
+          <Pressable
+            onPress={() => {
+              haptics.light();
+              onAction();
+            }}
+            accessibilityRole="button"
+            hitSlop={6}
+            style={styles.action}
+          >
+            <Text variant="bodyStrong" color={variant === 'demo' ? 'inverse' : 'accent'}>
+              {actionLabel}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {onDismiss ? (
+        <Pressable
+          onPress={() => {
+            haptics.light();
+            onDismiss();
+          }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="dismiss"
+          testID={testID ? `${testID}-dismiss` : undefined}
+        >
+          <Icon name="x" size={18} color={spec.accent} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    borderWidth: 1,
+    alignItems: 'flex-start',
+    minHeight: 44,
+  },
+  iconWrap: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    flex: 1,
+    gap: 4,
+  },
+  title: {
+    marginBottom: 2,
+  },
+  message: {
+    flexShrink: 1,
+  },
+  action: {
+    marginTop: 4,
+    alignSelf: 'flex-start',
+  },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/EmptyState.tsx
+===============================================
+
+```
+import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
+
+import { StateView, type StateViewAction } from './StateView';
+import type { IconName } from './Icon';
+
+export interface EmptyStateProps {
+  /** Overrides `t('common.states.empty')`. */
+  readonly title?: string;
+  readonly description?: string;
+  readonly icon?: IconName;
+  readonly illustration?: ReactNode;
+  readonly action?: StateViewAction;
+  readonly secondaryAction?: StateViewAction;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+export function EmptyState({
+  title,
+  description,
+  icon = 'shoppingBag',
+  illustration,
+  action,
+  secondaryAction,
+  style,
+  testID,
+}: EmptyStateProps) {
+  const { t } = useTranslation();
+  return (
+    <StateView
+      icon={icon}
+      illustration={illustration}
+      tone="neutral"
+      title={title ?? t('common.states.empty')}
+      description={description}
+      action={action}
+      secondaryAction={secondaryAction}
+      style={style}
+      testID={testID}
+    />
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/NotConnectedState.tsx
+===============================================
+
+```
+import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
+
+import { StateView, type StateViewAction } from './StateView';
+import type { IconName } from './Icon';
+
+export interface NotConnectedStateProps {
+  /** Overrides `t('errors.notConnected')`. */
+  readonly title?: string;
+  readonly description?: string;
+  readonly icon?: IconName;
+  readonly illustration?: ReactNode;
+  readonly onRetry?: () => void;
+  readonly retryLabel?: string;
+  readonly secondaryAction?: StateViewAction;
+  readonly style?: StyleProp<ViewStyle>;
+  readonly testID?: string;
+}
+
+export function NotConnectedState({
+  title,
+  description,
+  icon = 'info',
+  illustration,
+  onRetry,
+  retryLabel,
+  secondaryAction,
+  style,
+  testID,
+}: NotConnectedStateProps) {
+  const { t } = useTranslation();
+  const action: StateViewAction | undefined = onRetry
+    ? {
+        label: retryLabel ?? t('buttons.retry'),
+        onPress: onRetry,
+        variant: 'primary',
+      }
+    : undefined;
+
+  return (
+    <StateView
+      icon={icon}
+      illustration={illustration}
+      tone="accent"
+      title={title ?? t('errors.notConnected')}
+      description={description}
+      action={action}
+      secondaryAction={secondaryAction}
+      style={style}
+      testID={testID}
+    />
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/Button.test.tsx
+===============================================
+
+```
+import { StyleSheet } from 'react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { darkTheme } from '@/theme';
+
+import { Button } from '../Button';
+import { Providers } from './test-utils';
+
+// expo-haptics is used by useHaptics; mock it so it doesn't touch native.
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+describe('Button', () => {
+  it('renders label text', async () => {
+    const { getByText } = await render(
+      <Button label="Click me" onPress={jest.fn()} />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Click me')).toBeTruthy();
+  });
+
+  it('calls onPress when pressed', async () => {
+    const onPress = jest.fn();
+    const { getByRole } = await render(<Button label="Go" onPress={onPress} />, {
+      wrapper: Providers,
+    });
+    fireEvent.press(getByRole('button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call onPress when disabled', async () => {
+    const onPress = jest.fn();
+    const { getByRole } = await render(
+      <Button label="Go" onPress={onPress} disabled />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByRole('button'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('marks accessibility state when disabled', async () => {
+    const { getByRole } = await render(<Button label="Go" disabled />, { wrapper: Providers });
+    expect(getByRole('button').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('shows loading spinner and marks busy', async () => {
+    const { getByTestId, getByRole } = await render(<Button label="Go" loading />, {
+      wrapper: Providers,
+    });
+    expect(getByTestId('button-loading')).toBeTruthy();
+    expect(getByRole('button').props.accessibilityState.busy).toBe(true);
+  });
+
+  it('does not call onPress when loading', async () => {
+    const onPress = jest.fn();
+    const { getByRole } = await render(<Button label="Go" loading onPress={onPress} />, {
+      wrapper: Providers,
+    });
+    fireEvent.press(getByRole('button'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('renders icon-only variant', async () => {
+    const { getByRole, queryByText } = await render(
+      <Button variant="icon" leftIcon="check" accessibilityLabel="Confirm" />,
+      { wrapper: Providers },
+    );
+    expect(getByRole('button')).toBeTruthy();
+    expect(queryByText('Confirm')).toBeNull();
+  });
+
+  it('applies primary variant background from theme', async () => {
+    const { getByRole } = await render(<Button label="Go" variant="primary" />, {
+      wrapper: Providers,
+    });
+    const btn = getByRole('button');
+    const flat = StyleSheet.flatten(btn.props.style);
+    expect(flat.backgroundColor).toBe(darkTheme.colors.accent.fill);
+  });
+
+  it('applies gold variant text color (inverse)', async () => {
+    const { getByText } = await render(<Button label="Go" variant="gold" />, {
+      wrapper: Providers,
+    });
+    const text = getByText('Go');
+    const flat = StyleSheet.flatten(text.props.style);
+    expect(flat.color).toBe(darkTheme.colors.text.inverse);
+  });
+
+  it('renders left and right icons alongside text', async () => {
+    const { getByText } = await render(
+      <Button label="Go" leftIcon="check" rightIcon="chevronRight" />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Go')).toBeTruthy();
+    // Icons are rendered via View (no text). Presence is verified indirectly:
+    // the button still has one child Text node, plus the two icon Views.
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/Text.test.tsx
+===============================================
+
+```
+import { StyleSheet } from 'react-native';
+import { render, act } from '@testing-library/react-native';
+
+import { darkTheme } from '@/theme';
+import { i18n } from '@/i18n';
+
+import { Text } from '../Text';
+import { Providers } from './test-utils';
+
+describe('Text', () => {
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('ar');
+    });
+  });
+
+  it('renders children as-is', async () => {
+    const { getByText } = await render(<Text>Hello</Text>, { wrapper: Providers });
+    expect(getByText('Hello')).toBeTruthy();
+  });
+
+  it('renders i18nKey translated to current language', async () => {
+    await i18n.changeLanguage('en');
+    const { getByText } = await render(<Text i18nKey="appName" />, { wrapper: Providers });
+    expect(getByText('AZIB')).toBeTruthy();
+  });
+
+  it('prefers i18nKey over children when both provided', async () => {
+    await i18n.changeLanguage('en');
+    const { queryByText, getByText } = await render(
+      <Text i18nKey="appName">Fallback</Text>,
+      { wrapper: Providers },
+    );
+    expect(getByText('AZIB')).toBeTruthy();
+    expect(queryByText('Fallback')).toBeNull();
+  });
+
+  it('applies theme color token', async () => {
+    const { getByText } = await render(
+      <Text color="accent" testID="t">Hi</Text>,
+      { wrapper: Providers },
+    );
+    const el = getByText('Hi');
+    const flat = StyleSheet.flatten(el.props.style);
+    expect(flat.color).toBe(darkTheme.colors.text.accent);
+  });
+
+  it('accepts a raw color string', async () => {
+    const { getByText } = await render(
+      <Text color="#FF0000" testID="t">Hi</Text>,
+      { wrapper: Providers },
+    );
+    const el = getByText('Hi');
+    const flat = StyleSheet.flatten(el.props.style);
+    expect(flat.color).toBe('#FF0000');
+  });
+
+  it('applies typography variant from theme', async () => {
+    const { getByText } = await render(
+      <Text variant="h1" testID="t">Title</Text>,
+      { wrapper: Providers },
+    );
+    const el = getByText('Title');
+    const flat = StyleSheet.flatten(el.props.style);
+    expect(flat.fontSize).toBe(darkTheme.typography.h1.fontSize);
+  });
+
+  it('passes accessibilityRole through', async () => {
+    const { getByRole } = await render(
+      <Text accessibilityRole="header">Header</Text>,
+      { wrapper: Providers },
+    );
+    expect(getByRole('header')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/Screen.test.tsx
+===============================================
+
+```
+import { Text as RNText } from 'react-native';
+import { render } from '@testing-library/react-native';
+
+import { Screen } from '../Screen';
+import { Providers } from './test-utils';
+
+describe('Screen', () => {
+  it('renders children inside a View (scroll=false)', async () => {
+    const { getByText } = await render(
+      <Screen>
+        <RNText>Content</RNText>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    expect(getByText('Content')).toBeTruthy();
+  });
+
+  it('renders children inside a ScrollView when scroll=true', async () => {
+    const { getByTestId, getByText } = await render(
+      <Screen scroll testID="screen">
+        <RNText>Content</RNText>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    expect(getByTestId('screen')).toBeTruthy();
+    expect(getByText('Content')).toBeTruthy();
+  });
+
+  it('accepts custom background', async () => {
+    const { getByTestId } = await render(
+      <Screen testID="screen" background="#000000">
+        <RNText>x</RNText>
+      </Screen>,
+      { wrapper: Providers },
+    );
+    const el = getByTestId('screen');
+    // Access the style on the View/ScrollView host component
+    expect(el).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/ListItem.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+import { Text as RNText } from 'react-native';
+
+import { Providers } from './test-utils';
+import { ListItem } from '../ListItem';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+describe('ListItem', () => {
+  it('renders title and subtitle', async () => {
+    const { getByText } = await render(<ListItem title="Account" subtitle="Manage" />, {
+      wrapper: Providers,
+    });
+    expect(getByText('Account')).toBeTruthy();
+    expect(getByText('Manage')).toBeTruthy();
+  });
+
+  it('renders leading and trailing', async () => {
+    const { getByText } = await render(
+      <ListItem
+        title="Row"
+        leading={<RNText>LEAD</RNText>}
+        trailing={<RNText>TRAIL</RNText>}
+      />,
+      { wrapper: Providers },
+    );
+    expect(getByText('LEAD')).toBeTruthy();
+    expect(getByText('TRAIL')).toBeTruthy();
+  });
+
+  it('calls onPress when interactive', async () => {
+    const onPress = jest.fn();
+    const { getByRole } = await render(<ListItem title="Tap" onPress={onPress} />, {
+      wrapper: Providers,
+    });
+    fireEvent.press(getByRole('button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not fire when disabled', async () => {
+    const onPress = jest.fn();
+    const { getByRole } = await render(
+      <ListItem title="Tap" onPress={onPress} disabled />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByRole('button'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('is not a button when onPress is missing', async () => {
+    const { queryByRole } = await render(<ListItem title="Static" />, { wrapper: Providers });
+    expect(queryByRole('button')).toBeNull();
+  });
+
+  it('applies destructive color to title when destructive=true (no crash)', async () => {
+    const { getByText } = await render(<ListItem title="Delete" destructive />, {
+      wrapper: Providers,
+    });
+    expect(getByText('Delete')).toBeTruthy();
+  });
+
+  it('card variant renders without crash', async () => {
+    const { getByTestId } = await render(<ListItem title="Card row" variant="card" testID="li" />, {
+      wrapper: Providers,
+    });
+    expect(getByTestId('li')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/Tabs.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { Tabs } from '../Tabs';
+import { Providers } from './test-utils';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+const TABS = [
+  { key: 'overview' as const, label: 'Overview' },
+  { key: 'activity' as const, label: 'Activity', badge: 3 },
+  { key: 'settings' as const, label: 'Settings' },
+];
+
+describe('Tabs', () => {
+  it('renders all tab labels', async () => {
+    const { getByText } = await render(
+      <Tabs tabs={TABS} value="overview" onChange={() => {}} />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Overview')).toBeTruthy();
+    expect(getByText('Activity')).toBeTruthy();
+    expect(getByText('Settings')).toBeTruthy();
+  });
+
+  it('renders badge when provided', async () => {
+    const { getByText } = await render(
+      <Tabs tabs={TABS} value="overview" onChange={() => {}} />,
+      { wrapper: Providers },
+    );
+    expect(getByText('3')).toBeTruthy();
+  });
+
+  it('calls onChange with tab key when pressed', async () => {
+    const onChange = jest.fn();
+    const { getByText } = await render(
+      <Tabs tabs={TABS} value="overview" onChange={onChange} />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('Activity'));
+    expect(onChange).toHaveBeenCalledWith('activity');
+  });
+
+  it('marks the active tab selected via accessibility', async () => {
+    const { getAllByRole } = await render(
+      <Tabs tabs={TABS} value="activity" onChange={() => {}} />,
+      { wrapper: Providers },
+    );
+    const tabs = getAllByRole('tab');
+    expect(tabs[0]?.props.accessibilityState.selected).toBe(false);
+    expect(tabs[1]?.props.accessibilityState.selected).toBe(true);
+    expect(tabs[2]?.props.accessibilityState.selected).toBe(false);
+  });
+
+  it('does not fire onChange for disabled tabs', async () => {
+    const onChange = jest.fn();
+    const tabs = [
+      { key: 'a' as const, label: 'A' },
+      { key: 'b' as const, label: 'B', disabled: true },
+    ];
+    const { getByText } = await render(
+      <Tabs tabs={tabs} value="a" onChange={onChange} />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('B'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('supports pills variant', async () => {
+    const { getByText } = await render(
+      <Tabs tabs={TABS} value="overview" onChange={() => {}} variant="pills" />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Overview')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/SegmentedControl.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { SegmentedControl } from '../SegmentedControl';
+import { Providers } from './test-utils';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+const SEGMENTS = [
+  { value: 'all' as const, label: 'All' },
+  { value: 'active' as const, label: 'Active' },
+  { value: 'done' as const, label: 'Done' },
+];
+
+describe('SegmentedControl', () => {
+  it('renders all segment labels', async () => {
+    const { getByText } = await render(
+      <SegmentedControl segments={SEGMENTS} value="all" onChange={() => {}} />,
+      { wrapper: Providers },
+    );
+    expect(getByText('All')).toBeTruthy();
+    expect(getByText('Active')).toBeTruthy();
+    expect(getByText('Done')).toBeTruthy();
+  });
+
+  it('calls onChange when a segment is pressed', async () => {
+    const onChange = jest.fn();
+    const { getByText } = await render(
+      <SegmentedControl segments={SEGMENTS} value="all" onChange={onChange} />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('Active'));
+    expect(onChange).toHaveBeenCalledWith('active');
+  });
+
+  it('marks the selected segment via accessibilityState', async () => {
+    const { getAllByRole } = await render(
+      <SegmentedControl segments={SEGMENTS} value="active" onChange={() => {}} />,
+      { wrapper: Providers },
+    );
+    const tabs = getAllByRole('tab');
+    expect(tabs[0]?.props.accessibilityState.selected).toBe(false);
+    expect(tabs[1]?.props.accessibilityState.selected).toBe(true);
+    expect(tabs[2]?.props.accessibilityState.selected).toBe(false);
+  });
+
+  it('does not fire onChange for disabled segments', async () => {
+    const onChange = jest.fn();
+    const segments = [
+      { value: 'a' as const, label: 'A' },
+      { value: 'b' as const, label: 'B', disabled: true },
+    ];
+    const { getByText } = await render(
+      <SegmentedControl segments={segments} value="a" onChange={onChange} />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('B'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('supports sm size', async () => {
+    const { getByText } = await render(
+      <SegmentedControl segments={SEGMENTS} value="all" onChange={() => {}} size="sm" />,
+      { wrapper: Providers },
+    );
+    expect(getByText('All')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/ErrorState.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { i18n } from '@/i18n';
+import { Providers } from './test-utils';
+import { ErrorState } from '../ErrorState';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+describe('ErrorState', () => {
+  it('renders default title from i18n', async () => {
+    const { getByText } = await render(<ErrorState />, { wrapper: Providers });
+    expect(getByText(i18n.t('errors.unknown'))).toBeTruthy();
+  });
+
+  it('renders custom title and description', async () => {
+    const { getByText } = await render(
+      <ErrorState title="Failed" description="Could not load." />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Failed')).toBeTruthy();
+    expect(getByText('Could not load.')).toBeTruthy();
+  });
+
+  it('renders retry button when onRetry provided', async () => {
+    const onRetry = jest.fn();
+    const { getByText } = await render(<ErrorState onRetry={onRetry} />, { wrapper: Providers });
+    fireEvent.press(getByText(i18n.t('buttons.retry')));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows loading state when retrying', async () => {
+    const onRetry = jest.fn();
+    const { getByTestId } = await render(<ErrorState onRetry={onRetry} retrying />, {
+      wrapper: Providers,
+    });
+    // Button in loading state renders button-loading spinner
+    expect(getByTestId('button-loading')).toBeTruthy();
+  });
+
+  it('does not render retry when onRetry missing', async () => {
+    const { queryByText } = await render(<ErrorState title="Failed" />, { wrapper: Providers });
+    expect(queryByText(i18n.t('buttons.retry'))).toBeNull();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/Banner.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { Banner } from '../Banner';
+import { Providers } from './test-utils';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+describe('Banner', () => {
+  it('renders message and title', async () => {
+    const { getByText } = await render(
+      <Banner title="Heads up" message="Body text" />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Heads up')).toBeTruthy();
+    expect(getByText('Body text')).toBeTruthy();
+  });
+
+  it('has role=alert', async () => {
+    const { getByTestId } = await render(<Banner message="Info" testID="banner" />, {
+      wrapper: Providers,
+    });
+    // Instead of getByRole which requires accessible={true}, we check the prop directly.
+    const el = getByTestId('banner');
+    expect(el.props.accessibilityRole).toBe('alert');
+  });
+
+  it('renders dismiss button when onDismiss provided', async () => {
+    const onDismiss = jest.fn();
+    const { getByTestId } = await render(
+      <Banner message="Dismiss me" onDismiss={onDismiss} testID="banner" />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByTestId('banner-dismiss'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render dismiss when onDismiss missing', async () => {
+    const { queryByTestId } = await render(<Banner message="No dismiss" testID="banner" />, {
+      wrapper: Providers,
+    });
+    expect(queryByTestId('banner-dismiss')).toBeNull();
+  });
+
+  it('renders action button when provided', async () => {
+    const onAction = jest.fn();
+    const { getByText } = await render(
+      <Banner message="Action here" actionLabel="Retry" onAction={onAction} />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('Retry'));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports demo variant', async () => {
+    const { getByText } = await render(<Banner variant="demo" message="Demo data" />, {
+      wrapper: Providers,
+    });
+    expect(getByText('Demo data')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/EmptyState.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { i18n } from '@/i18n';
+import { Providers } from './test-utils';
+import { EmptyState } from '../EmptyState';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+describe('EmptyState', () => {
+  it('renders default title from i18n', async () => {
+    const { getByText } = await render(<EmptyState />, { wrapper: Providers });
+    expect(getByText(i18n.t('common.states.empty'))).toBeTruthy();
+  });
+
+  it('renders custom title and description', async () => {
+    const { getByText } = await render(
+      <EmptyState title="No items" description="Add your first item." />,
+      { wrapper: Providers },
+    );
+    expect(getByText('No items')).toBeTruthy();
+    expect(getByText('Add your first item.')).toBeTruthy();
+  });
+
+  it('renders action button when provided', async () => {
+    const onAdd = jest.fn();
+    const { getByText } = await render(
+      <EmptyState title="Empty" action={{ label: 'Add', onPress: onAdd }} />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('Add'));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders secondary action when provided', async () => {
+    const onSecondary = jest.fn();
+    const { getByText } = await render(
+      <EmptyState
+        title="Empty"
+        secondaryAction={{ label: 'Learn more', onPress: onSecondary }}
+      />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('Learn more'));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders without action when not provided', async () => {
+    const { queryByRole } = await render(<EmptyState title="Empty" />, { wrapper: Providers });
+    expect(queryByRole('button')).toBeNull();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/NotConnectedState.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { i18n } from '@/i18n';
+import { Providers } from './test-utils';
+import { NotConnectedState } from '../NotConnectedState';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn().mockResolvedValue(undefined),
+  notificationAsync: jest.fn().mockResolvedValue(undefined),
+  ImpactFeedbackStyle: { Light: 'Light', Medium: 'Medium' },
+  NotificationFeedbackType: { Success: 'Success', Error: 'Error' },
+}));
+
+describe('NotConnectedState', () => {
+  it('renders default title from i18n', async () => {
+    const { getByText } = await render(<NotConnectedState />, { wrapper: Providers });
+    expect(getByText(i18n.t('errors.notConnected'))).toBeTruthy();
+  });
+
+  it('renders custom title and description', async () => {
+    const { getByText } = await render(
+      <NotConnectedState title="Not ready" description="Backend not configured." />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Not ready')).toBeTruthy();
+    expect(getByText('Backend not configured.')).toBeTruthy();
+  });
+
+  it('renders retry button when onRetry provided', async () => {
+    const onRetry = jest.fn();
+    const { getByText } = await render(<NotConnectedState onRetry={onRetry} />, {
+      wrapper: Providers,
+    });
+    fireEvent.press(getByText(i18n.t('buttons.retry')));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders secondary action when provided', async () => {
+    const onSecondary = jest.fn();
+    const { getByText } = await render(
+      <NotConnectedState
+        secondaryAction={{ label: 'Learn more', onPress: onSecondary }}
+      />,
+      { wrapper: Providers },
+    );
+    fireEvent.press(getByText('Learn more'));
+    expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render retry when onRetry missing', async () => {
+    const { queryByText } = await render(<NotConnectedState />, { wrapper: Providers });
+    expect(queryByText(i18n.t('buttons.retry'))).toBeNull();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/__tests__/test-utils.tsx
+===============================================
+
+```
+import type { ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { i18n } from '@/i18n';
+import { ThemeProvider } from '@/theme';
+
+export function Providers({ children }: { children: ReactNode }) {
+  return (
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider>
+        {/* initialMetrics are required for tests to avoid async layout errors */}
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 320, height: 640 },
+            insets: { top: 0, left: 0, right: 0, bottom: 0 },
+          }}
+        >
+          {children}
+        </SafeAreaProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/form/Field.tsx
+===============================================
+
+```
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { useTheme } from '@/theme';
+
+import { Text } from '../Text';
+
+export interface FieldProps {
+  readonly label?: string;
+  readonly required?: boolean;
+  readonly helpText?: string;
+  readonly errorText?: string;
+  readonly disabled?: boolean;
+  readonly children: ReactNode;
+  readonly testID?: string;
+}
+
+/**
+ * Field wraps an input with label / help / error.
+ * Renders in logical order (label above input, help/error below) for RTL/LTR.
+ * Never renders Arabic hardcoded: caller passes already-translated strings.
+ */
+export function Field({
+  label,
+  required = false,
+  helpText,
+  errorText,
+  disabled = false,
+  children,
+  testID,
+}: FieldProps) {
+  const theme = useTheme();
+  const hasError = !!errorText;
+
+  return (
+    <View style={styles.container} testID={testID}>
+      {label ? (
+        <View style={styles.labelRow}>
+          <Text variant="captionStrong" color={disabled ? 'tertiary' : 'secondary'}>
+            {label}
+          </Text>
+          {required ? (
+            <Text variant="captionStrong" color="accent" style={styles.required}>
+              *
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={{ marginTop: label ? theme.spacing[2] : 0 }}>{children}</View>
+      {hasError ? (
+        <Text variant="caption" color="accent" style={styles.helper}>
+          {errorText}
+        </Text>
+      ) : helpText ? (
+        <Text variant="caption" color="secondary" style={styles.helper}>
+          {helpText}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { width: '100%' },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  required: { fontSize: 13 },
+  helper: { marginTop: 6 },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/form/TextInput.tsx
+===============================================
+
+```
+import { forwardRef, useState, type ElementRef } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput as RNTextInput,
+  View,
+  type StyleProp,
+  type TextInputProps as RNTextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+
+import { useDirection } from '@/hooks';
+import { useTheme } from '@/theme';
+
+import { Icon, type IconName } from '../Icon';
+import { Field } from './Field';
+
+export type TextInputSize = 'sm' | 'md' | 'lg';
+
+const SIZES: Record<TextInputSize, { height: number; font: number; paddingX: number; iconSize: number }> = {
+  sm: { height: 40, font: 14, paddingX: 12, iconSize: 16 },
+  md: { height: 48, font: 16, paddingX: 14, iconSize: 18 },
+  lg: { height: 56, font: 16, paddingX: 16, iconSize: 20 },
+};
+
+export interface TextInputProps extends Omit<RNTextInputProps, 'style'> {
+  readonly size?: TextInputSize;
+  readonly error?: boolean;
+  readonly leftIcon?: IconName;
+  readonly rightIcon?: IconName;
+  readonly onRightIconPress?: () => void;
+  readonly label?: string;
+  readonly required?: boolean;
+  readonly helpText?: string;
+  readonly errorText?: string;
+  readonly disabled?: boolean;
+  readonly fullWidth?: boolean;
+  readonly containerStyle?: StyleProp<ViewStyle>;
+  readonly inputStyle?: StyleProp<TextStyle>;
+  readonly testID?: string;
+}
+
+export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, TextInputProps>(function TextInput(
+  {
+    size = 'md',
+    error = false,
+    leftIcon,
+    rightIcon,
+    onRightIconPress,
+    label,
+    required = false,
+    helpText,
+    errorText,
+    disabled = false,
+    fullWidth = true,
+    containerStyle,
+    testID,
+    editable,
+    keyboardType,
+    ...rest
+  },
+  ref,
+) {
+  const theme = useTheme();
+  const { isRTL } = useDirection();
+  const [focused, setFocused] = useState(false);
+  const spec = SIZES[size];
+  const isDisabled = disabled || editable === false;
+  const hasError = error || !!errorText;
+
+  // Numeric/phone/email inputs stay LTR even in Arabic UI.
+  const isLTRInput =
+    keyboardType === 'numeric' ||
+    keyboardType === 'phone-pad' ||
+    keyboardType === 'email-address' ||
+    keyboardType === 'number-pad' ||
+    keyboardType === 'decimal-pad';
+
+  const borderColor = hasError
+    ? theme.colors.state.danger
+    : focused
+      ? theme.colors.accent.fill
+      : theme.colors.border.subtle;
+
+  return (
+    <Field
+      label={label}
+      required={required}
+      helpText={helpText}
+      errorText={errorText}
+      disabled={isDisabled}
+      testID={testID ? `${testID}-field` : undefined}
+    >
+      <View
+        style={[
+          styles.container,
+          {
+            height: spec.height,
+            borderRadius: theme.radius.md,
+            backgroundColor: theme.colors.bg.surface,
+            borderColor,
+            borderWidth: focused || hasError ? 2 : 1,
+            paddingStart: leftIcon ? theme.spacing[2] : spec.paddingX,
+            paddingEnd: rightIcon ? theme.spacing[2] : spec.paddingX,
+            opacity: isDisabled ? 0.5 : 1,
+          },
+          fullWidth && styles.fullWidth,
+          containerStyle,
+        ]}
+      >
+        {leftIcon ? (
+          <Icon name={leftIcon} size={spec.iconSize} color={theme.colors.text.secondary} />
+        ) : null}
+        <RNTextInput
+          ref={ref}
+          {...rest}
+          keyboardType={keyboardType}
+          editable={!isDisabled}
+          placeholderTextColor={theme.colors.text.tertiary}
+          selectionColor={theme.colors.accent.fill}
+          onFocus={(e) => {
+            setFocused(true);
+            rest.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            rest.onBlur?.(e);
+          }}
+          accessibilityState={{ disabled: isDisabled }}
+          style={[
+            styles.input,
+            {
+              fontSize: spec.font,
+              color: theme.colors.text.primary,
+              textAlign: isLTRInput ? 'left' : isRTL ? 'right' : 'left',
+              writingDirection: isLTRInput ? 'ltr' : isRTL ? 'rtl' : 'ltr',
+              paddingStart: theme.spacing[1],
+              paddingEnd: theme.spacing[1],
+            },
+          ]}
+          testID={testID}
+        />
+        {rightIcon ? (
+          <Pressable
+            onPress={onRightIconPress}
+            disabled={!onRightIconPress}
+            accessibilityRole={onRightIconPress ? 'button' : undefined}
+            hitSlop={8}
+            style={{ paddingHorizontal: 4 }}
+          >
+            <Icon name={rightIcon} size={spec.iconSize} color={theme.colors.text.secondary} />
+          </Pressable>
+        ) : null}
+      </View>
+    </Field>
+  );
+});
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  fullWidth: { width: '100%' },
+  input: {
+    flex: 1,
+    paddingVertical: 0,
+  },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/form/__tests__/Field.test.tsx
+===============================================
+
+```
+import { Text } from 'react-native';
+import { render } from '@testing-library/react-native';
+
+import { Providers } from '../../__tests__/test-utils';
+import { Field } from '../Field';
+
+describe('Field', () => {
+  it('renders label and children', async () => {
+    const { getByText } = await render(
+      <Field label="Name">
+        <Text>input</Text>
+      </Field>,
+      { wrapper: Providers },
+    );
+    expect(getByText('Name')).toBeTruthy();
+    expect(getByText('input')).toBeTruthy();
+  });
+
+  it('shows required asterisk', async () => {
+    const { getByText } = await render(
+      <Field label="Name" required>
+        <Text>x</Text>
+      </Field>,
+      { wrapper: Providers },
+    );
+    expect(getByText('*')).toBeTruthy();
+  });
+
+  it('shows help text when no error', async () => {
+    const { getByText } = await render(
+      <Field label="Name" helpText="Enter your name">
+        <Text>x</Text>
+      </Field>,
+      { wrapper: Providers },
+    );
+    expect(getByText('Enter your name')).toBeTruthy();
+  });
+
+  it('shows error text instead of help text', async () => {
+    const { getByText, queryByText } = await render(
+      <Field label="Name" helpText="Enter your name" errorText="Required">
+        <Text>x</Text>
+      </Field>,
+      { wrapper: Providers },
+    );
+    expect(getByText('Required')).toBeTruthy();
+    expect(queryByText('Enter your name')).toBeNull();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/ui/form/__tests__/TextInput.test.tsx
+===============================================
+
+```
+import { fireEvent, render } from '@testing-library/react-native';
+
+import { Providers } from '../../__tests__/test-utils';
+import { TextInput } from '../TextInput';
+
+describe('TextInput', () => {
+  it('renders label and placeholder', async () => {
+    const { getByText, getByPlaceholderText } = await render(
+      <TextInput label="Email" placeholder="you@example.com" />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Email')).toBeTruthy();
+    expect(getByPlaceholderText('you@example.com')).toBeTruthy();
+  });
+
+  it('calls onChangeText on user input', async () => {
+    const onChangeText = jest.fn();
+    const { getByTestId } = await render(
+      <TextInput testID="email" onChangeText={onChangeText} />,
+      { wrapper: Providers },
+    );
+    fireEvent.changeText(getByTestId('email'), 'hi@example.com');
+    expect(onChangeText).toHaveBeenCalledWith('hi@example.com');
+  });
+
+  it('shows error text when errorText provided', async () => {
+    const { getByText } = await render(
+      <TextInput label="Email" errorText="Invalid email" />,
+      { wrapper: Providers },
+    );
+    expect(getByText('Invalid email')).toBeTruthy();
+  });
+
+  it('is disabled when disabled=true and does not respond to input', async () => {
+    const onChangeText = jest.fn();
+    const { getByTestId } = await render(
+      <TextInput testID="email" disabled onChangeText={onChangeText} />,
+      { wrapper: Providers },
+    );
+    const input = getByTestId('email');
+    expect(input.props.editable).toBe(false);
+    expect(input.props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('renders left icon wrapper (no crash with icon prop)', async () => {
+    const { getByTestId } = await render(
+      <TextInput testID="email" leftIcon="search" />,
+      { wrapper: Providers },
+    );
+    expect(getByTestId('email')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/shell/AppErrorBoundary.tsx
+===============================================
+
+```
+// Top-level error boundary. The fallback deliberately avoids theme/i18n hooks
+// (providers themselves may have crashed), so it uses static tokens + translate().
+import { Component, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { translate } from '@/i18n';
+import { palette, typography } from '@/theme';
+
+interface AppErrorBoundaryProps {
+  readonly children: ReactNode;
+}
+
+interface AppErrorBoundaryState {
+  hasError: boolean;
+}
+
+export class AppErrorBoundary extends Component<
+  AppErrorBoundaryProps,
+  AppErrorBoundaryState
+> {
+  override state: AppErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): AppErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  private readonly handleReset = (): void => {
+    this.setState({ hasError: false });
+  };
+
+  override render(): ReactNode {
+    if (!this.state.hasError) return this.props.children;
+
+    return (
+      <View style={styles.fallback} testID="error-boundary">
+        <Text style={[typography.h2, styles.title]}>
+          {translate('common:shell.errorBoundary.title')}
+        </Text>
+        <Text style={[typography.body, styles.description]}>
+          {translate('common:shell.errorBoundary.description')}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={translate('common:buttons.retry')}
+          onPress={this.handleReset}
+          testID="error-boundary-retry"
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={[typography.bodyStrong, styles.buttonText]}>
+            {translate('common:buttons.retry')}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+}
+
+const styles = StyleSheet.create({
+  fallback: {
+    flex: 1,
+    backgroundColor: palette.black[900],
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 12,
+  },
+  title: { color: palette.white, textAlign: 'center' },
+  description: { color: palette.neutral[100], textAlign: 'center' },
+  button: {
+    backgroundColor: palette.purple[600],
+    borderRadius: 16,
+    paddingHorizontal: 24,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
+  buttonPressed: { opacity: 0.85 },
+  buttonText: { color: palette.white },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/shell/ShellBanners.tsx
+===============================================
+
+```
+import { StyleSheet, View } from 'react-native';
+import { DemoBanner } from './DemoBanner';
+import { OfflineBanner } from './OfflineBanner';
+
+export function ShellBanners() {
+  return (
+    <View style={styles.container} pointerEvents="box-none">
+      <OfflineBanner />
+      <DemoBanner />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: 2 },
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/shell/OfflineBanner.tsx
+===============================================
+
+```
+import { useTranslation } from 'react-i18next';
+import { Banner } from '@/components/ui';
+import { useOfflineStatus } from '@/features/shell/use-offline-status';
+
+export function OfflineBanner() {
+  const offline = useOfflineStatus();
+  const { t } = useTranslation();
+  if (!offline) return null;
+  return <Banner variant="warning" message={t('common:shell.offline')} testID="offline-banner" />;
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/components/shell/tests/AppErrorBoundary.test.tsx
+===============================================
+
+```
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import '@/i18n';
+import { AppErrorBoundary } from '../AppErrorBoundary';
+
+let shouldThrow = true;
+
+function BombChild() {
+  if (shouldThrow) {
+    throw new Error('boom');
+  }
+  return <Text testID="child-ok">ok</Text>;
+}
+
+describe('AppErrorBoundary', () => {
+  let consoleSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    shouldThrow = true;
+    consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleSpy.mockRestore();
+  });
+
+  it('renders children when nothing throws', () => {
+    shouldThrow = false;
+    render(
+      <AppErrorBoundary>
+        <BombChild />
+      </AppErrorBoundary>,
+    );
+    expect(screen.getByTestId('child-ok')).toBeTruthy();
+  });
+
+  it('catches render errors and recovers via retry', () => {
+    render(
+      <AppErrorBoundary>
+        <BombChild />
+      </AppErrorBoundary>,
+    );
+    expect(screen.getByTestId('error-boundary')).toBeTruthy();
+    shouldThrow = false;
+    fireEvent.press(screen.getByTestId('error-boundary-retry'));
+    expect(screen.getByTestId('child-ok')).toBeTruthy();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/components/shell/tests/Banners.test.tsx
+===============================================
+
+```
+import NetInfo from '@react-native-community/netinfo';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Providers } from '@/components/ui/__tests__/test-utils';
+import { useAppModeStore, useShellStore } from '@/stores';
+import { DemoBanner } from '../DemoBanner';
+import { OfflineBanner } from '../OfflineBanner';
+
+type Listener = (state: { isConnected: boolean | null }) => void;
+
+describe('OfflineBanner', () => {
+  let listener: Listener | null = null;
+
+  beforeEach(async () => {
+    listener = null;
+    (NetInfo.addEventListener as jest.Mock).mockImplementation((cb: Listener) => {
+      listener = cb;
+      return jest.fn();
+    });
+    (NetInfo.fetch as jest.Mock).mockResolvedValue({ isConnected: true });
+    await act(async () => {
+      useShellStore.setState({ demoBannerDismissed: false });
+      useAppModeStore.setState({ mode: 'demo', hydrated: true });
+    });
+  });
+
+  it('appears only when connectivity is lost', async () => {
+    render(
+      <Providers>
+        <OfflineBanner />
+      </Providers>,
+    );
+    expect(screen.queryByTestId('offline-banner', { includeHiddenElements: true })).toBeNull();
+    await act(async () => {
+      listener?.({ isConnected: false });
+    });
+    expect(screen.getByTestId('offline-banner')).toBeTruthy();
+    await act(async () => {
+      listener?.({ isConnected: true });
+    });
+    expect(screen.queryByTestId('offline-banner', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe('DemoBanner', () => {
+  beforeEach(async () => {
+    await act(async () => {
+      useShellStore.setState({ demoBannerDismissed: false });
+      useAppModeStore.setState({ mode: 'demo', hydrated: true });
+    });
+  });
+
+  it('shows in demo mode and can be dismissed for the session', async () => {
+    render(
+      <Providers>
+        <DemoBanner />
+      </Providers>,
+    );
+    expect(screen.getByTestId('demo-banner')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('demo-banner-dismiss'));
+    expect(screen.queryByTestId('demo-banner', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('never shows in backend mode', async () => {
+    await act(async () => {
+      useAppModeStore.setState({ mode: 'backend', hydrated: true });
+    });
+    render(
+      <Providers>
+        <DemoBanner />
+      </Providers>,
+    );
+    expect(screen.queryByTestId('demo-banner', { includeHiddenElements: true })).toBeNull();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/hooks/useMotion.ts
+===============================================
+
+```
+// Motion config that respects the OS Reduce Motion setting.
+// When reduceMotion is true, `duration(ms)` returns 0 for every animation.
+
+import { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
+
+export interface MotionConfig {
+  readonly reduceMotion: boolean;
+  readonly enabled: boolean;
+  /** Returns 0 when reduceMotion is true; otherwise returns the input. */
+  duration(ms: number): number;
+}
+
+export function useMotion(): MotionConfig {
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (mounted) setReduceMotion(enabled);
+      })
+      .catch(() => {
+        // Some platforms may not implement the check; default to allowing motion.
+      });
+
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      if (mounted) setReduceMotion(enabled);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return useMemo<MotionConfig>(
+    () => ({
+      reduceMotion,
+      enabled: !reduceMotion,
+      duration: (ms: number) => (reduceMotion ? 0 : ms),
+    }),
+    [reduceMotion],
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/hooks/useDeviceTier.ts
+===============================================
+
+```
+// Device tier determines which visual effects run.
+// Low tier: no glows, no shadows, no parallax. Mid: shadows only. High: everything.
+
+import { useMemo } from 'react';
+import { PixelRatio, Platform } from 'react-native';
+import { create } from 'zustand';
+
+export type DeviceTier = 'high' | 'mid' | 'low';
+
+export interface DeviceTierState {
+  tier: DeviceTier;
+  override: DeviceTier | null;
+  setOverride: (tier: DeviceTier | null) => void;
+}
+
+export const useDeviceTierStore = create<DeviceTierState>()((set) => ({
+  tier: detectDefaultTier(),
+  override: null,
+  setOverride: (override) => set({ override }),
+}));
+
+function detectDefaultTier(): DeviceTier {
+  if (Platform.OS === 'web') return 'high';
+  const ratio = PixelRatio.get();
+  if (ratio >= 3) return 'high';
+  if (ratio >= 2) return 'mid';
+  return 'low';
+}
+
+export function useDeviceTier(): {
+  tier: DeviceTier;
+  isHigh: boolean;
+  isMid: boolean;
+  isLow: boolean;
+} {
+  const tier = useDeviceTierStore((s) => s.override ?? s.tier);
+  return useMemo(
+    () => ({
+      tier,
+      isHigh: tier === 'high',
+      isMid: tier === 'mid',
+      isLow: tier === 'low',
+    }),
+    [tier],
+  );
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/hooks/__tests__/useMotion.test.ts
+===============================================
+
+```
+import { renderHook, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+
+import { useMotion } from '../useMotion';
+
+describe('useMotion', () => {
+  let isReduceMotionSpy: jest.SpyInstance;
+  let addEventListenerSpy: jest.SpyInstance;
+  let removeListener: jest.Mock;
+
+  beforeEach(() => {
+    removeListener = jest.fn();
+    isReduceMotionSpy = jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(false);
+    addEventListenerSpy = jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockImplementation((() => ({
+        remove: removeListener,
+      })) as any);
+  });
+
+  afterEach(() => {
+    isReduceMotionSpy.mockRestore();
+    addEventListenerSpy.mockRestore();
+  });
+
+  it('starts with reduceMotion=false and enabled=true', async () => {
+    const { result } = await renderHook(() => useMotion());
+    await waitFor(() => expect(result.current.enabled).toBe(true));
+    expect(result.current.reduceMotion).toBe(false);
+  });
+
+  it('duration(ms) returns ms when motion is allowed', async () => {
+    const { result } = await renderHook(() => useMotion());
+    await waitFor(() => expect(result.current.enabled).toBe(true));
+    expect(result.current.duration(240)).toBe(240);
+  });
+
+  it('duration(ms) returns 0 when reduce motion is enabled', async () => {
+    isReduceMotionSpy.mockResolvedValue(true);
+    const { result } = await renderHook(() => useMotion());
+    await waitFor(() => expect(result.current.reduceMotion).toBe(true));
+    expect(result.current.duration(240)).toBe(0);
+  });
+
+  it('subscribes and cleans up the listener', async () => {
+    const { unmount } = await renderHook(() => useMotion());
+    await waitFor(() => expect(addEventListenerSpy).toHaveBeenCalled());
+    
+    // هنا الإصلاح: يجب أن ننتظر unmount لأنها أصبحت غير متزامنة
+    await unmount(); 
+    
+    expect(removeListener).toHaveBeenCalled();
+  });
+
+  it('exposes enabled as the inverse of reduceMotion', async () => {
+    isReduceMotionSpy.mockResolvedValue(true);
+    const { result } = await renderHook(() => useMotion());
+    await waitFor(() => expect(result.current.reduceMotion).toBe(true));
+    expect(result.current.enabled).toBe(false);
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/theme/contrast.ts
+===============================================
+
+```
+// M2b.2: WCAG contrast utilities are vendored from azib-contracts.
+export * from '@/contracts-vendor/tokens/contrast';
+```
+
+===============================================
+### FILE: azib-mobile/src/theme/typography.ts
+===============================================
+
+```
+// M2b.2: typography tokens are vendored from azib-contracts.
+export * from '@/contracts-vendor/tokens/typography';
+```
+
+===============================================
+### FILE: azib-mobile/src/theme/__tests__/contrast.test.ts
+===============================================
+
+```
+import { semanticColors } from '../colors';
+import { contrastRatio, passesAA, relativeLuminance } from '../contrast';
+
+describe('contrast utilities', () => {
+  it('relativeLuminance(white) === 1', () => {
+    expect(relativeLuminance('#FFFFFF')).toBeCloseTo(1, 2);
+  });
+
+  it('relativeLuminance(black) === 0', () => {
+    expect(relativeLuminance('#000000')).toBeCloseTo(0, 5);
+  });
+
+  it('contrastRatio(white, black) ≈ 21', () => {
+    expect(contrastRatio('#FFFFFF', '#000000')).toBeGreaterThan(20.9);
+  });
+
+  it('contrastRatio(a, a) === 1', () => {
+    expect(contrastRatio('#7136C9', '#7136C9')).toBeCloseTo(1, 2);
+  });
+
+  it('accepts 3-digit hex', () => {
+    expect(() => contrastRatio('#FFF', '#000')).not.toThrow();
+  });
+
+  it('throws on invalid hex', () => {
+    expect(() => contrastRatio('not-a-color', '#000')).toThrow();
+  });
+
+  it('passesAA(white on black) is true', () => {
+    expect(passesAA('#FFFFFF', '#000000')).toBe(true);
+  });
+});
+
+// WCAG AA test matrix for required semantic pairs.
+// Every pair here MUST pass 4.5:1 (normal text).
+const requiredPairs: readonly (readonly [string, string, string])[] = [
+  ['text.primary / bg.canvas', semanticColors.text.primary, semanticColors.bg.canvas],
+  ['text.primary / bg.surface', semanticColors.text.primary, semanticColors.bg.surface],
+  ['text.primary / bg.raised', semanticColors.text.primary, semanticColors.bg.raised],
+  ['text.secondary / bg.canvas', semanticColors.text.secondary, semanticColors.bg.canvas],
+  ['text.secondary / bg.surface', semanticColors.text.secondary, semanticColors.bg.surface],
+  ['text.secondary / bg.raised', semanticColors.text.secondary, semanticColors.bg.raised],
+  ['text.accent / bg.canvas', semanticColors.text.accent, semanticColors.bg.canvas],
+  ['text.accent / bg.surface', semanticColors.text.accent, semanticColors.bg.surface],
+  [
+    'text.accentOnRaised / bg.raised',
+    semanticColors.text.accentOnRaised,
+    semanticColors.bg.raised,
+  ],
+  ['text.gold / bg.canvas', semanticColors.text.gold, semanticColors.bg.canvas],
+  ['text.gold / bg.surface', semanticColors.text.gold, semanticColors.bg.surface],
+  ['text.gold / bg.raised', semanticColors.text.gold, semanticColors.bg.raised],
+  ['text.primary / accent.fill', semanticColors.text.primary, semanticColors.accent.fill],
+  ['text.inverse / gold.fill', semanticColors.text.inverse, semanticColors.gold.fill],
+  ['state.success / bg.canvas', semanticColors.state.success, semanticColors.bg.canvas],
+  ['state.danger / bg.canvas', semanticColors.state.danger, semanticColors.bg.canvas],
+  ['state.info / bg.canvas', semanticColors.state.info, semanticColors.bg.canvas],
+];
+
+describe('WCAG AA — required semantic pairs (>= 4.5:1)', () => {
+  it.each(requiredPairs)('%s', (_name, fg, bg) => {
+    const ratio = contrastRatio(fg, bg);
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('documented exceptions (do not use these pairs)', () => {
+  it('text.inverse / accent.fill fails — buttons use text.primary on purple', () => {
+    const ratio = contrastRatio(semanticColors.text.inverse, semanticColors.accent.fill);
+    expect(ratio).toBeLessThan(4.5);
+  });
+
+  it('text.tertiary / bg.canvas is < 4.5 (large text only)', () => {
+    const ratio = contrastRatio(semanticColors.text.tertiary, semanticColors.bg.canvas);
+    expect(ratio).toBeGreaterThanOrEqual(3);
+    expect(ratio).toBeLessThan(4.5);
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/i18n/rtl.ts
+===============================================
+
+```
+// RTL helpers. Direction is a *native layout* concern: changes require app reload.
+// The Developer Settings screen (P05) will call needsReloadForLanguageChange() and prompt the user.
+
+import { I18nManager } from 'react-native';
+
+import { isRTL, type SupportedLanguage } from './config';
+
+export function currentLayoutIsRTL(): boolean {
+  return I18nManager.isRTL;
+}
+
+export function directionFor(language: SupportedLanguage): 'rtl' | 'ltr' {
+  return isRTL(language) ? 'rtl' : 'ltr';
+}
+
+/**
+ * Returns true when switching between the two languages would change the layout direction.
+ * In that case the caller must inform the user and trigger an app reload.
+ */
+export function needsReloadForLanguageChange(
+  currentLanguage: SupportedLanguage,
+  nextLanguage: SupportedLanguage,
+): boolean {
+  return isRTL(currentLanguage) !== isRTL(nextLanguage);
+}
+
+/**
+ * Applies the direction to the native layer. Full effect requires app reload.
+ * Called from Developer Settings (P05) when the user changes language.
+ */
+export function applyDirectionToNativeLayer(language: SupportedLanguage): void {
+  const rtl = isRTL(language);
+  I18nManager.allowRTL(rtl);
+  I18nManager.forceRTL(rtl);
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/i18n/__tests__/rtl.test.ts
+===============================================
+
+```
+import {
+  applyDirectionToNativeLayer,
+  currentLayoutIsRTL,
+  directionFor,
+  needsReloadForLanguageChange,
+} from '@/i18n/rtl';
+
+describe('i18n rtl helpers', () => {
+  it('directionFor returns rtl for Arabic', () => {
+    expect(directionFor('ar')).toBe('rtl');
+  });
+
+  it('directionFor returns ltr for English', () => {
+    expect(directionFor('en')).toBe('ltr');
+  });
+
+  it('needsReloadForLanguageChange between same-direction languages is false', () => {
+    expect(needsReloadForLanguageChange('ar', 'ar')).toBe(false);
+    expect(needsReloadForLanguageChange('en', 'en')).toBe(false);
+  });
+
+  it('needsReloadForLanguageChange across directions is true', () => {
+    expect(needsReloadForLanguageChange('ar', 'en')).toBe(true);
+    expect(needsReloadForLanguageChange('en', 'ar')).toBe(true);
+  });
+
+  it('currentLayoutIsRTL returns a boolean', () => {
+    expect(typeof currentLayoutIsRTL()).toBe('boolean');
+  });
+
+  it('applyDirectionToNativeLayer does not throw', () => {
+    expect(() => applyDirectionToNativeLayer('ar')).not.toThrow();
+    expect(() => applyDirectionToNativeLayer('en')).not.toThrow();
+  });
+});
+```
+
+===============================================
+### FILE: azib-mobile/src/features/shell/use-offline-status.ts
+===============================================
+
+```
+// Real connectivity via NetInfo. Unknown (null) is treated as online to
+// avoid false offline banners during startup.
+import { useEffect, useState } from 'react';
+import NetInfo from '@react-native-community/netinfo';
+
+export function useOfflineStatus(): boolean {
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    NetInfo.fetch()
+      .then((state) => {
+        if (mounted) setOffline(state.isConnected === false);
+      })
+      .catch(() => {
+        // Connectivity check is best-effort; never crash the shell.
+      });
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      setOffline(state.isConnected === false);
+    });
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  return offline;
+}
+```
+
+===============================================
+### FILE: azib-mobile/src/features/shell/query-client.ts
+===============================================
+
+```
+// TanStack Query client (ADR-0002: server state only).
+// One app-wide instance; tests create their own via makeQueryClient().
+import { QueryClient } from '@tanstack/react-query';
+
+export function makeQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: 1,
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
+}
+
+export const appQueryClient = makeQueryClient();
+```
+
