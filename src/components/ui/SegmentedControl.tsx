@@ -6,10 +6,8 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-
 import { useDirection, useHaptics, useMotion } from '@/hooks';
 import { useTheme } from '@/theme';
-
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -23,7 +21,8 @@ export interface SegmentOption<V extends string> {
 export type SegmentedSize = 'sm' | 'md';
 
 const SIZES: Record<SegmentedSize, { height: number; font: 'caption' | 'bodyStrong' }> = {
-  sm: { height: 36, font: 'caption' },
+  // P20.2 — sm raised 36 → 44 to meet the >=44dp touch-target rule.
+  sm: { height: 44, font: 'caption' },
   md: { height: 44, font: 'bodyStrong' },
 };
 
@@ -51,14 +50,12 @@ export function SegmentedControl<V extends string>({
   const motion = useMotion();
   const haptics = useHaptics();
   const spec = SIZES[size];
-
   const [containerWidth, setContainerWidth] = useState(0);
   const segmentWidth = segments.length > 0 ? containerWidth / segments.length : 0;
   const selectedIndex = Math.max(
     0,
     segments.findIndex((s) => s.value === value),
   );
-
   const [translateX] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -115,7 +112,6 @@ export function SegmentedControl<V extends string>({
           ]}
         />
       ) : null}
-
       {segments.map((seg) => {
         const selected = seg.value === value;
         const isDisabled = !!seg.disabled;
@@ -127,6 +123,9 @@ export function SegmentedControl<V extends string>({
             accessibilityState={{ selected, disabled: isDisabled }}
             accessibilityLabel={seg.label}
             disabled={isDisabled}
+            // P20.2 — extend the effective touch area to >=44dp without
+            // changing the visual layout.
+            hitSlop={6}
             onPress={() => {
               if (isDisabled) return;
               haptics.light();
