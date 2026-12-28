@@ -32,6 +32,13 @@ describe('useOnlineManager (P20.2 network recovery)', () => {
     await unmount();
   });
 
+  it('detaches the NetInfo listener on unmount (no leak)', async () => {
+    const { unmount } = await renderHook(() => useOnlineManager());
+    expect(unsubscribe).not.toHaveBeenCalled();
+    await unmount();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+  
   it('treats unknown connectivity (null) as offline-safe boolean', async () => {
     const { unmount } = await renderHook(() => useOnlineManager());
     act(() => listener?.({ isConnected: null }));
