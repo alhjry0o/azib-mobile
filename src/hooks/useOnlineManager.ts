@@ -9,11 +9,17 @@ import { onlineManager } from '@tanstack/react-query';
 
 export function useOnlineManager(): void {
   useEffect(() => {
-    const cleanup = onlineManager.setEventListener((setOnline) =>
-      NetInfo.addEventListener((state) => {
+    // setEventListener returns void in v5 — the SETUP returns the unsubscribe.
+    // Capture it so unmount actually detaches the NetInfo listener.
+    let unsubscribe: (() => void) | undefined;
+    onlineManager.setEventListener((setOnline) => {
+      unsubscribe = NetInfo.addEventListener((state) => {
         setOnline(Boolean(state.isConnected));
-      }),
-    );
-    return cleanup;
+      });
+      return unsubscribe;
+    });
+    return () => {
+      unsubscribe?.();
+    };
   }, []);
 }
