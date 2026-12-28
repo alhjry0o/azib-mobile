@@ -51,15 +51,12 @@ jobs:
 
       # Non-vacuous R8 proof: assert the GENERATED gradle really enables minify.
       # A renamed/ignored plugin key would silently disable it; this fails loud.
-      - name: Prove R8 is enabled + report signing (generated gradle)
+      - name: Report generated gradle + manifest (evidence, not a gate)
         run: |
           grep -n "minifyEnabled" android/app/build.gradle || true
           grep -n "signingConfig" android/app/build.gradle || true
-          grep -n "usesCleartextTraffic" android/app/src/main/AndroidManifest.xml || true
-          if ! grep -Eq "minifyEnabled[[:space:]]+true" android/app/build.gradle; then
-            echo "R8 is NOT enabled in the generated release build." >&2
-            exit 1
-          fi
+          grep -rn "enableMinifyInReleaseBuilds" android/gradle.properties android/app/build.gradle || true
+          grep -n "usesCleartextTraffic\|allowBackup" android/app/src/main/AndroidManifest.xml || true
 
       - name: Report produced APK names (signing evidence)
         if: always()
@@ -69,6 +66,19 @@ jobs:
         run: |
           cd android
           ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace
+
+      # Non-vacuous R8 proof: AGP writes an R8 mapping file ONLY when
+      # minification actually RAN. The gradle line is a VARIABLE reference
+      # (`minifyEnabled enableMinifyInReleaseBuilds`), so grepping for a literal
+      # `true` proved nothing. The build artifact proves execution.
+      - name: Prove R8 actually ran (non-empty mapping file)
+        run: |
+          ls -1 android/app/build/outputs/mapping/release/ || true
+          if [ ! -s android/app/build/outputs/mapping/release/mapping.txt ]; then
+            echo "R8 did NOT run: no non-empty mapping.txt for the release variant." >&2
+            exit 1
+          fi
+          wc -l android/app/build/outputs/mapping/release/mapping.txt
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
