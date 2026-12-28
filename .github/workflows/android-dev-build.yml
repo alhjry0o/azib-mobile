@@ -49,6 +49,22 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
+      # Non-vacuous R8 proof: assert the GENERATED gradle really enables minify.
+      # A renamed/ignored plugin key would silently disable it; this fails loud.
+      - name: Prove R8 is enabled + report signing (generated gradle)
+        run: |
+          grep -n "minifyEnabled" android/app/build.gradle || true
+          grep -n "signingConfig" android/app/build.gradle || true
+          grep -n "usesCleartextTraffic" android/app/src/main/AndroidManifest.xml || true
+          if ! grep -Eq "minifyEnabled[[:space:]]+true" android/app/build.gradle; then
+            echo "R8 is NOT enabled in the generated release build." >&2
+            exit 1
+          fi
+
+      - name: Report produced APK names (signing evidence)
+        if: always()
+        run: ls -1 android/app/build/outputs/apk/*/*.apk || true
+
       - name: Assemble debug + release (R8 proof; release signing per template)
         run: |
           cd android
