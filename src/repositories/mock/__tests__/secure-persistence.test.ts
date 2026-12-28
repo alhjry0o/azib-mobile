@@ -28,7 +28,7 @@ describe('utf8 helpers', () => {
     expect(utf8ByteLength('')).toBe(0);
     expect(utf8ByteLength('a')).toBe(1);
     expect(utf8ByteLength('©')).toBe(2);
-    expect(utf8ByteLength('ع')).toBe(2);
+    expect(utf8ByteLength('ع')).toBe(2); // i18n-allow-arabic
     expect(utf8ByteLength('😀')).toBe(4);
   });
 
@@ -38,7 +38,7 @@ describe('utf8 helpers', () => {
   });
 
   it('never breaks multi-byte code points', () => {
-    expect(splitUtf8('ععع', 2)).toEqual(['ع', 'ع', 'ع']);
+    expect(splitUtf8('ععع', 2)).toEqual(['ع', 'ع', 'ع']); // i18n-allow-arabic
     expect(splitUtf8('😀😀', 4)).toEqual(['😀', '😀']);
     // A single code point larger than the budget stays whole.
     expect(splitUtf8('😀', 3)).toEqual(['😀']);
@@ -49,7 +49,7 @@ describe('utf8 helpers', () => {
   });
 
   it('round-trips a long Arabic string through join', () => {
-    const text = 'ميزانية العرس '.repeat(500);
+    const text = 'ميزانية العرس '.repeat(500); // i18n-allow-arabic
     const chunks = splitUtf8(text, SECURE_CHUNK_BYTES);
     expect(chunks.length).toBeGreaterThan(1);
     for (const chunk of chunks) {
@@ -69,7 +69,7 @@ describe('secure json store (native)', () => {
   it('writes chunked and reads back exactly', async () => {
     const key = nextKey('store-roundtrip');
     const store = createSecureJsonStore();
-    const value = JSON.stringify({ note: 'خطة '.repeat(600) });
+    const value = JSON.stringify({ note: 'خطة '.repeat(600) }); // i18n-allow-arabic
     const written = await store.write(key, value);
     expect(written.ok).toBe(true);
 
