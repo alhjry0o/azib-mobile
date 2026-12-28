@@ -1,9 +1,9 @@
 name: Android Dev Build
 
 on:
+  # Manual only: this is a device-build workflow, NOT a quality gate.
+  # A full Gradle build costs ~38 min; ci.yml and db-contracts.yml are the gates.
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
