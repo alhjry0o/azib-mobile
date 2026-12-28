@@ -10,6 +10,19 @@ import {
   utf8ByteLength,
 } from '../secure-persistence';
 
+// File-level mock: state lives INSIDE the factory (hoisting-safe) and every
+// method is a jest.fn, so .mockRejectedValueOnce is guaranteed to exist
+// regardless of how the global jest.setup mock is written.
+jest.mock('expo-secure-store', () => {
+  const store = new Map<string, string>();
+  return {
+    WHEN_UNLOCKED: 'WHEN_UNLOCKED',
+    setItemAsync: jest.fn(async (k: string, v: string) => { store.set(k, v); }),
+    getItemAsync: jest.fn(async (k: string) => store.get(k) ?? null),
+    deleteItemAsync: jest.fn(async (k: string) => { store.delete(k); }),
+  };
+});
+
 describe('utf8 helpers', () => {
   it('counts UTF-8 bytes per code point', () => {
     expect(utf8ByteLength('')).toBe(0);
