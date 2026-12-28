@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-
 import { useDirection, useHaptics } from '@/hooks';
 import { useTheme } from '@/theme';
-
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -23,6 +21,10 @@ export interface ListItemProps {
    * AND `trailing` is not. Set explicitly to override.
    */
   readonly showChevron?: boolean;
+  /** P20.2 — optional screen-reader hint (additive). */
+  readonly accessibilityHint?: string;
+  /** P20.2 — optional label override; defaults to title (+ subtitle). */
+  readonly accessibilityLabel?: string;
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
 }
@@ -37,13 +39,14 @@ export function ListItem({
   destructive = false,
   variant = 'default',
   showChevron,
+  accessibilityHint,
+  accessibilityLabel,
   style,
   testID,
 }: ListItemProps) {
   const theme = useTheme();
   const { isRTL } = useDirection();
   const haptics = useHaptics();
-
   const isInteractive = !!onPress;
   const resolvedShowChevron = showChevron ?? (isInteractive && !trailing);
 
@@ -97,7 +100,8 @@ export function ListItem({
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}. ${subtitle}` : title)}
+      accessibilityHint={accessibilityHint}
       onPress={() => {
         if (disabled) return;
         haptics.light();
