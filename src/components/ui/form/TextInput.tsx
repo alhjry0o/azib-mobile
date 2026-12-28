@@ -9,17 +9,16 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-
 import { useDirection } from '@/hooks';
 import { useTheme } from '@/theme';
-
 import { Icon, type IconName } from '../Icon';
 import { Field } from './Field';
 
 export type TextInputSize = 'sm' | 'md' | 'lg';
 
 const SIZES: Record<TextInputSize, { height: number; font: number; paddingX: number; iconSize: number }> = {
-  sm: { height: 40, font: 14, paddingX: 12, iconSize: 16 },
+  // P20.2 — sm raised 40 → 44 to meet the >=44dp touch-target rule.
+  sm: { height: 44, font: 14, paddingX: 12, iconSize: 16 },
   md: { height: 48, font: 16, paddingX: 14, iconSize: 18 },
   lg: { height: 56, font: 16, paddingX: 16, iconSize: 20 },
 };
@@ -30,6 +29,8 @@ export interface TextInputProps extends Omit<RNTextInputProps, 'style'> {
   readonly leftIcon?: IconName;
   readonly rightIcon?: IconName;
   readonly onRightIconPress?: () => void;
+  /** Screen-reader label for the trailing icon button (e.g. "show password"). */
+  readonly rightIconAccessibilityLabel?: string;
   readonly label?: string;
   readonly required?: boolean;
   readonly helpText?: string;
@@ -48,6 +49,7 @@ export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, TextInputPro
     leftIcon,
     rightIcon,
     onRightIconPress,
+    rightIconAccessibilityLabel,
     label,
     required = false,
     helpText,
@@ -58,6 +60,8 @@ export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, TextInputPro
     testID,
     editable,
     keyboardType,
+    accessibilityLabel,
+    accessibilityHint,
     ...rest
   },
   ref,
@@ -93,6 +97,7 @@ export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, TextInputPro
       testID={testID ? `${testID}-field` : undefined}
     >
       <View
+        testID={testID ? `${testID}-container` : undefined}
         style={[
           styles.container,
           {
@@ -127,6 +132,9 @@ export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, TextInputPro
             setFocused(false);
             rest.onBlur?.(e);
           }}
+          // P20.2 — associate the visible label/help with the input for readers.
+          accessibilityLabel={accessibilityLabel ?? label}
+          accessibilityHint={accessibilityHint ?? (hasError ? errorText : helpText)}
           accessibilityState={{ disabled: isDisabled }}
           style={[
             styles.input,
@@ -146,8 +154,9 @@ export const TextInput = forwardRef<ElementRef<typeof RNTextInput>, TextInputPro
             onPress={onRightIconPress}
             disabled={!onRightIconPress}
             accessibilityRole={onRightIconPress ? 'button' : undefined}
+            accessibilityLabel={rightIconAccessibilityLabel}
             hitSlop={8}
-            style={{ paddingHorizontal: 4 }}
+            style={styles.iconButton}
           >
             <Icon name={rightIcon} size={spec.iconSize} color={theme.colors.text.secondary} />
           </Pressable>
@@ -167,5 +176,12 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     paddingVertical: 0,
+  },
+  // P20.2 — trailing icon button gets a >=44dp touch target.
+  iconButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
