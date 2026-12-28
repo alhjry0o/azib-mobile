@@ -77,16 +77,14 @@ describe('P20.2 accessibility guarantees', () => {
   });
 
   it('Icon is exposed as an image only when labelled', async () => {
+    // ADR-0010: 'checkCircle' is a VERIFIED name; 'check' is not.
     const { getByRole, queryByRole, rerender } = await render(
-      <Icon name="check" accessibilityLabel="Confirmed" />,
+      <Icon name="checkCircle" accessibilityLabel="Confirmed" />,
       { wrapper: Providers },
     );
     expect(getByRole('image')).toBeTruthy();
-    await rerender(
-      <Providers>
-        <Icon name="check" />
-      </Providers>,
-    );
+    // rerender re-applies the original wrapper — wrapping again would nest it.
+    await rerender(<Icon name="checkCircle" />);
     expect(queryByRole('image')).toBeNull();
   });
 
