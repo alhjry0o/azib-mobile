@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import {
   FOREGROUND_NOTIFICATION_HANDLER,
   cancelLocalNotification,
@@ -11,7 +12,6 @@ const mockSchedule = jest.fn(async (_request: unknown) => 'notif-1');
 const mockCancel = jest.fn(async (_id: string) => undefined);
 const mockGetPermissions = jest.fn(async () => ({ status: 'denied' }));
 const mockRequestPermissions = jest.fn(async () => ({ status: 'granted' }));
-const mockSetHandler = jest.fn();
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 jest.mock('expo-device', () => ({ isDevice: true }));
@@ -21,7 +21,9 @@ jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: (id: string) => mockCancel(id),
   getPermissionsAsync: () => mockGetPermissions(),
   requestPermissionsAsync: () => mockRequestPermissions(),
-  setNotificationHandler: (handler: unknown) => mockSetHandler(handler),
+  // Created INSIDE the factory: the boundary calls setNotificationHandler at
+  // MODULE SCOPE, so an out-of-factory const is still in TDZ when the import runs.
+  setNotificationHandler: jest.fn(),
 }));
 
 const payload = { title: 'Title', body: 'Body', data: { deepLink: '/learn' } };
@@ -37,7 +39,9 @@ describe('expo-notifications boundary', () => {
   });
 
   it('configures foreground presentation at module scope (#109)', () => {
-    expect(mockSetHandler).toHaveBeenCalledWith(FOREGROUND_NOTIFICATION_HANDLER);
+    expect(Notifications.setNotificationHandler).toHaveBeenCalledWith(
+      FOREGROUND_NOTIFICATION_HANDLER,
+    );
   });
 
   it('states honestly that remote push is unavailable', () => {
