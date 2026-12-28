@@ -205,7 +205,8 @@ describe('offline persistence and per-owner isolation (secure)', () => {
     const key = nextKey('large-plan');
     const lines = Array.from({ length: 60 }, (_, i) => ({
       id: `l${i}`,
-      category: 'housing',
+      // Array.from widens a bare literal to string; PlanCategory needs the literal type.
+      category: 'housing' as const,
       amount: 1000 + i,
     }));
     const first = createMockBudgetPlanRepository({ storageKey: key });
