@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "overrides": {
-    "cross-spawn": "^7.1.1"
+    "cross-spawn": "^7.1.1",
+    "node-forge": "^1.5.0"
   },
   "main": "expo-router/entry",
   "scripts": {
