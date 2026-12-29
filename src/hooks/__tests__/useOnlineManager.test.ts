@@ -5,17 +5,24 @@ import { useOnlineManager } from '../useOnlineManager';
 
 type Listener = (state: { isConnected: boolean | null }) => void;
 
-// onlineManager is a MODULE SINGLETON, so one render for the whole lifecycle.
-// The no-leak proof is BEHAVIOURAL: after unmount a detached listener must no
-// longer be able to move the singleton's online state. That is stricter than
-// counting cleanup calls, and independent of who owns the cleanup.
+// onlineManager is a MODULE SINGLETON (verified in the compiled source), so one
+// render covers the whole lifecycle.
+//
+// The mock MUST model NetInfo's real contract: unsubscribe STOPS delivery.
+// setOnline is an unguarded public method, so invoking a captured callback by
+// hand always mutates state — that would measure the mock, not the hook.
+// Clearing the captured listener on unsubscribe makes the post-unmount
+// assertion mean what it claims.
 describe('useOnlineManager (P20.2 network recovery)', () => {
-  it('propagates connectivity, treats null as offline, and stops propagating after unmount', async () => {
+  it('propagates connectivity, treats null as offline, and detaches on unmount', async () => {
     let listener: Listener | null = null;
     const unsubscribe = jest.fn();
     (NetInfo.addEventListener as jest.Mock).mockImplementation((cb: Listener) => {
       listener = cb;
-      return unsubscribe;
+      return () => {
+        unsubscribe();
+        listener = null;
+      };
     });
     onlineManager.setOnline(true);
 
@@ -45,16 +52,18 @@ describe('useOnlineManager (P20.2 network recovery)', () => {
     });
     expect(onlineManager.isOnline()).toBe(true);
 
+    expect(unsubscribe).not.toHaveBeenCalled();
     await unmount();
-    // Flush any pending passive-effect destroy before asserting detachment.
     await act(async () => {});
 
-    // BEHAVIOURAL no-leak proof: a detached listener cannot move the state.
+    // Direct proof FIRST — most diagnostic if it ever fails.
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+    expect(listener).toBeNull();
+
+    // Behavioural proof: a detached listener can no longer move the state.
     await act(async () => {
       listener?.({ isConnected: false });
     });
     expect(onlineManager.isOnline()).toBe(true);
-
-    expect(unsubscribe).toHaveBeenCalled();
   });
 });
