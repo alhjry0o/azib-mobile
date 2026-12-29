@@ -93,8 +93,11 @@ describe('P20.2 accessibility guarantees', () => {
       wrapper: Providers,
     });
     const btn = getByRole('button');
-    fireEvent(btn, 'focus');
-    const flat = StyleSheet.flatten(btn.props.style);
+    await fireEvent(btn, 'focus');
+    // Re-query: Pressable recreates its host element on re-render, so the
+    // pre-focus snapshot still carries borderWidth 1. Button.tsx already sets
+    // borderWidth 2 on focus — the component is correct, the snapshot was stale.
+    const flat = StyleSheet.flatten(getByRole('button').props.style);
     expect(flat.borderWidth).toBe(2);
   });
 });
