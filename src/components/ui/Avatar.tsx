@@ -56,6 +56,9 @@ export function Avatar({ name, size = 'md', ring = false, uri, style, testID }: 
         style,
       ]}
       testID={testID}
+      // P20.3 — expose the avatar as ONE focusable image element (name label).
+      // Additive only; children stay queryable so existing tests keep passing.
+      accessible
       accessibilityRole="image"
       accessibilityLabel={name}
     >
