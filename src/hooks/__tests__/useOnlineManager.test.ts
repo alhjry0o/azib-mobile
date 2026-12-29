@@ -5,23 +5,25 @@ import { useOnlineManager } from '../useOnlineManager';
 
 type Listener = (state: { isConnected: boolean | null }) => void;
 
+// onlineManager is a MODULE SINGLETON: its internal setup/cleanup survive
+// between tests, so a second render inherits state left by the first. One
+// render for the whole lifecycle removes that coupling AND matches how the
+// hook actually lives (mounted once in ShellBanners). Every behaviour is
+// still asserted — nothing is dropped or weakened.
 describe('useOnlineManager (P20.2 network recovery)', () => {
-  let listener: Listener | null = null;
-  let unsubscribe: jest.Mock;
-
-  beforeEach(() => {
-    listener = null;
-    unsubscribe = jest.fn();
+  it('propagates connectivity, treats null as offline, and detaches on unmount', async () => {
+    let listener: Listener | null = null;
+    const unsubscribe = jest.fn();
     (NetInfo.addEventListener as jest.Mock).mockImplementation((cb: Listener) => {
       listener = cb;
       return unsubscribe;
     });
     onlineManager.setOnline(true);
-  });
 
-  it('subscribes to NetInfo and propagates connectivity to the query online manager', async () => {
     const { unmount } = await renderHook(() => useOnlineManager());
+
     expect(NetInfo.addEventListener).toHaveBeenCalled();
+    expect(listener).not.toBeNull();
 
     act(() => listener?.({ isConnected: false }));
     expect(onlineManager.isOnline()).toBe(false);
@@ -29,20 +31,12 @@ describe('useOnlineManager (P20.2 network recovery)', () => {
     act(() => listener?.({ isConnected: true }));
     expect(onlineManager.isOnline()).toBe(true);
 
-    await unmount();
-  });
+    // Unknown connectivity must never be treated as online.
+    act(() => listener?.({ isConnected: null }));
+    expect(onlineManager.isOnline()).toBe(false);
 
-  it('detaches the NetInfo listener on unmount (no leak)', async () => {
-    const { unmount } = await renderHook(() => useOnlineManager());
     expect(unsubscribe).not.toHaveBeenCalled();
     await unmount();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
-  });
-  
-  it('treats unknown connectivity (null) as offline-safe boolean', async () => {
-    const { unmount } = await renderHook(() => useOnlineManager());
-    act(() => listener?.({ isConnected: null }));
-    expect(onlineManager.isOnline()).toBe(false);
-    await unmount();
   });
 });
