@@ -11,6 +11,15 @@
       "reviewAt": "P20"
     },
     {
+      "id": "GHSA-9qhm-wq3j-j774",
+      "package": "node-forge",
+      "severity": "high",
+      "reachability": "build-time only: expo -> @expo/cli -> @expo/code-signing-certificates. The CLI is invoked by npx expo and is never imported by the app entry, so Metro does not bundle it.",
+      "verdict": "FIXED",
+      "reason": "Pinned by package.json overrides to ^1.5.0, derived from the advisory ranges (<1.5.0 and <=1.4.5/<=1.4.6) with fixAvailable:true (non-major). Covers all seven advisories: GHSA-4f24-j528-49r3, GHSA-8vcw-c7rf-mfwq, GHSA-v27q-xm59-5w47, GHSA-j9p8-jr9h-jf4f, GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr, GHSA-cr65-7wx4-q5vw. Layer 1 still fails on ANY critical, so this entry documents the fix and grants no exception.",
+      "reviewAt": "P21"
+    },
+    {
       "id": "GHSA-rwwr-mcmf-whxp",
       "package": "plist",
       "severity": "high",
