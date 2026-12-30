@@ -61,7 +61,7 @@
 ```
 app/
 ├─ _layout · index(Gate) · +not-found · maintenance
-├─ (onboarding)/ · (auth)/ 6 · (tabs)/ 5 · (features)/ 2 · (staff)/
+├─ (onboarding)/ · (auth)/ 6 · (tabs)/ 5 · (features)/ _layout فقط · (staff)/
 ├─ (dev)/ index · integrations · auth · assistance · finance · partners · souk · jobs · gallery
 ├─ profile/ index · edit
 ├─ settings/ 13 شاشة
@@ -491,7 +491,7 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 **🔴 لا `continue-on-error` ولا `|| true` على أي بوابة** — خطوة audit الصورية أُزيلت.
 
 **`db-contracts.yml` (منفصل):** تنظيف حاويات `supabase_*` المتخلّفة + **إثبات خلو المنفذ 54324** → استنساخ backend عند **`gate-G7a3`** + contracts عند `v0.1.0` → توليد الـenums/البذر → `supabase start` (**مخرجاته محجوبة**) → `db reset` بالبذر والـfixture → **حارس انحراف الأنواع** → `test:contracts` (**11/98**). **لا `continue-on-error` على أي بوابة.**
-**`contracts:check` غير مربوط بعد** — يُربط بعد سطر `CONTRACTS_VERSION` (#130).
+**\`contracts:check\` مربوط بـ\`lint\`** منذ M2b (#130 مغلق).
 **لا `continue-on-error` على أي بوابة جودة.**
 
 ---
@@ -602,3 +602,13 @@ token-vault · image-pipeline · biometric · export-file (ممدّدة) · hash
 102. **`expires_at=1` لا `0`** لفرض انتهاء truthy وماضٍ.
 103. **الوسم العابر يشمل المهاجرات والتهيئة وكود الدالة** (`gate-G7a3`).
 104. **سجل audit في `scripts/` دائماً** — بيانات آلة لا نثر توثيقي.
+---
+## 27) تحديث P20 (2026-12-30)
+### CI — android-dev-build.yml
+`workflow_dispatch` فقط (ليس بوابة جودة): setup-node(.nvmrc)→npm ci→setup-java(17)→`expo prebuild --clean --no-install`→`assembleDebug assembleRelease`→**بوابة mapping.txt غير فارغ**→خطوة قياس الحزمة (MiB، دليل لا بوابة)→رفع APK. release موقّع debug (تحقق لا نشر).
+### طبقة secure-persistence
+`repositories/mock/secure-persistence.ts` تقسيم جيلين ≤1024 بايت UTF-8 عبر `token-vault.createNamedSlot` (ADR-0143/0144) · ترحيل من AsyncStorage · ويب AsyncStorage معلن. `persisted-factory` يستهلكه.
+### useOnlineManager
+`src/hooks/useOnlineManager.ts` يربط NetInfo بـonlineManager · مركّب في `ShellBanners` (ADR-0146).
+### اصطلاح __reset
+موك SecureStore العالمي يحمل `__reset` + `beforeEach` عام (ADR-0150) · موك ملفّي بلا `__reset` يُتخطّى.
