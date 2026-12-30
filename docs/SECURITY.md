@@ -78,3 +78,13 @@
 - `.env.example` **عام فقط** · **مخرجات `supabase start` محجوبة/مُفلترة**.
 - **التوكنات:** refresh في SecureStore عبر `token-vault` وحده · access في الذاكرة · **لا AsyncStorage للتوكنات**.
 - **سماح gitleaks** بمسارين فقط، **بلا تعطيل أي قاعدة**، و`--exit-code=2` باقٍ · **الضابط التعويضي:** `'mocks'` في `SCAN_ROOTS`.
+
+---
+
+## 7) تحديث P20 (2026-12-30) — يسود على ما يخالفه أعلاه
+- **#100 native مُنفّذ:** SecureStore مقسّم بجيلين عبر token-vault (فتحات مسمّاة) + ترحيل · جهاز 10/30+ بنداً ✅. الويب/سجل البحث RISK_ACCEPTED.
+- **R8 مُثبت بأثره:** mapping.txt 515,911 سطراً + تشغيل جهاز · **release موقّع بمفتاح debug ⇒ تحقق لا نشر** (حاجز إطلاق P23/AD26).
+- **cleartext=false في manifest الـrelease** (مُثبت) · debug/Metro غير متحقق.
+- **#109 handler في الحدود** · العرض جهازياً مفتوح (#110).
+- **سلسلة التوريد:** override node-forge ^1.5.0 · critical 1⇒0 · high 22⇒10 · total 51⇒39 · plist/cross-spawn غائبتان (مدخلات محدَّثة لا محذوفة).
+- **بنود مفتوحة:** #36 جهازياً · #28 EXIF · #143 · #150/#151 · #7 · #11 · Push · iOS · #132.
