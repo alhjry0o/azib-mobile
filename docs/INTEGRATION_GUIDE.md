@@ -69,3 +69,12 @@
 
 ### بوابات أمنية في `ci.yml`
 **gitleaks · `audit:gate` · `security:pii`** — **بلا `continue-on-error` ولا `|| true`**.
+
+---
+
+## P20 — ما اتصل وما بقي (2026-12-30)
+- **بناء Android في Actions** (dispatch فقط · بلا EAS/EXPO_TOKEN) · R8 بأثر mapping.txt · release موقّع debug (تحقق لا نشر).
+- **استعادة الشبكة:** onlineManager↔NetInfo في ShellBanners.
+- **#100 native · #94 · #109 handler** منفّذة · جهاز 9/9.
+- **بقي:** #36 جهازياً (بوابة demo) · #28 EXIF · #110 جهازياً · #143 (لا stack حي) · cleartext/Metro (debug) · Push/iOS · #132.
+- **الأعداد:** ci 353/2045 · db-contracts 11/98 · backend لم يُمسّ.
