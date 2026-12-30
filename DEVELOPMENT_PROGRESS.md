@@ -34,8 +34,8 @@
 | P18a | Backend Layer 1 (في `azib-backend`) | Done | 2026-12-17 | **50 مهاجرة بعد `0050`** · **38/175 pgTAP** · 57 جدولاً · 11 دالة · **G7a + `gate-G7a1`**. |
 | **P18b** | **Supabase Adapters & Contract Harness** | **Done** | **2026-12-17** | **34/34 مهايئاً** · `ci.yml` **345/1980** · `db-contracts.yml` **6/77** · ADR-0128…0134 · **G7b مُحقَّقة بالأدلة**. |
 | **P19** | **Security & Privacy Hardening** | **Done جزئياً** | **2026-12-17** | **3 أجزاء** · `ci.yml` **349/2017** ·  `db-contracts` **11/98** · backend **51 · 44/219 · 58 · 11** · ADR-0135…0142 · **`gate-G8` جزئية — `#7` لم يُحسم**. |
-| P20 | Offline / Perf / A11y | Not Started | — | **الصف التالي** · #36 جهازياً · #100 · cleartext/R8 · #128 · تحقق الأجهزة · #143. |
-| P21 | Testing | Not Started | — | Playwright + pgTAP + فحص هشاشة التوقيت (#106) + **#128**. |
+| P20 | Offline / Perf / A11y | **Done (انحراف نطاق معلن + فجوات قياس)** | 2026-12-30 | **3 أجزاء** · \`ci.yml\` **353/2045** · \`db-contracts\` **11/98** · backend لم يُمسّ · ADR-0143…0150 · جهاز 9/9 · R8 بأثر mapping.txt · **#100 native/#94/#109 منفّذة** · أربعة بنود HRD-4 مؤجّلة مع #132 · **\`gate-G9\` مقترحة**. |
+| P21 | Testing | Not Started | — | **الصف التالي** · Playwright + pgTAP + فحص هشاشة التوقيت (#106) + البنود الجهازية المفتوحة + فجوات القياس. |
 | P22 | GitHub Actions | Not Started | — | الفاحص في P05؛ Doctor في P12؛ حارس الحدود في M2؛ **حارس checksum في M2b**. |
 | P23 | Docs | Not Started | — | يُستكمل README. |
 | P24 | Final Integration | Not Started | — | مسار كامل حقيقي. |
@@ -249,6 +249,59 @@
 
 ---
 
+## قائمة تحقق P20 — ثلاثة أجزاء (لا رابع)
+### P20.1 — البناء + #109 + #100
+- [x] `android-dev-build.yml` (dispatch فقط · prebuild · assembleDebug+Release · بوابة mapping.txt · خطوة قياس).
+- [x] `expo-build-properties` (cleartext=false · enableMinifyInReleaseBuilds=true · shrinkResources=false) + `expo-dev-client`.
+- [x] `setNotificationHandler` في وحدة الحدود (native) + موك عام.
+- [x] `token-vault` فتحات مسمّاة (الافتراضية حرفية) + `secure-persistence` تقسيم جيلين + ترحيل + ويب AsyncStorage.
+### P20.2 — الوصول + الاستعادة
+- [x] `useOnlineManager` (NetInfo↔onlineManager) مركّب في `ShellBanners`.
+- [x] `Text` 200% · `TextInput sm`≥44 · `SegmentedControl sm`≥44+hitSlop · `ListItem` hints · اختبارات a11y.
+### P20.3 — Avatar + تدقيق الأيقونات
+- [x] `Avatar` `accessible` فقط · `AvatarA11y.test` (2).
+- [x] تدقيق 11/11 موسوم ⇒ صفر تعديل · الاستثناء غير مستهلك.
+### دفتر الأعداد — بالمقيس
+| الجزء | suites | tests |
+|---|---:|---:|
+| أساس P20.1 | 350 | 2031 |
+| + P20.2 | 352 | 2043 |
+| + AvatarA11y (P20.3) | **353** | **2045** |
+`db-contracts` **11/98** · backend **51·44/219·58·11** لم يُمسّ · contracts 43/329 · Admin 6/25.
+### 🔴 سلسلة التصحيحات الـ19 — كاملة
+1. `toAppError` غير مستخدم في `persisted-factory` ⇒ حذف (lint).
+2. `persisted-plans`: مفتاح واحد لكل اختبار لا لكل نداء `getRepo()`.
+3. `secure-persistence.test`: موك SecureStore ملفّي بحالة داخل المصنع يضمن `jest.fn`.
+4. **خطأ مراجع:** بوابة R8 بحثت `minifyEnabled true` الحرفي والـgradle يكتب مرجع متغيّر ⇒ إثبات بأثر mapping.txt.
+5. 4 علامات `i18n-allow-arabic` على أسطر اختبار UTF-8.
+6. `category:'housing' as const` (Array.from يوسّع الحرف).
+7. `android-dev-build.yml` workflow_dispatch فقط.
+8. TDZ الإشعارات: `jest.fn()` داخل المصنع والتوكيد عبر `Notifications.setNotificationHandler`.
+9. تلوّث الاختبارات: `__reset` في المصنع العالمي + `beforeEach` عام (نداء اختياري).
+10. حلقة تركيز Button: `await fireEvent`+إعادة استعلام · Button لم يُمسّ.
+11. `useOnlineManager`: `setEventListener` يعيد void ⇒ التقاط unsubscribe داخل الـsetup.
+12. **خطأ مراجع مرتين:** فرضية تلوّث singleton ثم توكيد «بعد التفكيك» يقيس الموك ⇒ موك يحاكي عقد NetInfo (unsubscribe يوقف التسليم).
+13. **خطأ مراجع:** توجيه `checkCircle` زائد — `check` صالح ومُختبَر.
+14. `node-forge` جذر high جديد ⇒ override ^1.5.0 + مدخل يسرد 7 استشارات ⇒ السجل 8.
+15. تحسّن مقيس: critical 1⇒0 · high 22⇒10 · total 51⇒39 · plist/cross-spawn غائبة.
+16. **خطأ مراجع:** «expo-crypto تجزئة فقط» غير صحيح (يحوي AES-GCM) · قرار المالك بالتقسيم نُفّذ.
+17. **خطأ مراجع:** «Offline/Perf/A11y مبنيّة أصلاً» تعميم خاطئ (أربعة غير موجودة).
+18. **خطأ مراجع:** افتراض ~/Downloads على Cloud Shell ⇒ القياس خطوة في الـworkflow.
+19. **خطأ مراجع:** «أزرار أيقونة بلا label في features» أبطله القياس (11/11 موسومة).
+### دروس P20 المُلزِمة
+- [ ] **لا توكيد ولا رقعة على سلوك مكتبة قبل قراءة مصدرها/أنواعها** — الفرضية ليست دليلاً (5 أخطاء مراجع).
+- [ ] **إثبات R8 بأثره (mapping.txt غير فارغ)** لا باسم خيار gradle (مرجع متغيّر).
+- [ ] **نقل التخزين يكسر عزل الاختبارات** ⇒ `__reset` عالمي + مفاتيح فريدة.
+- [ ] **TDZ:** `jest.mock` يُرفع لا `const` ⇒ `jest.fn()` داخل المصنع.
+- [ ] **القياس يُنقل خطوةً في CI** لا افتراض مسار محلي.
+- [ ] **المقيس يسود على الفرضية** (أيقونات 11/11 · zod deduped · expo-crypto AES).
+### انحراف نطاق معلن (HRD §4/§10)
+أربعة بنود مؤجّلة بقرار المالك مع #132: **Query Persistence · Offline Queue · expo-image · FlashList** — تُجدول للطور الذي يرفع بوابة demo (P24 أو ما يسبقه). لا تُبنى ولا تُحذف صامتة.
+### حاجز إطلاق جديد
+الـrelease موقّع بمفتاح debug ⇒ تحقق جهاز فقط لا نشر · مفتاح إصدار حقيقي حاجز (P23/AD26).
+
+---
+
 ## ✅ القاعدة 7 في M2 وP17 وM2b
 
 **M2: 3 أجزاء · P17 Lite: جزءان · M2b: جزءان** — بقوائم ملفات كاملة مقدّماً. دورات إصلاح وقعت، لكن **لم يُطلب جزء زائد ولم تُؤجَّل وحدة صامتة**.
@@ -366,4 +419,5 @@
 | **G7b** | **P18b — المهايئات + حاضنة العقود** | **مُحقَّقة بالأدلة** — الوسم `gate-G7b` بعد الدمج |
 | — | **`gate-G7a2`** — backend (التهيئة + الدالة + `0051`) | **موضوع** |
 | — | **`gate-G7a3`** — backend (إصلاح اسم الكائن) — **ما يعتمد عليه workflow الموبايل** | **موضوع** |
-| **G8 (مقترح)** | **P19 — Security** | **جزئية** — `#7` لم يُحسم · الوسم `gate-G8` بعد الدمج |
+| **G8** | **P19 — Security** | **موضوعة** — جزئية · `#7` لم يُحسم |
+| **G9 (مقترح)** | **P20 — Offline/Perf/A11y** | **مقترحة** — إغلاق مع انحراف نطاق معلن وفجوات قياس · الوسم بعد الدمج |
