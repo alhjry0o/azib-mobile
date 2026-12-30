@@ -13,12 +13,13 @@
 |---|---|---|
 | لا توكنات في AsyncStorage | `IMPLEMENTED` | `session-storage.test.ts` · قاعدة `ASYNC_TOKEN` في `pii-leak-scan` |
 | `access_token` لا يُكتب على القرص | `IMPLEMENTED` | «never writes the access token to disk» |
-| refresh في SecureStore عبر حدّ واحد | `IMPLEMENTED` | قاعدة `SECURESTORE_BOUNDARY` · `token-vault` وحده |
+| refresh في SecureStore عبر وحدة حدودية واحدة (فتحات مسمّاة) | \`IMPLEMENTED\` | \`token-vault\` وحده · الفتحة الافتراضية حرفية · ADR-0143/0144 |
 | استعادة الجلسة بعد إعادة التشغيل | `PARTIAL` | `session-recovery.test.ts` (3) على stack حقيقي ⇒ **مُثبت منطقياً**؛ **الفتحة اصطناعية لا keychain** ⇒ جهازياً P20 (#36) |
 | تنظيف عند الخروج | `PARTIAL` | `auth-provider.test.ts` يثبت مسار backend؛ **مسار demo غير مربوط** |
 | `allowBackup=false` | `IMPLEMENTED` | موجود أصلاً في `app.config.ts` (تحقق المالك) — **لا اختبار آلي** |
 | لا Query Persistence لبيانات الخادم | `IMPLEMENTED` | فحص مصدري: لا `persistQueryClient` ولا `createAsyncStoragePersister` |
-| تشفير الخطط/القوائم/سجل البحث على القرص | `RISK_ACCEPTED` | **#100** — قرار المالك **ق-6 · 2026-12-17** ⇒ P20 (فتحة SecureStore ثانية + ترحيل + تحقق أجهزة) |
+| تشفير الخطط/القوائم على القرص (native) | `IMPLEMENTED` | **#100** SecureStore مقسّم بجيلين + ترحيل · جهاز 10/30+ بنداً ✅ · `secure-persistence.test` |
+| تشفير الخطط/القوائم على الويب + سجل البحث | `RISK_ACCEPTED` | ويب AsyncStorage (لا keychain) · سجل ≤10 يُمسح بالخروج · قرار مالك |
 
 ## 2) CRYPTO
 
@@ -27,8 +28,8 @@
 | HMAC خادمي على الهوية/الهاتف/المستند | `PARTIAL` | منفَّذ في `submit-application` و`deno check` أخضر · **لم يُستدعَ HTTPياً** |
 | Pepper في Secrets الخادم فقط | `PARTIAL` | الكود يفرضه · **لا مشروع سحابي** ⇒ لا ضبط فعلي |
 | لا مفاتيح في المستودع ولا السجلات | `IMPLEMENTED` | **gitleaks أخضر** · حجب مخرجات `start` |
-| منع Cleartext | `PARTIAL` | **ق-3 ⇒ P20** (قد يكسر Metro/Worklets بلا تحقق أجهزة) |
-| تشفير محلي للبيانات الحساسة | `RISK_ACCEPTED` | **#100** — نفس قرار ق-6 |
+| منع Cleartext (release manifest) | \`IMPLEMENTED\` | \`usesCleartextTraffic=false\` في manifest الـrelease (دليل تهيئة) · **debug/Metro غير متحقق** |
+| تشفير محلي للبيانات الحساسة (native) | \`IMPLEMENTED\` | #100 native · الويب/السجل RISK_ACCEPTED |
 
 ## 3) AUTH
 
@@ -64,7 +65,7 @@
 | تعقيم Markdown | `IMPLEMENTED` | عارض Text داخلي (P15) — لا HTML |
 | حدود حاويات التخزين + مسار المالك | `IMPLEMENTED` | pgTAP `0040` (6) |
 | إزالة EXIF على جهاز | `PARTIAL` | إعادة ترميز في الكود · **تحقق جهاز P20** (#28) |
-| R8/ProGuard في Release | `PARTIAL` | **ق-3 ⇒ P20** |
+| R8/ProGuard في Release | \`IMPLEMENTED\` | mapping.txt 515,911 سطراً + جهاز 9/9 (لا انهيار) · release موقّع debug (تحقق لا نشر) |
 
 ## 6) CODE
 
@@ -87,7 +88,7 @@
 | حارس البذر fail-closed | `IMPLEMENTED` | pgTAP `0012` + إثبات سلبي بـ`grep "seed refused"` |
 | سلسلة التدقيق resist للعبث والتزامن | `IMPLEMENTED` | pgTAP `0009`/`0010`/`0011` |
 | البثّ الحيّ (Realtime) | `PARTIAL` | **#143** — مسبار توصيل بنيوي **بلا مقبس** |
-| تحقق الأجهزة (PDF/خط/RTL/رفع/روابط) | `PARTIAL` | **P20** (#26/#94) |
+| تحقق الأجهزة (PDF/خط/RTL/200%/TalkBack/أهداف/طيران) | \`PARTIAL\` | P20 جهاز 9/9 · #94 مُغلق · EXIF/رفع/روابط/Confetti مفتوحة |
 
 ## 8) PRIVACY
 
