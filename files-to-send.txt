@@ -1,0 +1,17 @@
+docs/AGENT_RULES.md
+package.json
+jest.config.js
+jest.setup.ts
+jest.contracts.config.js
+jest.contracts.preset.js
+tests/README.md
+.github/workflows/ci.yml
+.github/workflows/db-contracts.yml
+eslint.config.js
+tsconfig.json
+.gitignore
+scripts/check-hardcoded-arabic.mjs
+src/features/assistance/__tests__/DecisionScreen.test.tsx
+src/features/assistance/__tests__/InfoRequestScreen.test.tsx
+src/features/assistance/screens/DecisionScreen.tsx
+src/features/assistance/screens/InfoRequestScreen.tsx
