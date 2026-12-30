@@ -3,7 +3,7 @@
 > كل قرار تقني/معماري مؤثر يُسجَّل هنا.
 > لا يُغيَّر قرار **Accepted** إلا بـ ADR جديد يشير إلى القديم ويشرح السبب، وبموافقة المالك.
 > **عام المستودع:** لا أسرار ولا بيانات حقيقية.
-> **العدد الحالي: 142 قراراً (ADR-0001 … ADR-0142).**
+> **العدد الحالي: 150 قراراً (ADR-0001 … ADR-0150).**
 
 ---
 
@@ -1575,3 +1575,70 @@
 - **القرار:** **الوسم العابر يشمل المهاجرات والتهيئة وكود الدالة معاً** — لا المهاجرات فقط. أي إصلاح في أحدها يستلزم وسماً جديداً وتحديث الاستنساخ.
 - **التبعات:** + لا workflow يقيس كوداً قديماً. − proliferation وسوم (`a1/a2/a3`) مقبول ومعلن.
 - **المراجع:** `.github/workflows/db-contracts.yml` · backend `gate-G7a3`.
+
+---
+
+## ADR-0143 — فتحات SecureStore مسمّاة + تقسيم جيلين للخطط/القوائم (#100)
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted · قرار مالك (ق-6)
+- **السياق:** الخطط/القوائم تقديرات مالية على القرص بلا تشفير. SecureStore يحذّر >2048 بايت (#36). expo-crypto يحوي AES-GCM لكن المالك اختار SecureStore نفسه تشفيراً بلا تبعية جديدة.
+- **القرار:** `token-vault.createNamedSlot(key)` إضافةً (الفتحة الافتراضية حرفية · 9+3 لا تنحدر). `secure-persistence` يقسم الحمولة ≤1024 بايت UTF-8 (واعٍ بالعربية) ويلتزم بجيلين: كتابة كل قطع gen+1 ثم قلب الـmanifest (نقطة الالتزام) ⇒ فشل الكتابة لا يترك حالة نصفية. ترحيل مرة واحدة من AsyncStorage ثم حذف النص. القطع الناقصة تحت manifest ملتزم ⇒ قراءة null (بدء فارغ). **الويب يبقى AsyncStorage** (لا keychain) — قيد معلن. سجل البحث يبقى AsyncStorage بقبول مخاطرة (≤10 · يُمسح بالخروج).
+- **التبعات:** + تشفير native بأدلة جهاز 10/30+ بنداً · `AsyncStorage.clear()` لم يعد يمسح الخطط ⇒ `__reset` عالمي. − تقسيم غير ذرّي عبر المفاتيح يعالجه الجِيلان · ويب غير مشفّر معلن.
+- **المراجع:** `token-vault.ts` · `secure-persistence.ts` · `persisted-factory.ts` · MASVS STORAGE.
+
+---
+
+## ADR-0144 — انقلاب طبقات مفروض: secure-persistence → token-vault (وحدة واحدة لا فتحة واحدة)
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted · يقيّد ADR-0022/0129
+- **السياق:** ADR-0022 = وحدة حدودية واحدة لكل حزمة أصلية، لا فتحة واحدة. SecureStore حدّه `token-vault` وحده؛ فأي مستخدم آخر لSecureStore يجب أن يمرّ به.
+- **القرار:** `repositories/mock/secure-persistence` يستورد `createNamedSlot` من `features/auth/token-vault` — انقلاب طبقات ظاهري (repositories→features) **مفروض بADR-0022** لأن token-vault هو الحدّ الوحيد. السابقة: `adapters/supabase/session-storage` يستورد نوع TokenVault. لا استيراد مباشر لexpo-secure-store خارج token-vault.
+- **التبعات:** + حدّ واحد محفوظ · فتحات مسمّاة لا تكسر الوحدة. − انقلاب طبقات موثّق لا صامت.
+- **المراجع:** ADR-0022/0129/0143.
+
+---
+
+## ADR-0145 — بناء Android في Actions بلا EAS + إثبات R8 بالأثر + حاجز توقيع الإصدار
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted
+- **السياق:** لا حساب Expo ولا EXPO_TOKEN ولا خدمة مدفوعة. R8 يحتاج variant موقّعاً للتثبيت.
+- **القرار:** `android-dev-build.yml` **workflow_dispatch فقط** (38 دقيقة ليست بوابة جودة): setup-node(.nvmrc)→npm ci→setup-java(17)→`expo prebuild --clean --no-install`→`assembleDebug assembleRelease`. **إثبات R8 بأثره:** `mapping.txt` غير فارغ (515,911 سطراً) — لأن gradle يكتب `minifyEnabled enableMinifyInReleaseBuilds` (مرجع متغيّر) فgrep الحرفي لا يثبت. خطوة قياس الحزمة (MiB) دليل لا بوابة. **الrelease موقّع بمفتاح debug** (قالب prebuild) ⇒ قابل للتثبيت للتحقق فقط؛ **مفتاح إصدار حقيقي + توقيع إصدار حاجز إطلاق (P23/AD26)**. cleartext=false في manifest الـrelease (مُثبت) · debug/Metro غير متحقق.
+- **التبعات:** + R8 ترجمةً وتشغيلاً · أرقام قابلة للتكرار في CI. − لا جاهزية نشر · cleartext debug مفتوح.
+- **المراجع:** `android-dev-build.yml` · `app.config.ts` · PERFORMANCE_BUDGET · LAUNCH_GATES.
+
+---
+
+## ADR-0146 — ربط onlineManager↔NetInfo في hook مركّب بـShellBanners
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted
+- **السياق:** `refetchOnReconnect` افتراضي في TanStack لكنه لا يعمل على RN بلا ربط onlineManager بـNetInfo. `query-client.ts` و`use-offline-status.ts` محظوران (features/shell).
+- **القرار:** hook جديد `src/hooks/useOnlineManager.ts` يربط NetInfo بـ`onlineManager.setEventListener` (يعيد void ⇒ التقاط unsubscribe داخل الـsetup وإعادته من الـeffect). مركّب في `ShellBanners` (مضيف الشارات العام، مسموح). لا تبعية جديدة.
+- **التبعات:** + استعادة تلقائية من خطأ الشبكة على الجهاز. − موضع التركيب يفترض ShellBanners جذري (معلن).
+- **المراجع:** `useOnlineManager.ts` · `ShellBanners.tsx` · ADR-0002.
+
+---
+
+## ADR-0147 — ضمانات الوصول + نتيجة تدقيق الأيقونات
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted
+- **القرار:** `Text` allowFontScaling+maxFontSizeMultiplier=2 (قابل للتجاوز) · `TextInput sm`≥44 · `SegmentedControl sm`≥44+hitSlop · `ListItem` hints/label · `Avatar` accessible فقط. **تدقيق الأيقونات المقيس: 11/11 موسوم ⇒ صفر تعديل والاستثناء لمرة واحدة غير مستهلك.** جهاز 9/9 (200%/TalkBack/أهداف/Reduce Motion/طيران).
+- **التبعات:** + وصول مُثبت جزئياً بأدلة. − بقية ui/form/brand غير مدققة (بنود مفتوحة) · وسم زر الدورة/Banner dismiss بنود مفتوحة.
+- **المراجع:** ACCESSIBILITY · `p20-icon-sites.txt` · `a11y.test.tsx` · `AvatarA11y.test.tsx`.
+
+---
+
+## ADR-0148 — انحراف نطاق HRD §4/§10: أربعة بنود مؤجّلة مع #132
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted · قرار مالك
+- **السياق:** Query Persistence/Offline Queue/expo-image/FlashList غير موجودة في الشجرة. بوابة demo (#132 · 82 ملفاً) تمنع طفرات حقيقية وصور شبكة.
+- **القرار:** تأجيل الأربعة بقرار المالك: Query Persistence (الغياب الكامل أقوى من قائمة سماح وهو ضابط IMPLEMENTED) · Offline Queue (لا طفرات حقيقية) · expo-image (صور demo نائبة) · FlashList (اختياري ولا مشكلة أداء مقيسة). **تُجدول للطور الذي يرفع #132 (P24 أو ما يسبقه) بأسمائها وأسبابها. لا تُبنى ولا تُحذف صامتة.**
+- **التبعات:** + انحراف معلن لا إخفاء. − فجوات HRD-4 معلَنة حتى رفع البوابة.
+- **المراجع:** HRD §4/§10 · #132 · MASVS STORAGE.
+
+---
+
+## ADR-0149 — override node-forge وصيانة سجل audit (مدخلات قديمة تُحدَّث لا تُحذف)
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted · يمدّد ADR-0137
+- **القرار:** `node-forge ^1.5.0` override (مشتق من <1.5.0/<=1.4.5/<=1.4.6 · fixAvailable غير major) + مدخل يسرد 7 استشارات ⇒ السجل 8 مدخلات. تحسّن مقيس: critical 1⇒0 · high 22⇒10 · total 51⇒39. **`plist` و`cross-spawn` غائبتان من الـaudit بعد المحاذاة/الoverride ⇒ مدخلاتهما تُحدَّث بسبب مكتوب (stale/retained) لا تُحذف صامتاً** — مدخل زائد لا يُسقط البوابة.
+- **المراجع:** `security-audit-registry.json` · `package.json` overrides · ADR-0137.
+
+---
+
+## ADR-0150 — اصطلاح عزل الاختبارات `__reset` ودرس TDZ
+- **التاريخ:** 2026-12-30 · **الحالة:** Accepted · يمدّد ADR-0122
+- **القرار:** موك SecureStore العالمي يحمل `__reset` داخل المصنع + `beforeEach` عام يصفّر الkeychain الوهمي (نداء اختياري ⇒ موك ملفّي بلا `__reset` يُتخطّى). **درس TDZ:** `babel-plugin-jest-hoist` يرفع `jest.mock` لا `const` ⇒ `jest.fn()` داخل المصنع والتوكيد عبر الوحدة. **درس عام:** لا توكيد/رقعة على سلوك مكتبة قبل قراءة مصدرها/أنواعها (5 أخطاء مراجع في P20).
+- **المراجع:** `jest.setup.ts` · `expo-notifications.test.ts` · `useOnlineManager.test.ts`.
