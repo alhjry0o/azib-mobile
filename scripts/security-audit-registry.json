@@ -1,5 +1,5 @@
 {
-  "$comment": "P19.2/P19.3 — named supply-chain registry, permanently kept in scripts/ because it is machine-read gate data, not prose. Matched by package+severity. Advisory ids are copied from the measured npm audit output. css-select has NO direct advisory (via[] is strings only), so id:null is legitimate and its roots are named. reviewAt is a PHASE GATE, not an invented date. Only high/critical severities are allowed here.",
+  "$comment": "P19.2/P19.3 — named supply-chain registry, permanently kept in scripts/ because it is machine-read gate data, not prose. Matched by package+severity. Advisory ids are copied from the measured npm audit output. css-select has NO direct advisory (via[] is strings only), so id:null is legitimate and its roots are named. reviewAt is a PHASE GATE, not an invented date. Only high/critical severities are allowed here. P20 (2026-12-30): cross-spawn and plist no longer appear in npm audit after the override/alignment; their entries are RETAINED with an updated written reason (stale trail), never silently deleted — an extra entry does not fail the gate.",
   "entries": [
     {
       "id": "GHSA-ghv9-86vm-4v8m",
@@ -7,8 +7,8 @@
       "severity": "critical",
       "reachability": "build-time CLI argument escaping",
       "verdict": "FIXED",
-      "reason": "Pinned by package.json overrides to ^7.1.1, derived from the advisory range >=7.0.0 <7.1.1. Also covered by GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f. Layer 1 still fails on ANY critical, so this entry documents the fix and never grants an exception.",
-      "reviewAt": "P20"
+      "reason": "Pinned by package.json overrides to ^7.1.1, derived from the advisory range >=7.0.0 <7.1.1. Also covered by GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f. Layer 1 still fails on ANY critical, so this entry documents the fix and never grants an exception. P20 measured: cross-spawn no longer appears in npm audit after the override; entry retained as a fix trail, not an active exception.",
+      "reviewAt": "P21"
     },
     {
       "id": "GHSA-9qhm-wq3j-j774",
@@ -25,8 +25,8 @@
       "severity": "high",
       "reachability": "build-time only (iOS plist parsing via simple-plist <- xcode <- @expo/config-plugins)",
       "verdict": "RISK_ACCEPTED",
-      "reason": "Runs during Expo prebuild on trusted local project files. It is not shipped in the app bundle and never parses untrusted runtime input. No fix is available at any version compatible with Expo SDK 58.",
-      "reviewAt": "P20"
+      "reason": "Runs during Expo prebuild on trusted local project files. It is not shipped in the app bundle and never parses untrusted runtime input. P20 measured: plist/simple-plist/xcode no longer appear in npm audit after the SDK alignment, so this entry is now a stale trail retained for audit history (not an active exception); an extra entry does not fail the gate. Re-review if the package reappears.",
+      "reviewAt": "P21"
     },
     {
       "id": "GHSA-42h4-gpjh-8xhf",
@@ -35,7 +35,7 @@
       "reachability": "reachable only through react-native-svg / css-select",
       "verdict": "RISK_ACCEPTED",
       "reason": "CONDITIONAL: the app renders only internally authored SVG (lucide icons and our own charts). ADR-0100 forbids WebView/HTML, so no untrusted markup is ever parsed. Also covered by GHSA-67qx-9g9r-35qr. fixAvailable=false. Re-review immediately if external SVG or HTML rendering is introduced.",
-      "reviewAt": "P20"
+      "reviewAt": "P21"
     },
     {
       "id": null,
@@ -44,7 +44,7 @@
       "reachability": "reachable only through react-native-svg; transitive node, no direct advisory",
       "verdict": "RISK_ACCEPTED",
       "reason": "CONDITIONAL: npm audit reports this package as high with via[] containing strings only. Its direct roots are css-what and domutils, so no advisory id exists for this node and id:null is legitimate. Same internal-SVG-only argument as domutils. fixAvailable=false. Re-review if untrusted markup rendering is ever introduced.",
-      "reviewAt": "P20"
+      "reviewAt": "P21"
     },
     {
       "id": "GHSA-wp8c-jm64-5g84",
@@ -61,8 +61,8 @@
       "severity": "high",
       "reachability": "development tooling WebSocket server (Metro / test stack)",
       "verdict": "SCHEDULED",
-      "reason": "A fix exists but the required bump lands inside react-native's dependency tree and may break the development toolchain. Deferred to the P20 device-verification phase where a Metro/Worklets regression can actually be observed.",
-      "reviewAt": "P20"
+      "reason": "A fix exists but the required bump lands inside react-native's dependency tree and may break the development toolchain. P20 re-measured: ws is still high and was NOT bumped, because the release/dev builds were verified without touching the Metro toolchain. Deferral extended to P21 with the same reason; re-measure before any bump.",
+      "reviewAt": "P21"
     },
     {
       "id": "GHSA-mrhx-c7xc-m3w5",
@@ -70,8 +70,8 @@
       "severity": "high",
       "reachability": "runtime schema parsing of the user's OWN form input",
       "verdict": "RISK_ACCEPTED",
-      "reason": "Schemas validate the signed-in user's own form input; server reads do not pass through zod, and every bounded collection carries .max(). Migrating v3 to v4 is a breaking major that also conflicts with the vendored contracts generation, so it is SCHEDULED with #128 for P20/P21.",
-      "reviewAt": "P20"
+      "reason": "Schemas validate the signed-in user's own form input; server reads do not pass through zod, and every bounded collection carries .max(). Migrating v3 to v4 is a breaking major that also conflicts with the vendored contracts generation, so it is SCHEDULED with #128 for P20/P21. P20 measured: npm ls zod shows a single 3.25.76 deduped across consumers (no bundle duplication); the remaining v4-generation gap is a compatibility question, not size.",
+      "reviewAt": "P21"
     }
   ]
 }
